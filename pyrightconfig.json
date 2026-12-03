@@ -1,8 +1,7 @@
 {
   "include": [
     "src",
-    "tests",
-    "benchmarks"
+    "tests"
   ],
   "exclude": [
     "**/integrations/burp/**",

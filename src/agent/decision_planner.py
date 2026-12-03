@@ -13,6 +13,7 @@ from src.workflow.validation.route import ValidationRoute
 from src.agent.validation_guidance import expert_attempt_preparation
 
 
+# Kết quả lập kế hoạch: Skill đề xuất, lý do, hướng dẫn và Candidate liên quan.
 @dataclass
 class DecisionPlan:
     recommended_skill: Optional[str]
@@ -21,7 +22,6 @@ class DecisionPlan:
     checklist: List[str]
     guidance: str
     candidate_id: Optional[str] = None
-
 
 @dataclass(frozen=True)
 class PlannerCandidate:
@@ -54,7 +54,7 @@ class PlannerGoal:
     review_ready: bool = False
     review_artifact_ref: str | None = None
 
-
+# Ngữ cảnh lập kế hoạch: tổng hợp mục tiêu, Candidate và trạng thái hiện tại để Planner chọn công việc tiếp theo.
 @dataclass(frozen=True)
 class PlannerContext:
     active_skills: frozenset[str] = frozenset()
@@ -228,7 +228,7 @@ OPERATIONAL_ACTION_TERMS = (
     "verify",
 )
 
-
+# Hàm lập kế hoạch chính: chọn nhánh xử lý theo yêu cầu và trạng thái hiện tại, trả về DecisionPlan hoặc None.
 def build_decision_plan(
     user_msg: str,
     skills: List[Skill],
@@ -239,7 +239,8 @@ def build_decision_plan(
 
     if not text:
         return None
-
+    
+    # Nếu đã chọn Capture nhưng chưa có Candidate, ưu tiên đọc thông tin Capture trước khi lập kế hoạch tiếp.
     if context is not None and context.selected_capture_ids and not context.candidates:
         # Selection resolves a request source, not an input or a hypothesis.
         # Read it before routing to a validator or an earlier workflow phase.
@@ -248,17 +249,19 @@ def build_decision_plan(
                             "Selected request context is resolved. Read the known IDs with browser_capture_get "
                             "before choosing inputs/Candidates and the requested analysis or validator. "
                             "Do not let an earlier objective or unrelated Candidate replace this source.")
-
+    
+    # Whole-target: lập kế hoạch dựa trên trạng thái kiểm thử và các công việc còn lại.
     if context is not None and context.objective_mode == "whole_target":
         return build_whole_target_plan(skills, context)
-
+    
+    # Direct: ưu tiên lập kế hoạch theo các mục tiêu kiểm thử đã ghi nhận.
     if context is not None and context.objective_mode == "direct":
         goal_plan = _requested_goal_plan(context, skills)
         if goal_plan is not None:
             return goal_plan
         if context.requested_goals:
             return None
-
+    # Phân tích nội dung yêu cầu để đề xuất Skill khi chưa có kế hoạch từ các nhánh trước.
     normalized = normalize(text)
     if is_purely_informational(normalized):
         return None
@@ -266,6 +269,8 @@ def build_decision_plan(
     # An explicit structured class is intent, not execution authority. Resolve
     # its stored candidate through the full runtime registry before using broad
     # prose keywords (e.g. an explanation of authorization) to select an expert.
+
+    # Ưu tiên lớp Candidate được chỉ định; nếu không có thì đề xuất Skill dựa trên metadata.
     requested_classes = frozenset(normalize_candidate_class(value) for value in
         re.findall(r"\bcandidate_class\s*=\s*([a-zA-Z0-9_-]+)", text))
     planner_candidates = context.candidates if context else ()
@@ -287,6 +292,8 @@ def build_decision_plan(
         (skill for skill in skills if recommended and skill.name == recommended["name"]),
         None,
     )
+  
+    # Xử lý Candidate đã chọn theo trạng thái hiện tại và hướng xác minh phù hợp.
     selected = select_candidate(
         text, planner_candidates, recommended,
         frozenset(recommended_skill.candidate_classes) if recommended_skill else frozenset(),
@@ -328,6 +335,7 @@ def build_decision_plan(
                 "reason": f"candidate {selected.id} has class {selected.candidate_class}",
             }
 
+    # Kiểm tra điều kiện và tạo DecisionPlan nếu phù hợp.
     risk = (
         "high"
         if includes_any(normalized, HIGH_RISK_TERMS)
@@ -355,6 +363,7 @@ def build_decision_plan(
     else:
         reason = "no specialized intent detected with sufficient confidence"
 
+    # Tạo và trả về DecisionPlan chứa Skill đề xuất, hướng dẫn và Candidate liên quan.
     return DecisionPlan(
         recommended_skill=recommended["name"] if recommended else None,
         reason=reason,
@@ -403,10 +412,12 @@ def source_frontier_guidance(context: PlannerContext) -> str:
     )
 
 
+# Whole-target: đề xuất công việc ưu tiên đầu tiên phù hợp với trạng thái hiện tại.
 def build_whole_target_plan(
     skills: List[Skill], context: PlannerContext
 ) -> DecisionPlan | None:
     """Recommend one bounded next step from current structured workflow state."""
+    # Ưu tiên tiếp tục Candidate đang xác minh hoặc khôi phục công việc xác minh còn dang dở.
     active = next((c for c in context.candidates if c.status == "validating"), None)
     repair_id = active.id if active else next(iter(context.repair_candidate_ids), None)
     if repair_id:
@@ -423,6 +434,7 @@ def build_whole_target_plan(
     if context.workflow_status in {"completed", "not_applicable"}:
         return None
 
+    # Ưu tiên xử lý lần lượt các việc còn chờ: đồng bộ Coverage, lưu Finding và cleanup..
     if context.coverage_sync_candidate_ids:
         candidate_id = context.coverage_sync_candidate_ids[0]
         return DecisionPlan(
@@ -480,8 +492,7 @@ def build_whole_target_plan(
             candidate_id=candidate_id,
         )
 
-    # The runtime admission projection checks discovery, canonical handoff and
-    # compatible analyzed linkage. Independent input obligations stay open.
+    # Chọn Candidate đã đủ điều kiện để đề xuất xác minh lỗ hổng.
     ready = next(iter(sorted(
         (c for c in context.candidates if c.validation_ready is True and c.status in {"new", "queued"}),
         key=lambda c: ({"queued": 1, "new": 2}.get(c.status, 3),
@@ -501,8 +512,7 @@ def build_whole_target_plan(
                 + " Other pending discovery/input obligations remain open; follow their existing contract.",
                 candidate_id=ready.id)
 
-    # Keep candidate-scoped discovery out of the global source frontier. Ready
-    # validation above, active recovery and finding persistence retain priority.
+    # Xử lý bước khám phá bổ sung của Candidate khi đáp ứng các điều kiện..
     discovery = next(iter(sorted((c for c in context.candidates if c.discovery_next_step),
                                  key=lambda c: ({"high": 0, "medium": 1, "low": 2}.get(c.priority or "", 3), c.id))), None)
     if (discovery and not context.pending_input_count
@@ -527,6 +537,7 @@ def build_whole_target_plan(
             "non-actionable/dependency reason. Do not repeat unchanged discovery or infer operator-only needs. "
             "An admitted independent candidate takes precedence.", candidate_id=discovery.id)
 
+    # Chọn pha Recon, Enumeration hoặc Input Analysis cần thực hiện theo trạng thái Workflow.
     source_guidance = source_frontier_guidance(context)
     phase_skills = (
         ("recon", "recon"),
@@ -603,6 +614,7 @@ def build_whole_target_plan(
             ),
         )
 
+    # Xử lý Candidate cần xác minh lại do bằng chứng bị thiếu hoặc không còn hợp lệ..
     if context.revalidation_candidate_ids and any(
         c.id == context.revalidation_candidate_ids[0] and c.validation_ready is not False
         for c in context.candidates
@@ -643,8 +655,8 @@ def build_whole_target_plan(
             candidate_id=candidate_id,
         )
 
-    # Partial/blocked selected sources may remain
-    # after the pending frontier is empty. Gate every later candidate route.
+    
+    # Ưu tiên xử lý nguồn khám phá còn tồn đọng trước khi chọn công việc tiếp theo.
     if context.discovery_obligation_pending or context.selected_pending_source_count:
         if context.next_source_selected and source_guidance:
             guidance = source_guidance
@@ -656,7 +668,7 @@ def build_whole_target_plan(
             )
         return DecisionPlan(None, "selected discovery obligations require resolution", "normal", [],
                             "Decision planner guidance for this turn:" + guidance)
-
+    
     if context.pending_input_count > 0:
         skill = next(
             (
@@ -689,6 +701,7 @@ def build_whole_target_plan(
             guidance="Decision planner guidance for this turn:" + source_guidance,
         )
 
+    # Xem mục tiêu người dùng, sau đó lựa chọn các Candidate còn có thể xử lý.
     goal_plan = _requested_goal_plan(context, skills, whole_target=True)
     if goal_plan is not None:
         return goal_plan
@@ -746,8 +759,8 @@ def build_whole_target_plan(
             candidate_id=candidate.id,
         )
 
-    # A generic unresolved record must not hide independent admitted work.
-    # Keep it as the blocker only after higher priorities and usable Candidates.
+
+    # Xử lý trạng thái còn lại: nêu trở ngại, hướng dẫn công việc chung hoặc không tạo kế hoạch.
     if context.workflow_status == "blocked":
         for candidate in sorted(context.candidates, key=lambda item: item.id):
             route = context.validation_routes.get(candidate.id)
@@ -771,6 +784,7 @@ def build_whole_target_plan(
     return None
 
 
+# Duyệt mục tiêu theo thứ tự người dùng, xét những mục tiêu còn cần xử lý trong Direct hoặc Whole-target.
 def _requested_goal_plan(
     context: PlannerContext,
     skills: List[Skill],
@@ -795,6 +809,7 @@ def _requested_goal_plan(
             candidates = [item for item in candidates if _startable_validation(item, context)]
             if not candidates:
                 continue
+        # Với Direct, ưu tiên hoàn tất Coverage, Finding hoặc cleanup còn tồn của Candidate.
         if not whole_target and context.objective_mode == "direct":
             # Only the controller's current evaluator can distinguish a
             # completed sibling from one awaiting local persistence/cleanup.
@@ -820,6 +835,7 @@ def _requested_goal_plan(
             candidates = [item for item in candidates if item.completion_action != "operator"]
             if goal.candidate_ids and not candidates:
                 continue
+        # Có Candidate: chọn đối tượng phù hợp và xác định Skill hoặc hướng xác minh.
         if candidates:
             candidate = next(
                 (item for item in candidates if item.status in {"new", "queued", "validating"}
@@ -861,6 +877,7 @@ def _requested_goal_plan(
                 candidate_id=candidate.id,
             )
 
+        # Chưa có Candidate phù hợp: hướng dẫn xử lý theo chế độ và ngữ cảnh hiện có.
         route = context.goal_validation_routes.get(goal.candidate_class)
         if whole_target:
             if goal.review_ready and goal.review_artifact_ref:
@@ -925,6 +942,7 @@ def _retry_context(candidate: PlannerCandidate) -> str:
             "with a revised strategy; it does not complete validation or remove cleanup obligations.")
 
 
+# Tạo hướng dẫn xác minh dự phòng có giới hạn hoặc giữ trạng thái chưa thể xử lý theo route.
 def _route_plan(candidate: PlannerCandidate, route: ValidationRoute, *, revalidation=False) -> DecisionPlan:
     startable = candidate.generic_startable if candidate.generic_startable is not None else (
         candidate.status in {"new", "queued", "validating"} and candidate.latest_outcome is None
@@ -971,7 +989,7 @@ def _validation_skills_for_class(
         }
     ]
 
-
+# Không chọn được Skill xác minh duy nhất cho Candidate: tạo hướng dẫn báo trở ngại.
 def _unresolved_validator_plan(
     candidate_id: str,
     candidate_class: str,
@@ -1002,6 +1020,7 @@ def _unresolved_validator_plan(
     )
 
 
+# Ưu tiên Candidate được chỉ định; nếu không có thì chọn theo trạng thái và độ ưu tiên.
 def select_candidate(
     user_text: str,
     candidates: tuple[PlannerCandidate, ...],
@@ -1035,6 +1054,7 @@ def select_candidate(
     )
 
 
+# Chấm điểm các Skill và chỉ đề xuất khi có đủ cơ sở lựa chọn.
 def recommend_skill(
     normalized: str,
     skills: List[Skill],
@@ -1072,11 +1092,13 @@ def is_purely_informational(normalized: str) -> bool:
     return informational and not operational
 
 
+# Đối chiếu yêu cầu với metadata và trạng thái để tính điểm phù hợp cho từng Skill.
 def detect_intent(
     normalized: str,
     skills: List[Skill],
     context: PlannerContext | None = None,
 ) -> List[IntentScore]:
+    # Chuẩn bị trạng thái Skill và Candidate hiện có để phục vụ tính điểm.
     planner_context = context or PlannerContext()
     completed_or_active_skills = {
         normalize_metadata_skill_name(name)
@@ -1089,6 +1111,7 @@ def detect_intent(
         normalize_candidate_class(name)
         for name in planner_context.candidate_classes
     }
+    # Xác định từ khóa mạnh đã khớp để hạn chế nhầm lẫn giữa các Skill
     matched_strong_triggers = [
         (candidate.name, trigger)
         for candidate in skills
@@ -1107,7 +1130,7 @@ def detect_intent(
             for skill_name, trigger in matched_strong_triggers
             if skill_name != skill.name
         ]
-
+        # Đối chiếu tên Skill, loại Candidate, từ khóa và các tín hiệu ngữ cảnh.
         explicit_skill_hits = (
             [skill.name]
             if contains_unshadowed_keyword(
@@ -1195,7 +1218,7 @@ def detect_intent(
             if primary_signal
             else []
         )
-
+        # Tính điểm theo trọng số và đếm số tín hiệu mạnh của Skill.
         score = (
             (len(explicit_skill_hits) + len(candidate_hits))
             * EXPLICIT_SKILL_WEIGHT
@@ -1215,6 +1238,7 @@ def detect_intent(
         if score == 0:
             continue
 
+        # Lưu điểm và các tín hiệu đã khớp để phục vụ lựa chọn Skill   
         hits = (
             [f"skill:{hit}" for hit in explicit_skill_hits]
             + [f"candidate:{hit}" for hit in candidate_hits]
@@ -1241,7 +1265,9 @@ def detect_intent(
     return scores
 
 
+# Chọn Skill đủ điểm và có tín hiệu mạnh; không chọn nếu các tiêu chí vẫn bằng nhau.
 def confidence_check(scores: List[IntentScore]) -> Optional[IntentScore]:
+    # Lọc các Skill có đủ điểm và có ít nhất một tín hiệu mạnh..
     candidates = [
         score
         for score in scores
@@ -1252,6 +1278,7 @@ def confidence_check(scores: List[IntentScore]) -> Optional[IntentScore]:
     if not candidates:
         return None
 
+    # Sắp xếp các Skill theo mức độ phù hợp, ưu tiên Skill có điểm cao hơn..
     ordered = sorted(
         candidates,
         key=lambda item: (
@@ -1264,6 +1291,7 @@ def confidence_check(scores: List[IntentScore]) -> Optional[IntentScore]:
         ),
     )
 
+    # Kiểm tra có nhiều Skill cùng đứng đầu hay không.
     best = ordered[0]
     semantic_rank = (
         best["score"],
@@ -1425,6 +1453,7 @@ def build_checklist(
     return out
 
 
+# Tạo văn bản định hướng từ Skill đề xuất, Candidate và các nội dung cần lưu ý.
 def render_guidance(
     skill_name: Optional[str],
     reason: str,

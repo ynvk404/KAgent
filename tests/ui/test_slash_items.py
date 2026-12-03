@@ -130,7 +130,7 @@ def test_maxsteps_catalog_entry():
 
 
     assert item.args == "[<n>|default]"
-    assert item.description == "show or set per-turn tool-call limit"
+    assert item.description == "show or set per-turn agent step limit"
 
 
 def test_thinking_catalog_entry():

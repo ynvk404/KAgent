@@ -35,7 +35,7 @@ SLASH_ITEMS: tuple[SlashItem, ...] = (
     SlashItem(
         name="/maxsteps",
         args="[<n>|default]",
-        description="show or set per-turn tool-call limit",
+        description="show or set per-turn agent step limit",
     ),
 
     SlashItem(

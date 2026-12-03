@@ -1,3 +1,4 @@
+# ===== KHAI BÁO THƯ VIỆN VÀ CÁC THÀNH PHẦN SỬ DỤNG =====
 from src.workflow.assessment import accepted_result
 from src.workflow.evidence.errors import evidence_repair_kind
 from src.workflow.evidence.recovery import (
@@ -153,7 +154,7 @@ from .system_prompt import (
     PromptProfile,
     build_system_prompt,
 )
-
+# ===== CÁC KHAI BÁO VÀ CẤU HÌNH DÙNG CHUNG =====
 T = TypeVar("T")
 R = TypeVar("R")
 
@@ -197,6 +198,7 @@ MAX_PARALLEL_TOOL_CALLS = 4
 TOOL_CHECKPOINT_TIMEOUT_SECONDS = 10.0
 AGENT_TRACE_ENV = "KAgent_TRACE_AGENT"
 
+# ===== NHẬN DIỆN YÊU CẦU VÀ MỤC TIÊU KIỂM THỬ =====
 _EXPLICIT_HTTP_URL_RE = re.compile(r"https?://[^\s<>\"']+", re.IGNORECASE)
 _TARGET_DIRECTIVE = re.compile(
     r"^\s*(?:(?:please|then)\s+|(?:can|could|would)\s+you\s+|"
@@ -310,7 +312,7 @@ _CANDIDATE_VALIDATION_INTENT = re.compile(
     r"\b(?:validate|verify|test|retest)\b",
     re.IGNORECASE,
 )
-
+# ===== CẤU HÌNH CÔNG CỤ VÀ GIỚI HẠN NGỮ CẢNH =====
 STATEFUL_TOOLS = {
     "load_skill",
     "workflow",
@@ -330,6 +332,7 @@ WORKFLOW_HISTORY_MARKER = (
     "[workflow tool result elided; current structured state is in the system prompt]"
 )
 
+# ===== KIỂM TRA TOOL CALL VÀ HƯỚNG DẪN TÓM TẮT =====
 _MALFORMED_TOOL_CALL_TAG_RE = re.compile(
     r"<\s*/?\s*(?:[^\w\s<>]*DSML[^\w\s<>]*\s*)?"
     r"(?P<name>tool_calls?|function_calls?|tool_use|calls|invoke|parameter|arguments)"
@@ -378,6 +381,7 @@ def _looks_like_malformed_tool_call(content: str) -> bool:
         and _NAMED_TOOL_INVOCATION_RE.search(content)
     )
 
+# ===== HƯỚNG DẪN LLM NÉN LỊCH SỬ =====
 COMPACTION_SYSTEM_PROMPT = (
     "Create a compact continuation memory for the same "
     "pentesting/coding session. Use concise Markdown with "
@@ -403,7 +407,7 @@ COMPACTION_SYSTEM_PROMPT = (
     "Do not invent requests, timeouts or authority to restart an unresolved attempt."
 )
 
-
+# ===== CÁC KIỂU DỮ LIỆU VÀ HÀM HỖ TRỢ =====
 class IneffectiveCompactionError(RuntimeError):
     pass
 
@@ -3915,6 +3919,7 @@ class Agent:
                     self._trace("terminal", stop_reason=stop_reason)
                     safe_emit(self._done_event(stop_reason))
 
+    # Hàm điều phối chính của Agent: chuẩn bị ngữ cảnh, gọi LLM, xử lý công cụ và quyết định tiếp tục hoặc kết thúc.
     async def run_inner(
         self,
         user_msg: str,
@@ -3922,6 +3927,7 @@ class Agent:
         emit,
         opts=None,
     ) -> str:
+        # Chuẩn bị cấu hình công cụ, mức suy luận và trạng thái Skill cho lượt chạy Agent.
         if isinstance(opts, dict):
             opts = AgentRunOptions(**opts)
 
@@ -3942,8 +3948,7 @@ class Agent:
             if turn_resolution.effective is not None
             else turn_thinking
         )
-        # Ordinary per-turn expiry keeps its existing semantics. Retirement
-        # within a turn leaves the empty-set admission boundary in force.
+        
         self._reconcile_skill_contracts()
         if self.active_skills:
             self._skill_admission_restricted = bool(self.pending_skills)
@@ -3951,6 +3956,7 @@ class Agent:
             self._skill_contracts = {name: contract for name, contract in self._skill_contracts.items()
                                      if name in self.pending_skills}
         requested_goals_cancelled = self._cancel_requested_goals(user_msg, tools_enabled)
+        # Xác định Target cần kiểm thử và đồng bộ thông tin phục vụ kiểm soát quyền.
         if tools_enabled and not requested_goals_cancelled:
             self.initialize_target_from_user_request(user_msg)
         self._sync_permission_target()
@@ -3961,6 +3967,7 @@ class Agent:
         except PermissionError as err:
             emit({"type": "error", "err": err})
             return "capture_unavailable"
+        # Khởi tạo mục tiêu xử lý dựa trên yêu cầu của người dùng.
         if tools_enabled and not requested_goals_cancelled:
             self._initialize_request_objective(user_msg, tools_enabled)
         ownership.adopt_initial_state(self)
@@ -3982,7 +3989,7 @@ class Agent:
             )
 
         self.turn_executed_tool = False
-
+        # Chuẩn bị lịch sử hội thoại, System Prompt và các thông tin bổ sung cho LLM.
         self.history = reconcile_tool_calls(
             self.history
         )
@@ -3997,6 +4004,7 @@ class Agent:
         # Prepare the actual turn once. Reconciliation belongs to preparation;
         # all subsequent projections reuse this snapshot and do no searching,
         # workflow mutation, planner emission, or artifact reads.
+        # Chuẩn bị thông tin Workflow và các công cụ sẽ cung cấp cho LLM.
         view = self._workflow_request_view(user_msg, actual_tools) if tools_enabled else None
         if view is not None:
             actual_tools = view.tools
@@ -4050,6 +4058,7 @@ class Agent:
                     and projection.compactable_history_tokens >= minimum_compactable_history_tokens(threshold))
             )
         ):
+            # Đã đủ điều kiện: thu gọn lịch sử hội thoại rồi ước lượng lại ngữ cảnh.
             await self.auto_compact(signal, emit, trigger_tokens=projection.estimated_total,
                                     history_tokens=history_tokens, incoming_tokens=incoming_tokens,
                                     tools_tokens=tools_tokens)
@@ -4058,7 +4067,7 @@ class Agent:
             projection = self._projected_estimate(self.history, self.memory, context)
         for event in recall_events:
             emit(event)
-
+        # Lưu yêu cầu vào lịch sử và tạo Working Context cho lượt gọi LLM.
         self.history.append(
             Message(
                 role="user",
@@ -4076,7 +4085,7 @@ class Agent:
             await self.save()
         except Exception as err:
             emit({"type": "error", "err": annotate_error(Exception(f"save session: {err}"), "persistence")})
-
+        # Xác định chế độ kiểm thử, các mục tiêu được yêu cầu và số bước tối đa.
         objective = self.workflow.objective
         whole_target = bool(
             tools_enabled and objective is not None and objective.mode == "whole_target"
@@ -4147,8 +4156,8 @@ class Agent:
         # handoff, not an immediate tool-free summary. Two existing-budget turns
         # permit ask -> apply answer/write. They never reset HTTP/proof budgets.
         blocked_handoff_turns = 0
+        # Vòng lặp Agent: xử lý từng bước trong giới hạn số bước và kiểm tra yêu cầu hủy.
         for step in range(max_steps):
-
             ownership.check(self)
 
             if signal.aborted:
@@ -4157,7 +4166,7 @@ class Agent:
             self._workflow_progress(emit, "iteration_started", outer_iterations=step + 1,
                 max_outer_iterations=max_steps)
             response_chunks: list[str] | None = [] if whole_target or requested_goal_run or self._validation_completion_blockers() else None
-
+            # Tạo yêu cầu gửi LLM, nhận phản hồi để Agent xác định bước xử lý tiếp theo.
             req = ChatRequest(
                 model=self.client.model(),
                 messages=working,
@@ -4185,6 +4194,7 @@ class Agent:
             if streamed and response_chunks and not resp.message.content:
                 resp.message.content = "".join(response_chunks)
 
+            # Kiểm tra phản hồi LLM có lời gọi công cụ để xác định nhánh xử lý tiếp theo.
             tool_calls = resp.message.tool_calls or []
 
             has_tool_calls = len(tool_calls) > 0
@@ -4308,7 +4318,7 @@ class Agent:
                     malformed_tool_text=retry_malformed_text,
                     retry_triggered=True,
                 )
-
+               
                 if not has_tool_calls:
                     warning = (
                         "Warning: the model did not return a structured tool call "
@@ -4330,8 +4340,10 @@ class Agent:
                 )
                 response_chunks = retry_chunks
 
+            # Không có lời gọi công cụ: xét tiếp tục hoặc kết thúc; không thực thi công cụ trong bước này.
             if not has_tool_calls:
 
+                # Whole-target: Kiểm tra nhiệm vụ đã hoàn thành, còn việc, bị chặn hay hết số bước.
                 if whole_target:
                     status, actionable, blockers = self._whole_target_state()
                     self._trace_workflow_gate(
@@ -4399,6 +4411,7 @@ class Agent:
                     ))
                     continue
 
+                # Direct có mục tiêu: Kiểm tra các mục tiêu đã có kết quả hay còn cần tiếp tục.
                 if requested_goal_run:
                     self._reconcile_requested_goals()
                     objective = self.workflow.objective
@@ -4453,6 +4466,7 @@ class Agent:
                         max_steps=max_steps,
                     )
 
+                # Yêu cầu thông thường: Kết thúc lượt bằng phản hồi của LLM hoặc trạng thái bị chặn.
                 if self.turn_executed_tool:
                     self._spawn_background(
                         self.learn_intelligence(
@@ -4466,6 +4480,7 @@ class Agent:
 
                 return "workflow_blocked" if self._validation_completion_blockers() else "final_response"
 
+            # Có Tool Calls: Chuyển sang xử lý và thực thi công cụ, không phụ thuộc chế độ kiểm thử.
             if whole_target:
                 # Tool-call responses are known to be intermediate once the
                 # complete provider response has been parsed, so flush their
@@ -4484,6 +4499,7 @@ class Agent:
                 req, tools=None if step == max_steps - 1 else req.tools,
             )
             try:
+                # Thực thi các công cụ do LLM đề xuất và ghi nhận kết quả vào ngữ cảnh.
                 execution_batch = await self.execute_tool_calls(
                     tool_calls,
                     signal,
@@ -4503,6 +4519,7 @@ class Agent:
                 call.name == "ask_user" and call.result.error_kind == "input_unavailable"
                 for call in execution_batch.calls
             )
+            # Kết thúc lượt nếu tất cả công cụ bị từ chối hoặc ask_user không thể nhận phản hồi từ người dùng.
             if execution_batch.all_refused or input_unavailable:
                 reason = "workflow_blocked" if input_unavailable else "all_tools_refused"
                 await self._close_terminal_attempt(
@@ -4583,6 +4600,7 @@ class Agent:
                 if recovery_stop is not None:
                     return recovery_stop
 
+            # Whole-target: Kiểm tra nhiệm vụ đã hoàn thành, bị chặn hay còn việc sau khi chạy công cụ.
             if whole_target:
                 status, actionable, blockers = self._whole_target_state()
                 self._trace_workflow_gate(
@@ -4639,7 +4657,7 @@ class Agent:
                         ),
                         max_steps=max_steps,
                     )
-
+            # Direct có mục tiêu: Cập nhật tiến độ kiểm thử và kiểm tra các trở ngại sau khi chạy công cụ.
             if requested_goal_run and not whole_target:
                 statuses = self._reconcile_requested_goals()
                 from src.permission.runtime.execution import policy_for
@@ -4671,7 +4689,8 @@ class Agent:
                         instruction="Direct validation remains unresolved: operator action or an external repair is required.",
                         max_steps=max_steps,
                     )
-
+            
+            # Hết số bước: tổng hợp kết quả hiện có và công việc còn dang dở, không gọi thêm công cụ.
             if requested_goal_run and step == max_steps - 1:
                 statuses = self._reconcile_requested_goals()
                 if any(
@@ -4687,7 +4706,6 @@ class Agent:
                         instruction=f"The hard limit of {max_steps} outer agent iterations was reached.",
                         max_steps=max_steps,
                     )
-
             if step == max_steps - 1:
                 return await self._whole_target_synthesis(
                     working, signal, emit,

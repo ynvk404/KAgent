@@ -1,0 +1,2413 @@
+[
+  {
+    "file": "src/findings/store.py",
+    "folder": "C:\\Users\\ThinkPad T480s\\AppData\\Roaming\\Code\\User\\History\\-495113f6",
+    "resource": "file:///d:/DOANTOTNGHIEP/pentestagent/src/findings/store.py",
+    "entries": [
+      {
+        "id": "iNMN.py",
+        "timestamp": 1785034937518,
+        "sha256": "a6924446e6f122e6bd1618d46298a3bd37878e871029f136a3e70424e810e409",
+        "bytes": 3749
+      }
+    ]
+  },
+  {
+    "file": "src/target/target.py",
+    "folder": "C:\\Users\\ThinkPad T480s\\AppData\\Roaming\\Code\\User\\History\\-5ff30074",
+    "resource": "file:///d:/DOANTOTNGHIEP/agent/src/target/target.py",
+    "entries": [
+      {
+        "id": "GDIj.py",
+        "timestamp": 1784623042790,
+        "sha256": "b3fa9cfe82f8bb285ce1a6d5856994f1c7cde07806e00c198a03009380a7767c",
+        "bytes": 2363
+      },
+      {
+        "id": "OttO.py",
+        "timestamp": 1784623083517,
+        "sha256": "af4fae205d0a6f3c324927fb5fbbe7cefa4c2a557cc1720d65911fb20766fcd9",
+        "bytes": 2753
+      },
+      {
+        "id": "6ARE.py",
+        "timestamp": 1784623202259,
+        "sha256": "c7c4428e20cb5ebdd43b929803bd361d1609001f47320672b9306c2bd799642a",
+        "bytes": 2728
+      }
+    ]
+  },
+  {
+    "file": "src/target/target.py",
+    "folder": "C:\\Users\\ThinkPad T480s\\AppData\\Roaming\\Code\\User\\History\\-7dd20cc7",
+    "resource": "file:///d:/DOANTOTNGHIEP/pentestagent/src/target/target.py",
+    "entries": [
+      {
+        "id": "gSTg.py",
+        "timestamp": 1784625403415,
+        "sha256": "fc3c237da9284bc4529f9d0fd8727a442a8b6a7e654afcae2a5c26d7169e6e37",
+        "bytes": 2921
+      },
+      {
+        "id": "T0pC.py",
+        "timestamp": 1784642042106,
+        "sha256": "2f5afea439d558b1fa81c9f9ef9bcfdf6235aeb325e9f793a842da1ac06b3deb",
+        "bytes": 2906
+      },
+      {
+        "id": "EFVD.py",
+        "timestamp": 1784642053701,
+        "sha256": "1f4945fbaed697a479de575feffebe3707900390c170ccc4e10ceb3051dce387",
+        "bytes": 2891
+      }
+    ]
+  },
+  {
+    "file": "src/skills/registry.py",
+    "folder": "C:\\Users\\ThinkPad T480s\\AppData\\Roaming\\Code\\User\\History\\22cb117e",
+    "resource": "file:///d:/DOANTOTNGHIEP/pentestagent/src/skills/registry.py",
+    "entries": [
+      {
+        "id": "2Gik.py",
+        "timestamp": 1784635535884,
+        "sha256": "8a54b2773e89cb633aef39f15ff625c8d850a02884e473193641760d363c0109",
+        "bytes": 9079
+      },
+      {
+        "id": "Szmf.py",
+        "timestamp": 1784635649502,
+        "sha256": "9ba3fc920ed138d6ba5054b283451d79ae941dad5c824931102ee4e3444e1cc3",
+        "bytes": 8036
+      },
+      {
+        "id": "tQqL.py",
+        "timestamp": 1784635684001,
+        "sha256": "71d585224756965604f9104a57185762f939f9e1a6f42c074f0ce4ead38643d5",
+        "bytes": 6937
+      },
+      {
+        "id": "u4pm.py",
+        "timestamp": 1784637966095,
+        "sha256": "5cc8739c151f6a6820f442e2aee0e872bc864f3e15974cf601a2490c79fbc64e",
+        "bytes": 6942
+      },
+      {
+        "id": "M2kr.py",
+        "timestamp": 1784638407164,
+        "sha256": "c84f40a9fa0f021ff95130ceec646446eb26b8f1d0d04ab53cdc2461b9f5397a",
+        "bytes": 6890
+      }
+    ]
+  },
+  {
+    "file": "src/session/store.py",
+    "folder": "C:\\Users\\ThinkPad T480s\\AppData\\Roaming\\Code\\User\\History\\3bf49c40",
+    "resource": "file:///d:/DOANTOTNGHIEP/pentestagent/src/session/store.py",
+    "entries": [
+      {
+        "id": "4nNG.py",
+        "timestamp": 1784625691278,
+        "sha256": "dbcc9e14c5a740fcc5f11f8a19f7df47cf8665538bfe2e9871f6f8df26d6e166",
+        "bytes": 4360
+      },
+      {
+        "id": "khT9.py",
+        "timestamp": 1784634558808,
+        "sha256": "47b341c7f2fe73d6a2c2205277db956f7d5f87203146211f810829dc3502cf6c",
+        "bytes": 8870
+      },
+      {
+        "id": "wuUX.py",
+        "timestamp": 1784634597646,
+        "sha256": "d886fb2e55586ad0ff5634f02ccabb52e844b85940f52d3b090949174af1b318",
+        "bytes": 7499
+      },
+      {
+        "id": "KKsE.py",
+        "timestamp": 1784634614097,
+        "sha256": "6f57fced5d2093f8a6c356b6140e4f245f2d77a80cb19ca7eaa84aebb6b31027",
+        "bytes": 7497
+      },
+      {
+        "id": "T7mN.py",
+        "timestamp": 1784634624838,
+        "sha256": "26f9004a8e077d28cff437c4b3f742d0344be737f9a88f4f56b261e4aef8c1eb",
+        "bytes": 7454
+      },
+      {
+        "id": "vkaH.py",
+        "timestamp": 1784634628091,
+        "sha256": "6f57fced5d2093f8a6c356b6140e4f245f2d77a80cb19ca7eaa84aebb6b31027",
+        "bytes": 7497
+      },
+      {
+        "id": "XAL1.py",
+        "timestamp": 1784634997865,
+        "sha256": "3a84bc7561b4b6365023e7e4ee0dbcad10c9d09cafea996cb6e9109abc3a6149",
+        "bytes": 7491
+      },
+      {
+        "id": "EFqE.py",
+        "timestamp": 1784635001910,
+        "sha256": "6f57fced5d2093f8a6c356b6140e4f245f2d77a80cb19ca7eaa84aebb6b31027",
+        "bytes": 7497
+      },
+      {
+        "id": "Q4cM.py",
+        "timestamp": 1784635256027,
+        "sha256": "5279fd0f90dac6b940dd812ded185219ad35b5ab3f702002e47f2df50a3a3635",
+        "bytes": 9838
+      },
+      {
+        "id": "JUiF.py",
+        "timestamp": 1784635297092,
+        "sha256": "adce26bbba07f242763f7b48569ac59f8f1a2c4d8812028b38a5ac845eb07950",
+        "bytes": 8322
+      },
+      {
+        "id": "mHsT.py",
+        "timestamp": 1784884101574,
+        "sha256": "7658f4496e5f58d8534d730412f680c4b8a6bad0407e0498c8e6ebdcea1cb99f",
+        "bytes": 8322
+      },
+      {
+        "id": "8Bdf.py",
+        "timestamp": 1784884103242,
+        "sha256": "adce26bbba07f242763f7b48569ac59f8f1a2c4d8812028b38a5ac845eb07950",
+        "bytes": 8322
+      },
+      {
+        "id": "3CHq.py",
+        "timestamp": 1784884257744,
+        "sha256": "43b230ae2be205237a20409a15454f7caeeca536f382946e202f41579584ad1a",
+        "bytes": 10047
+      },
+      {
+        "id": "g8Ir.py",
+        "timestamp": 1784884268119,
+        "sha256": "ae73f1bc384527907c1e26d02f67cdecd496a2e71085877070ce7edabd7c2353",
+        "bytes": 10371
+      },
+      {
+        "id": "2DDX.py",
+        "timestamp": 1784884396751,
+        "sha256": "58d516e8f3f569e3da9cab132049b11ce48a15090e0e297e9a5f969d53a13b2e",
+        "bytes": 10396
+      },
+      {
+        "id": "TMQF.py",
+        "timestamp": 1784884451280,
+        "sha256": "360c8d5ba56bc56b12b55d81e89a187fee35dced330e023adbce87b20418dc9b",
+        "bytes": 10405
+      },
+      {
+        "id": "bm1E.py",
+        "timestamp": 1784884522017,
+        "sha256": "df36eba25695f0ad3db74302d2dea7401a360b162547e83162fd2626d7c87967",
+        "bytes": 7040
+      },
+      {
+        "id": "5O2A.py",
+        "timestamp": 1784884526962,
+        "sha256": "4be7c8c5f907e82fa8b19e70af1714623a80a2fd05239ba1c4af0392d9283006",
+        "bytes": 7054
+      },
+      {
+        "id": "rzg8.py",
+        "timestamp": 1784884567282,
+        "sha256": "7a853315d68732c2309aeeb113e56dcb373a5a783352a540036379f0d5fb7e6a",
+        "bytes": 9665
+      },
+      {
+        "id": "SF6Y.py",
+        "timestamp": 1784884763707,
+        "sha256": "a0ecd385172288861f9af2dadf2127ea54bba95f191ef336e6e1d168f007cc69",
+        "bytes": 9489
+      },
+      {
+        "id": "5UpX.py",
+        "timestamp": 1784884786203,
+        "sha256": "0a6fbe52853c26d8f367c76561ce74f41482b0ea1522c8e36ac7b485dc7ea78d",
+        "bytes": 9536
+      },
+      {
+        "id": "3FLW.py",
+        "timestamp": 1784884844587,
+        "sha256": "c0ac336d84229c62de795b07f2a56c7820ab7a80222c18646b302eee4c3a9963",
+        "bytes": 636
+      },
+      {
+        "id": "fDwK.py",
+        "timestamp": 1784884858721,
+        "sha256": "0a6fbe52853c26d8f367c76561ce74f41482b0ea1522c8e36ac7b485dc7ea78d",
+        "bytes": 9536
+      },
+      {
+        "id": "2ah1.py",
+        "timestamp": 1784884882260,
+        "sha256": "ca671f851f13c36dcc5d0a3ef68975d81d9268b6e1fc333ef8b023ff28e08ab3",
+        "bytes": 10350
+      },
+      {
+        "id": "OdC9.py",
+        "timestamp": 1784884982910,
+        "sha256": "2d43207053fac67c811ce3a2267e8ccfd40f27c0fc250783be5fd2c58de166b0",
+        "bytes": 11075
+      },
+      {
+        "id": "hhj6.py",
+        "timestamp": 1784885085680,
+        "sha256": "1b48bd0eceb8a27718ae5e3c4f29b81fb259895840bf63f603ed8e631bf16359",
+        "bytes": 11356
+      },
+      {
+        "id": "E7FJ.py",
+        "timestamp": 1784885162867,
+        "sha256": "baa3f5b047b12d52975b6757191f0dbf9cb78bdbb01db36e8bb536269340b9ef",
+        "bytes": 8473
+      },
+      {
+        "id": "VwxK.py",
+        "timestamp": 1784950107060,
+        "sha256": "d63e7db911807f117cebae60996db5436a3b34e810b18d5abbab8ed547ffe338",
+        "bytes": 8354
+      }
+    ]
+  },
+  {
+    "file": "src/intelligence/store.py",
+    "folder": "C:\\Users\\ThinkPad T480s\\AppData\\Roaming\\Code\\User\\History\\4d24ef75",
+    "resource": "file:///d:/DOANTOTNGHIEP/pentestagent/src/intelligence/store.py",
+    "entries": [
+      {
+        "id": "UUgG.py",
+        "timestamp": 1784631822002,
+        "sha256": "b72b10a921b2b086d1d6ec2aada63453cb1e209b710a83808181760079ab09f8",
+        "bytes": 9837
+      },
+      {
+        "id": "1Yss.py",
+        "timestamp": 1784881214933,
+        "sha256": "364b3b680d2a0d9288f929340305fe9be07dde350b0abf24e86109380c40a2f0",
+        "bytes": 10821
+      },
+      {
+        "id": "G09e.py",
+        "timestamp": 1784881618804,
+        "sha256": "398dad9a147e90793f8368d2503351f02736c3558f1bbdb5ca487bca6250cd66",
+        "bytes": 8687
+      },
+      {
+        "id": "G7yW.py",
+        "timestamp": 1784881643044,
+        "sha256": "432e743730a1342c7c3d5812252ff768ab384e11e4d79fc081ee019df4442e7e",
+        "bytes": 19357
+      },
+      {
+        "id": "VtUx.py",
+        "timestamp": 1784881671056,
+        "sha256": "da141193bae68cf8e7d66e425aae00772812da5a2f6722be261e1026c36a0111",
+        "bytes": 30888
+      },
+      {
+        "id": "876x.py",
+        "timestamp": 1784881705533,
+        "sha256": "3828b9cfd5f485a2e46c3d3da318999ee133386da1f832c154b51c5660418c5c",
+        "bytes": 31677
+      },
+      {
+        "id": "FheD.py",
+        "timestamp": 1784881806784,
+        "sha256": "866de11d9675fff68792352df84f18f96a37f9a375d562de5454174daabdb971",
+        "bytes": 24428
+      },
+      {
+        "id": "6Q59.py",
+        "timestamp": 1784881920595,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      {
+        "id": "GYNl.py",
+        "timestamp": 1784881923562,
+        "sha256": "866de11d9675fff68792352df84f18f96a37f9a375d562de5454174daabdb971",
+        "bytes": 24428
+      },
+      {
+        "id": "9IvQ.py",
+        "timestamp": 1784881942428,
+        "sha256": "69c46e2bdfdf140387dd2733e8f73d0a629b55c0156685e38627ce18c082171d",
+        "bytes": 34640
+      },
+      {
+        "id": "Xzsj.py",
+        "timestamp": 1784882010497,
+        "sha256": "2465ca0f1d9a92b70fb022e505c7992a81f936f68da5d7055d5b5fa88128e998",
+        "bytes": 34752
+      },
+      {
+        "id": "d2Gj.py",
+        "timestamp": 1784882026145,
+        "sha256": "b28e7051235559cc00c5a434dcad18ec18bec9daf8c79eaaa7497616a97eb807",
+        "bytes": 34748
+      },
+      {
+        "id": "MAdA.py",
+        "timestamp": 1784882066780,
+        "sha256": "dd13705b8c5c6f2aabb5bb9f76bdcbf39ea41523d7b4fce4e0b90935ef762f7e",
+        "bytes": 34752
+      },
+      {
+        "id": "hfPT.py",
+        "timestamp": 1784883654157,
+        "sha256": "e95b1ed8bc403f1852c593e5c72bf32cbc378d05c93cc4d8446db6343cd12a22",
+        "bytes": 34758
+      },
+      {
+        "id": "fDgt.py",
+        "timestamp": 1784883790515,
+        "sha256": "e75c9f02b37e17d5159e8a3063ba5507a023e689c5d8e3bc8f9241e72f4958b6",
+        "bytes": 34764
+      },
+      {
+        "id": "V8GM.py",
+        "timestamp": 1784948434041,
+        "sha256": "22d95c77ce92485793ba53c8ef02588f7e054dc008e3c83627843a97eb033843",
+        "bytes": 34850
+      },
+      {
+        "id": "sxbI.py",
+        "timestamp": 1784948445903,
+        "sha256": "7d1c6fb59c8da954114e75ff2221d57838d46fcbb9454bd6170616ad19d5c3ac",
+        "bytes": 34864
+      },
+      {
+        "id": "kJwh.py",
+        "timestamp": 1784948487700,
+        "sha256": "cfafe143542fb4274f7597762a4e030291d3c3fcc0a637099ee6680ff67a704b",
+        "bytes": 34848
+      }
+    ]
+  },
+  {
+    "file": "src/memory/store.py",
+    "folder": "C:\\Users\\ThinkPad T480s\\AppData\\Roaming\\Code\\User\\History\\581afab3",
+    "resource": "file:///d:/DOANTOTNGHIEP/pentestagent/src/memory/store.py",
+    "entries": [
+      {
+        "id": "VRif.py",
+        "timestamp": 1784632694850,
+        "sha256": "d4ee386b5607bc9805111306a55f881fab1d58a58c74ba2dd7e1d29ff8fd40cf",
+        "bytes": 3252
+      },
+      {
+        "id": "qL1V.py",
+        "timestamp": 1784632860440,
+        "sha256": "53335cb61630e696ff8d56c0de9d27c1d6ecdc6b98020394075fe540ed939add",
+        "bytes": 8259
+      },
+      {
+        "id": "9oUa.py",
+        "timestamp": 1784632870752,
+        "sha256": "53335cb61630e696ff8d56c0de9d27c1d6ecdc6b98020394075fe540ed939add",
+        "bytes": 8259
+      },
+      {
+        "id": "5g6p.py",
+        "timestamp": 1784632882677,
+        "sha256": "a09adcd83bac96e4b0d286a70a02435740f0be340ba29d9bfbdf9c71de701f4e",
+        "bytes": 8218
+      },
+      {
+        "id": "tytS.py",
+        "timestamp": 1784632925656,
+        "sha256": "fa1686bf91a5c98f731ddb8259207abd8fec187e59aa75a85e8808eb8348e641",
+        "bytes": 8215
+      },
+      {
+        "id": "4UxV.py",
+        "timestamp": 1784633010367,
+        "sha256": "7266e74d6182c95c4ad116730647ac1b4e32cef2208fa15e10d8948d69c0856f",
+        "bytes": 8663
+      },
+      {
+        "id": "tdqf.py",
+        "timestamp": 1784633045161,
+        "sha256": "541f153252dd023c2242025496e02a58519f2da139b9ddff331e4658d700a3b0",
+        "bytes": 8660
+      },
+      {
+        "id": "qTnp.py",
+        "timestamp": 1784633184947,
+        "sha256": "65c2085fd72a98eff83b674b97d2f33b4db1e9cf4eb6b0943636779f69475fa2",
+        "bytes": 10457
+      },
+      {
+        "id": "EUOT.py",
+        "timestamp": 1784633240104,
+        "sha256": "060caed196e5e36ee03f9b76ebfa3f2c5ad47d634cc376b2a2bb579c5946d780",
+        "bytes": 3319
+      },
+      {
+        "id": "wrNe.py",
+        "timestamp": 1784633263252,
+        "sha256": "ada75b34990b0818de0ee9f7b72b69f25f9c925060a465d903ba86608db09d7e",
+        "bytes": 3321
+      },
+      {
+        "id": "EK21.py",
+        "timestamp": 1784633271820,
+        "sha256": "65c2085fd72a98eff83b674b97d2f33b4db1e9cf4eb6b0943636779f69475fa2",
+        "bytes": 10457
+      },
+      {
+        "id": "VzNE.py",
+        "timestamp": 1784633296657,
+        "sha256": "112966a7d2dc83d1759a3b22134a8dfa899d7c27f98bc6e04c539296a93da443",
+        "bytes": 3746
+      },
+      {
+        "id": "BEcm.py",
+        "timestamp": 1784633303339,
+        "sha256": "112966a7d2dc83d1759a3b22134a8dfa899d7c27f98bc6e04c539296a93da443",
+        "bytes": 3746
+      },
+      {
+        "id": "0bAB.py",
+        "timestamp": 1784633304928,
+        "sha256": "a1bd0aabdd68fc6bd16861bd12d7ccf8d114d33d08c473ec6ce9d150cef652e3",
+        "bytes": 8720
+      },
+      {
+        "id": "Ouzs.py",
+        "timestamp": 1784633313861,
+        "sha256": "65c2085fd72a98eff83b674b97d2f33b4db1e9cf4eb6b0943636779f69475fa2",
+        "bytes": 10457
+      },
+      {
+        "id": "OyFX.py",
+        "timestamp": 1784633337453,
+        "sha256": "1a2511c461c494a6a5eed0bfe60584622dba0c0d6f79a5fb786ab43837343e9c",
+        "bytes": 10421
+      },
+      {
+        "id": "hhCD.py",
+        "timestamp": 1784633380765,
+        "sha256": "286e0ebec83dcdbe025f52cd2b3a8ccf7455da64b1c791b4c830aba16736a972",
+        "bytes": 9629
+      },
+      {
+        "id": "DNBz.py",
+        "timestamp": 1784633932649,
+        "sha256": "d0ec1433f6ce784f87aff2f6791c35953c8af17f79277d709e0ff73c7159ef16",
+        "bytes": 10793
+      },
+      {
+        "id": "vn02.py",
+        "timestamp": 1784633983312,
+        "sha256": "c96d26c5331c826cd29731eea02dde73f2c79f94b726653591476c7e1096dd12",
+        "bytes": 10062
+      },
+      {
+        "id": "H7a4.py",
+        "timestamp": 1784710683477,
+        "sha256": "99cfb62ed2680796578d82174a9be0d884a0e2f55544511668e89c73764513cb",
+        "bytes": 10521
+      },
+      {
+        "id": "dBR4.py",
+        "timestamp": 1784710731819,
+        "sha256": "076e8fccb1d5fe6f4c033827f5b5d8610993c1c27d92a0ee29ee89323331fd23",
+        "bytes": 10511
+      },
+      {
+        "id": "yRFR.py",
+        "timestamp": 1784895244792,
+        "sha256": "01fa1956119b29f318ee72341ac484a0dc81d86e329140d31fb69d37c3056d8f",
+        "bytes": 12862
+      },
+      {
+        "id": "rymL.py",
+        "timestamp": 1784895385396,
+        "sha256": "57d58e6aecb425c0f9648f5e37b8cb0696a56fe061ccd6ef7b0b747f30234873",
+        "bytes": 13965
+      },
+      {
+        "id": "xoqd.py",
+        "timestamp": 1784895397523,
+        "sha256": "eb8935a9328d07e783534fcd865c6d7e2430e715c73d146acaae1d616a3298bc",
+        "bytes": 13963
+      },
+      {
+        "id": "tlOp.py",
+        "timestamp": 1784895409160,
+        "sha256": "5ab9ac5c331fc52383f3e00f1a927c66ee16a3b76277cd917947e3b3c7ef44d6",
+        "bytes": 13961
+      },
+      {
+        "id": "XA7o.py",
+        "timestamp": 1784895430100,
+        "sha256": "81b44d0367f2126bbda4f2a3ec1e17b904fd6610f3f0707f1d58d3d12fd513ee",
+        "bytes": 13590
+      },
+      {
+        "id": "T9Kt.py",
+        "timestamp": 1784895550050,
+        "sha256": "3495279dd335ae2abe1de5e9b44f69a53bf6303dd96ee298a028d773a1acb604",
+        "bytes": 14140
+      },
+      {
+        "id": "hmgJ.py",
+        "timestamp": 1784895562996,
+        "sha256": "8e23fbac091da447fd78a32ba7b4e11688b359c073bf804aeaca36d6ce2f8748",
+        "bytes": 14176
+      },
+      {
+        "id": "mhPl.py",
+        "timestamp": 1784895616569,
+        "sha256": "faa3f0b1b7da5f54f8340d3190e213d18145cbf62a6fb7248da92db15734a782",
+        "bytes": 14172
+      },
+      {
+        "id": "2wao.py",
+        "timestamp": 1784976897453,
+        "sha256": "c2e6c7593a3f0a0655e33197e5671b74715a4605ba08b8b939f7998678b4e5e5",
+        "bytes": 14316
+      }
+    ]
+  },
+  {
+    "file": "src/agent/agent.py",
+    "folder": "C:\\Users\\ThinkPad T480s\\AppData\\Roaming\\Code\\User\\History\\5a62b44d",
+    "resource": "file:///d:/DOANTOTNGHIEP/pentestagent/src/agent/agent.py",
+    "entries": [
+      {
+        "id": "o3h7.py",
+        "timestamp": 1784949974434,
+        "sha256": "5ecb4949dbce6df0a4a6fed04da64ef14e1b25bdb218620a9c4b075d4c7783e7",
+        "bytes": 84276
+      },
+      {
+        "id": "yEV7.py",
+        "timestamp": 1784950202064,
+        "sha256": "a1b01dd572fc6e21e902df02864ad327076f31d09bb2854cbd90ebe5d6b19568",
+        "bytes": 84285
+      },
+      {
+        "id": "uYnv.py",
+        "timestamp": 1784950204081,
+        "sha256": "44b7acc04b18a3cd8eca28961f582630ea493f561ee7ff0206eb4e6c4e838b5c",
+        "bytes": 84280
+      },
+      {
+        "id": "DHib.py",
+        "timestamp": 1784964500321,
+        "sha256": "c3b4e9f46bd29b38ef6f353b4e7f0aa3f46b9a0f98106bdd34dbe9d18fbbdc46",
+        "bytes": 84245
+      },
+      {
+        "id": "M0MZ.py",
+        "timestamp": 1784964539041,
+        "sha256": "090389254621f0400bbf9c3e8f00b14fa0448daad2c14dec8bf1b3095f9e947b",
+        "bytes": 84244
+      },
+      {
+        "id": "4Jqv.py",
+        "timestamp": 1784965544462,
+        "sha256": "7f6cb274ed3cd33d367f11313c57d5802145c22a1512d8e088484d9f074f21a2",
+        "bytes": 84465
+      },
+      {
+        "id": "67Oh.py",
+        "timestamp": 1784965696702,
+        "sha256": "b2ec285ffb2c67d396302bf76ef215f0be570932a2e184c975d7a898c0090067",
+        "bytes": 84686
+      },
+      {
+        "id": "vtNb.py",
+        "timestamp": 1784965699931,
+        "sha256": "7f6cb274ed3cd33d367f11313c57d5802145c22a1512d8e088484d9f074f21a2",
+        "bytes": 84465
+      },
+      {
+        "id": "Tn9j.py",
+        "timestamp": 1784965714635,
+        "sha256": "1661b735dda2005bbcc6b05e940ae05d2e4a5ee96809dd4e299883a913210ec7",
+        "bytes": 84549
+      },
+      {
+        "id": "Rlf2.py",
+        "timestamp": 1784967020733,
+        "sha256": "5e2d6aa894ba46cd495512ad5ba7a10190baabc7a4e491b7f4f55a25a4658ef4",
+        "bytes": 85333
+      },
+      {
+        "id": "GMpv.py",
+        "timestamp": 1784967027185,
+        "sha256": "1661b735dda2005bbcc6b05e940ae05d2e4a5ee96809dd4e299883a913210ec7",
+        "bytes": 84549
+      },
+      {
+        "id": "sp7F.py",
+        "timestamp": 1784967182615,
+        "sha256": "6da6d75aa66a2dd15d4e7cc3b4b26fd590df1a1ffd7554044a71e9cf5e44318c",
+        "bytes": 85335
+      },
+      {
+        "id": "bZoX.py",
+        "timestamp": 1784967303785,
+        "sha256": "30429d0f9e35458a2ad236abbe6812c53cdd90d0283671f791837fab010c3119",
+        "bytes": 85963
+      },
+      {
+        "id": "fy8q.py",
+        "timestamp": 1784967433067,
+        "sha256": "8545919e8d8b8041545618deacd02575099cf766ae538f14248e1512951666eb",
+        "bytes": 86003
+      },
+      {
+        "id": "B2aZ.py",
+        "timestamp": 1784967461122,
+        "sha256": "ff25a779891258d7f566141e06d2708dd0625fc530afa9c6194adc857fa730e5",
+        "bytes": 85956
+      },
+      {
+        "id": "RLzU.py",
+        "timestamp": 1784967464428,
+        "sha256": "6944c09c254d4eae9cc79fd32653f287c74b04dca8285035a56af6efca8f73f6",
+        "bytes": 85892
+      },
+      {
+        "id": "21UH.py",
+        "timestamp": 1784967719303,
+        "sha256": "eb341d2d279ce0f9e7f15003db45efa151f4dd826e50dd62286727c3f4d93b44",
+        "bytes": 85925
+      },
+      {
+        "id": "UVud.py",
+        "timestamp": 1784967732825,
+        "sha256": "e7cb08e6558d968f0ce270df48eaaf117819c82091a3235b2857662f41db6bb6",
+        "bytes": 85941
+      },
+      {
+        "id": "STAF.py",
+        "timestamp": 1784967814149,
+        "sha256": "7631e24602824ca3df67851a2b53a64d75218167c54e682a593bc0bc977317ea",
+        "bytes": 85951
+      },
+      {
+        "id": "0ayw.py",
+        "timestamp": 1784967967059,
+        "sha256": "fbbe83a4c0309e00ff673dc0dccb1bb43c250d64f03bdb927e1fb2555963a1be",
+        "bytes": 85916
+      },
+      {
+        "id": "4J3c.py",
+        "timestamp": 1784968325806,
+        "sha256": "e246c4a1724f5144a955848686278ef2cf12ab4f55b58f8de580d913fba923e2",
+        "bytes": 86108
+      },
+      {
+        "id": "0TfO.py",
+        "timestamp": 1784968406207,
+        "sha256": "f7596e6551fc6495b93b96d6609e1f129e74737f96341151baf5bc46a09be9e1",
+        "bytes": 86054
+      },
+      {
+        "id": "HVkQ.py",
+        "timestamp": 1784968566918,
+        "sha256": "3ef2ae3be2104b256cd9ab67a8df9a4790bc216e2dbe015a330a87367f537c21",
+        "bytes": 85869
+      },
+      {
+        "id": "YJby.py",
+        "timestamp": 1784968636679,
+        "sha256": "e246c4a1724f5144a955848686278ef2cf12ab4f55b58f8de580d913fba923e2",
+        "bytes": 86108
+      },
+      {
+        "id": "WNv8.py",
+        "timestamp": 1784968668882,
+        "sha256": "1d38ca741d7ce8138af2deb510d5b076e96115e5de52e260c3a214845c9666bb",
+        "bytes": 86256
+      },
+      {
+        "id": "H6QN.py",
+        "timestamp": 1784969011075,
+        "sha256": "dbc1b83a7fc837f61605a0f4190f207e1068b020faad8147ff9fff378a91d56e",
+        "bytes": 86453
+      },
+      {
+        "id": "ESzH.py",
+        "timestamp": 1784969075269,
+        "sha256": "4d6d347f4541537afc6aa1ce592d093d22967be3e0d5af18f103fb176b328b6b",
+        "bytes": 86463
+      },
+      {
+        "id": "kf0U.py",
+        "timestamp": 1784969098816,
+        "sha256": "fcd8eda13c5d3c370aa5f4fdb74296bc2ceb1c582d587ca26e91de0afa5e097c",
+        "bytes": 86478
+      },
+      {
+        "id": "QU3k.py",
+        "timestamp": 1784969150523,
+        "sha256": "dbc1b83a7fc837f61605a0f4190f207e1068b020faad8147ff9fff378a91d56e",
+        "bytes": 86453
+      },
+      {
+        "id": "7a5F.py",
+        "timestamp": 1784969163246,
+        "sha256": "df6af191b5701d0d2942dcf3ed4ba2926b01d472b5436c8938e33bbe101d67a9",
+        "bytes": 86449
+      },
+      {
+        "id": "WQlb.py",
+        "timestamp": 1784969175609,
+        "sha256": "4cf01102ae50edc5c404fa9ec57fc398768aa9a4b6710fe92efaf9d7e8cfb0e6",
+        "bytes": 86458
+      },
+      {
+        "id": "gPJl.py",
+        "timestamp": 1784969420573,
+        "sha256": "db0619a2a616af218fa40f53d408ab1ac09fbc6a9b36e315a468a6cb7e317428",
+        "bytes": 86760
+      },
+      {
+        "id": "kucZ.py",
+        "timestamp": 1784969483030,
+        "sha256": "05fc10ec6569078aa6b4ac4a438245b66d6fa806ecbae432dd941da98eaf9db4",
+        "bytes": 86816
+      },
+      {
+        "id": "sTTw.py",
+        "timestamp": 1784969726000,
+        "sha256": "574a193f9b280eec704c9ea194621a4f37bf506971b78bc6b169dc8f1795190a",
+        "bytes": 87050
+      },
+      {
+        "id": "2i3G.py",
+        "timestamp": 1784970272957,
+        "sha256": "382a15c3a444ce7aa3cc5609ceccb8965ba5ef8ca560997ae16223be538f2944",
+        "bytes": 86954
+      },
+      {
+        "id": "9yat.py",
+        "timestamp": 1784971066489,
+        "sha256": "ff931619cd8200b3cb3f6a3a13f24ee74f2cf2cedf3b9336734b248c85203aeb",
+        "bytes": 86957
+      },
+      {
+        "id": "jzcB.py",
+        "timestamp": 1784974970432,
+        "sha256": "ee721c41ed4519a58cd9c4de1319317091bc3a84399ba76ca59afa60d6079b97",
+        "bytes": 87015
+      },
+      {
+        "id": "4LTf.py",
+        "timestamp": 1784975059936,
+        "sha256": "c8da0836d1399da6eb7da0133e1f496dcfe42449ab1083e7c16e1161462f6a63",
+        "bytes": 86971
+      },
+      {
+        "id": "kclq.py",
+        "timestamp": 1784975061206,
+        "sha256": "5df813d91b7fc4be8cedf7aef3e4dab21ae78f6aa7a5b8d99a7cd923d8315377",
+        "bytes": 87008
+      },
+      {
+        "id": "DyW0.py",
+        "timestamp": 1784975068239,
+        "sha256": "05ec370f63abeeeeea293dd4a04792648b422b4a046650481409ee442e8d2742",
+        "bytes": 87006
+      },
+      {
+        "id": "M2x3.py",
+        "timestamp": 1784975098407,
+        "sha256": "05ec370f63abeeeeea293dd4a04792648b422b4a046650481409ee442e8d2742",
+        "bytes": 87006
+      },
+      {
+        "id": "ovWe.py",
+        "timestamp": 1784975115022,
+        "sha256": "84b0ff6e8dff6559ea4940b55ad8ce64ca5c5e472c8cd900f7480462116ec6bc",
+        "bytes": 86969
+      },
+      {
+        "id": "Iid7.py",
+        "timestamp": 1784975116131,
+        "sha256": "c345c0f9ea9c51454a2314c2ddcfdd5b38b7b9856c9d5eb0380ffce3e193abd1",
+        "bytes": 87005
+      },
+      {
+        "id": "u8d7.py",
+        "timestamp": 1784975117685,
+        "sha256": "b59b1273232fd8d4c1c396c841edfea92e1c8caa8e64a81616e2a175472ecf05",
+        "bytes": 87004
+      },
+      {
+        "id": "VBMW.py",
+        "timestamp": 1784975146337,
+        "sha256": "202035efe5b2ada56d2aa57ebf06b86c48ee1547a1c451c17e2ccb8fb7cdb8b6",
+        "bytes": 87003
+      },
+      {
+        "id": "8AaG.py",
+        "timestamp": 1784975187911,
+        "sha256": "9c4f9a3c6fa6790ed0d507dfbc945c79ef25b8d2a0672b8d0f7955dea202a1c3",
+        "bytes": 86955
+      },
+      {
+        "id": "k99C.py",
+        "timestamp": 1784975191042,
+        "sha256": "6edc26d0087d73209f1c6455348ef74511688c504f1b0dc55075995acba28a12",
+        "bytes": 87016
+      },
+      {
+        "id": "u8Pt.py",
+        "timestamp": 1784975192953,
+        "sha256": "716a291e54d5e736e1441591b20b8e767fcaab7e3fd01323bc9b97e588b827bb",
+        "bytes": 87017
+      },
+      {
+        "id": "Ui5c.py",
+        "timestamp": 1784975241627,
+        "sha256": "9c4f9a3c6fa6790ed0d507dfbc945c79ef25b8d2a0672b8d0f7955dea202a1c3",
+        "bytes": 86955
+      },
+      {
+        "id": "29yR.py",
+        "timestamp": 1784975544786,
+        "sha256": "7809c81d1698a01a136fcf0b9f5b57ae3e36092d24a0b18f707c8db74444b801",
+        "bytes": 86958
+      }
+    ]
+  },
+  {
+    "file": "src/coverage/store.py",
+    "folder": "C:\\Users\\ThinkPad T480s\\AppData\\Roaming\\Code\\User\\History\\616745ec",
+    "resource": "file:///d:/DOANTOTNGHIEP/pentestagent/src/coverage/store.py",
+    "entries": [
+      {
+        "id": "bTBZ.py",
+        "timestamp": 1785050970961,
+        "sha256": "4142dec77c9b3b4313a2354a50404c83d44b0b2a829c0915f96a83a6403e0a0b",
+        "bytes": 9792
+      },
+      {
+        "id": "mdlu.py",
+        "timestamp": 1785051117706,
+        "sha256": "3acc4f469214db0d8fb746c1e43acc6cdd2cf50e7dde21e03ddba7c7bce34f26",
+        "bytes": 9819
+      }
+    ]
+  },
+  {
+    "file": "src/agent/system_prompt.py",
+    "folder": "C:\\Users\\ThinkPad T480s\\AppData\\Roaming\\Code\\User\\History\\61f6e07e",
+    "resource": "file:///d:/DOANTOTNGHIEP/pentestagent/src/agent/system_prompt.py",
+    "entries": [
+      {
+        "id": "Ypnn.py",
+        "timestamp": 1784705862543,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      {
+        "id": "Q0mr.py",
+        "timestamp": 1784705880838,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      {
+        "id": "O0JF.py",
+        "timestamp": 1784706493285,
+        "sha256": "30b97e2526d6b9ff262f1464eaf1f58a627f22c61d61f4a96808cecfff7f85f6",
+        "bytes": 41156
+      },
+      {
+        "id": "5Nwr.py",
+        "timestamp": 1784706549112,
+        "sha256": "7b9693ba207cdeaaa67569a70e5b64160e90b681dbbdda435973f632b4d7e910",
+        "bytes": 41154
+      },
+      {
+        "id": "0rY6.py",
+        "timestamp": 1784707527979,
+        "sha256": "2bb2b5c061e9944e611497db63ddcd2438bdbc26dc42025fef9431d297a9b603",
+        "bytes": 39687
+      },
+      {
+        "id": "OtGC.py",
+        "timestamp": 1784873428427,
+        "sha256": "90d4402e8bda18b3719f98cd98e97d168049c1e3d2b81da9a727c018fd479ba3",
+        "bytes": 39689
+      },
+      {
+        "id": "9oAB.py",
+        "timestamp": 1784876289819,
+        "sha256": "90d4402e8bda18b3719f98cd98e97d168049c1e3d2b81da9a727c018fd479ba3",
+        "bytes": 39689
+      }
+    ]
+  },
+  {
+    "file": "src/agent/agent.py",
+    "folder": "C:\\Users\\ThinkPad T480s\\AppData\\Roaming\\Code\\User\\History\\7b2eb960",
+    "resource": "file:///d:/DOANTOTNGHIEP/agent/src/agent/agent.py",
+    "entries": [
+      {
+        "id": "jCM5.py",
+        "timestamp": 1784622484762,
+        "sha256": "6a614e9b9bf0e1661676b6bb3fab6b9e4974639e31e841d078c35cf988763a53",
+        "bytes": 161
+      },
+      {
+        "id": "JZV5.py",
+        "timestamp": 1784622497199,
+        "sha256": "d971c8665fedfe41838562e81dbdc4f2815c1e2412cd7b83b9c8cd5b49befd8b",
+        "bytes": 1376
+      },
+      {
+        "id": "wSFv.py",
+        "timestamp": 1784622516332,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      {
+        "id": "QvTO.py",
+        "timestamp": 1784622669521,
+        "sha256": "00a25b6464a82993c5b0d5b4af08358fddc52a63658378d8a3f55a3b7b4cf875",
+        "bytes": 1242
+      },
+      {
+        "id": "JlRY.py",
+        "timestamp": 1784622689287,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    ]
+  },
+  {
+    "file": "src/target/target.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\65154aef",
+    "resource": "vscode-remote://wsl%2Bubuntu/mnt/d/DOANTOTNGHIEP/kagent/src/target/target.py",
+    "entries": [
+      {
+        "id": "JVB0.py",
+        "timestamp": 1785928046650,
+        "sha256": "f9cb857108a9143645576a8c14e9c46848394f1ac4c779fe57a0bfe5718f0154",
+        "bytes": 2022
+      }
+    ]
+  },
+  {
+    "file": "src/browser/store.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\340ccfa4",
+    "resource": "vscode-remote://wsl%2Bubuntu/mnt/d/DOANTOTNGHIEP/kagent/src/browser/store.py",
+    "entries": [
+      {
+        "id": "y45G.py",
+        "timestamp": 1785923982011,
+        "sha256": "cdfd10c574c764f0011f85cb5daa43408c0d3dfd6916d51a7fc1fee78bdde79e",
+        "bytes": 20684
+      }
+    ]
+  },
+  {
+    "file": "src/intelligence/store.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\2c3c51ff",
+    "resource": "vscode-remote://wsl%2Bubuntu/mnt/d/DOANTOTNGHIEP/pentestagent/src/intelligence/store.py",
+    "entries": [
+      {
+        "id": "RzVT.py",
+        "timestamp": 1785896688221,
+        "sha256": "c42b9ce5ab590f8d86b8006117d5f6792ee7a5b76c5a5f0260ea50c661c4185f",
+        "bytes": 34844
+      },
+      {
+        "id": "1O3Z.py",
+        "timestamp": 1785896699937,
+        "sha256": "597fc23865a781bd7a2d4a77b96d2a7edea798ae7888fbc176865652c5f15a63",
+        "bytes": 45872
+      },
+      {
+        "id": "Zh1Z.py",
+        "timestamp": 1785896756396,
+        "sha256": "2e183446c518ddd618330b6d300d344d54fade7e61d006c88d1d111344074355",
+        "bytes": 45902
+      },
+      {
+        "id": "yfvk.py",
+        "timestamp": 1785896839276,
+        "sha256": "6c57f790c9a9c7e9bc4eb9eb14a8d8b4f6c9eb6a3ba10f7fd17c89b8be15b8a3",
+        "bytes": 45908
+      },
+      {
+        "id": "Mn64.py",
+        "timestamp": 1785896854047,
+        "sha256": "7a10fee44ac5fa34b0c681468f5127f1a21fbfb2ef6b424934f46ce6c46e4177",
+        "bytes": 45914
+      },
+      {
+        "id": "FsGI.py",
+        "timestamp": 1785896991814,
+        "sha256": "e8c86b2b12bfa18733e8322d0c97a79df22c91ee73d9df30328901368f58de65",
+        "bytes": 45920
+      },
+      {
+        "id": "bJEd.py",
+        "timestamp": 1785898069728,
+        "sha256": "4ac873bcd4ca9dd06e059457649f946bd05323d284dbca0df2a346621c53a41e",
+        "bytes": 45919
+      },
+      {
+        "id": "kFFS.py",
+        "timestamp": 1785898752948,
+        "sha256": "cf3f598c902f5e18650ee390bec7e6ebdc84839a526afe5af89c26b7eee8cad5",
+        "bytes": 49583
+      }
+    ]
+  },
+  {
+    "file": "src/agent/system_prompt.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\156f17b4",
+    "resource": "vscode-remote://wsl%2Bubuntu/mnt/d/DOANTOTNGHIEP/kagent/src/agent/system_prompt.py",
+    "entries": [
+      {
+        "id": "JceO.py",
+        "timestamp": 1785923532997,
+        "sha256": "22e646c3e488abdedac031d37238e12810094fe06dcf5a74eb7fbdecf01c32f6",
+        "bytes": 28788
+      },
+      {
+        "id": "hBdJ.py",
+        "timestamp": 1785923534145,
+        "sha256": "5d372a47472aaba365bd9aa47e83b5b95c13f45a5213610d71c8172dbf82ffb9",
+        "bytes": 39812
+      },
+      {
+        "id": "XD0L.py",
+        "timestamp": 1785923538379,
+        "sha256": "22e646c3e488abdedac031d37238e12810094fe06dcf5a74eb7fbdecf01c32f6",
+        "bytes": 28788
+      },
+      {
+        "id": "RagS.py",
+        "timestamp": 1785923568340,
+        "sha256": "5d372a47472aaba365bd9aa47e83b5b95c13f45a5213610d71c8172dbf82ffb9",
+        "bytes": 39812
+      },
+      {
+        "id": "waj0.py",
+        "timestamp": 1789680547503,
+        "sha256": "f68b522f7bcea8532507c688cb0b4fad426784c2e80475f6655a20d8acc59883",
+        "bytes": 40392
+      }
+    ]
+  },
+  {
+    "file": "src/browser/store.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\58292724",
+    "resource": "vscode-remote://wsl%2Bubuntu/mnt/d/DOANTOTNGHIEP/pentestagent/src/browser/store.py",
+    "entries": [
+      {
+        "id": "3rCQ.py",
+        "timestamp": 1785206359166,
+        "sha256": "4e2b58a94790c158978d381d6849bc4ab2894ba82ca4ae2a0675a723733bd08d",
+        "bytes": 23328
+      },
+      {
+        "id": "VTzf.py",
+        "timestamp": 1785206744694,
+        "sha256": "cf82643d1e23ad2d30279d4ece5b665d1af4962e536bb0d7f163254858787a32",
+        "bytes": 24897
+      },
+      {
+        "id": "OREA.py",
+        "timestamp": 1785206831236,
+        "sha256": "6a0fa0d41182eb3938d56f65a2518881eb2ebff139a44033f942bd1fd2a951c9",
+        "bytes": 19683
+      },
+      {
+        "id": "F7gr.py",
+        "timestamp": 1785825997549,
+        "sha256": "b15c8223ba62f3452b59e17ad8e1195a457398fd3d85d8f761af518155270c3d",
+        "bytes": 20991
+      }
+    ]
+  },
+  {
+    "file": "src/agent/decision_planner.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\5507e8bb",
+    "resource": "vscode-remote://wsl%2Bubuntu/home/khainguyen/kagent/src/agent/decision_planner.py",
+    "entries": [
+      {
+        "id": "dgOP.py",
+        "timestamp": 1795443042108,
+        "sha256": "bfded1781699bf24cbd56751fab5ddaeacef4d0c3546a23514bcbb58cab46433",
+        "bytes": 64414
+      },
+      {
+        "id": "39zU.py",
+        "timestamp": 1795443078361,
+        "sha256": "c5df5d99e4d9daa2b8c4682a8edc71e28204b5a7ef5c028efef1a0a25b46b071",
+        "bytes": 64418
+      },
+      {
+        "id": "IeoC.py",
+        "timestamp": 1795443103281,
+        "sha256": "6040c502c92aa3009f8edf1cb95638496b327069a30c637693fe322fc8b132e1",
+        "bytes": 64530
+      },
+      {
+        "id": "RPTz.py",
+        "timestamp": 1795443200680,
+        "sha256": "c3d9a130abe3edd4a64e6191ff1c376077f9a2f875f5eb32b9dc1f870c707f60",
+        "bytes": 64629
+      },
+      {
+        "id": "Dz0W.py",
+        "timestamp": 1795443234005,
+        "sha256": "d16fdec85b0c0fd3c48e6368dfd2883e0cb41fa8e2f50a1103c0d90659179575",
+        "bytes": 64747
+      },
+      {
+        "id": "RGJH.py",
+        "timestamp": 1795443292949,
+        "sha256": "09e48a119634133b7a8bdcd0685614ba7916653a70b6a80dedb2b4bf43472c37",
+        "bytes": 64866
+      },
+      {
+        "id": "i0ZR.py",
+        "timestamp": 1795443308697,
+        "sha256": "aed65da8c864ae465785a386c1b8fd549bf844af19214dbc0ea92529641aff52",
+        "bytes": 64871
+      },
+      {
+        "id": "u7it.py",
+        "timestamp": 1795443332113,
+        "sha256": "d3b87c6dcc89a3bcb8396c5a3122ca3d77b1fa328282b573f1944525a1767df4",
+        "bytes": 64974
+      },
+      {
+        "id": "dPBw.py",
+        "timestamp": 1795443473816,
+        "sha256": "a1931d03473835dbb714a59765b3daa091d7a6282131a31475dafce387f073ac",
+        "bytes": 65101
+      },
+      {
+        "id": "K6qn.py",
+        "timestamp": 1795443512569,
+        "sha256": "cf6b733ca7ed0ad72f192bde7a003bf8daa173fbd4d6abf8361b6b2c31c4caa3",
+        "bytes": 65047
+      },
+      {
+        "id": "0dzW.py",
+        "timestamp": 1795443523481,
+        "sha256": "689a1a823829b4ddfe39d93fd4e1ebdac5ffe1a13e04be824728bee025996515",
+        "bytes": 65052
+      },
+      {
+        "id": "QrDU.py",
+        "timestamp": 1795443530764,
+        "sha256": "22f568871c5b173c458ffdf53851774bf7cf511c13068fed35bbf1eadffbd548",
+        "bytes": 65155
+      },
+      {
+        "id": "BACU.py",
+        "timestamp": 1795497130461,
+        "sha256": "ab6e07e9d60bcb6b1434738022671d282c4c0e46bf34b37198d5345b531a114a",
+        "bytes": 67210
+      },
+      {
+        "id": "qTau.py",
+        "timestamp": 1795497229819,
+        "sha256": "a5f01c0784fbdfa6166529b4ec44c6c565df16ff9ec05bca6ae930d568f09374",
+        "bytes": 67226
+      },
+      {
+        "id": "vSBA.py",
+        "timestamp": 1795497275392,
+        "sha256": "f7543050337fc24dc63a3290364f58a594a59dcfa1f1d33ad9208356c1ec4de3",
+        "bytes": 67071
+      },
+      {
+        "id": "jmsS.py",
+        "timestamp": 1795497364379,
+        "sha256": "3fdcf1be91d5cd8c39b9b8682eb36f8ace8ee8e84785308cde5a61582e1d8a10",
+        "bytes": 67031
+      },
+      {
+        "id": "m4Bn.py",
+        "timestamp": 1795497489565,
+        "sha256": "71088c13b75ae74068fc8c1cd72b405039d7ae5275d802d95cd9bd3fd4d4150e",
+        "bytes": 67030
+      },
+      {
+        "id": "r0Wz.py",
+        "timestamp": 1795497590141,
+        "sha256": "7e36139b6572b4c4caacf35fc2be838f1e4433c454c48eed65a7155ad4950d1a",
+        "bytes": 66854
+      },
+      {
+        "id": "vllj.py",
+        "timestamp": 1795497706648,
+        "sha256": "8a74afd8528f63d913c3eee8268427680504158810444265f59e935302230de1",
+        "bytes": 66859
+      },
+      {
+        "id": "0nLL.py",
+        "timestamp": 1795497709192,
+        "sha256": "7e36139b6572b4c4caacf35fc2be838f1e4433c454c48eed65a7155ad4950d1a",
+        "bytes": 66854
+      },
+      {
+        "id": "goro.py",
+        "timestamp": 1795497715051,
+        "sha256": "5a65eabcf5efab001cc98077e136a8e4edbb97265793967fa20b8d1c898c8a0a",
+        "bytes": 66961
+      },
+      {
+        "id": "k5Hv.py",
+        "timestamp": 1795497795596,
+        "sha256": "72eaf592b74b0a760aa78a39f210d732b95f1262c91d73d426fd488fc9e50aa9",
+        "bytes": 66955
+      },
+      {
+        "id": "ib2K.py",
+        "timestamp": 1795497855096,
+        "sha256": "69db6aaa6c4b20ee508686c9b9dc6887aadc048faaf197862ca31cfe57bacb7f",
+        "bytes": 66834
+      },
+      {
+        "id": "7eE1.py",
+        "timestamp": 1795497856968,
+        "sha256": "72eaf592b74b0a760aa78a39f210d732b95f1262c91d73d426fd488fc9e50aa9",
+        "bytes": 66955
+      },
+      {
+        "id": "5Cqk.py",
+        "timestamp": 1795497862969,
+        "sha256": "09cf7be0d70ffd15a1d2555b696825d193d3c6012c0170c3fbe1c71bccbce7d1",
+        "bytes": 66828
+      },
+      {
+        "id": "wZMh.py",
+        "timestamp": 1795497873708,
+        "sha256": "72eaf592b74b0a760aa78a39f210d732b95f1262c91d73d426fd488fc9e50aa9",
+        "bytes": 66955
+      },
+      {
+        "id": "2Jhf.py",
+        "timestamp": 1795497898040,
+        "sha256": "dbbf9f6c8438ef102d4d9ecbe98a4861ac3de859fa1a0653423eaf7a627ee83f",
+        "bytes": 66833
+      },
+      {
+        "id": "5972.py",
+        "timestamp": 1795497931368,
+        "sha256": "7d2f268b435973ee42b72e9e09fc3667c78c90032afa72b7f5082ce792f00e45",
+        "bytes": 66830
+      },
+      {
+        "id": "xT6C.py",
+        "timestamp": 1795497975961,
+        "sha256": "b18b4570e603510a5b8c75f4dcf1770c06ad5f95595d3a61b0ae0241a0c80617",
+        "bytes": 66831
+      },
+      {
+        "id": "rFj4.py",
+        "timestamp": 1795497979964,
+        "sha256": "7d2f268b435973ee42b72e9e09fc3667c78c90032afa72b7f5082ce792f00e45",
+        "bytes": 66830
+      },
+      {
+        "id": "iG0H.py",
+        "timestamp": 1795498014828,
+        "sha256": "e5b0d9e13f62d16742a8232febf27188a9662d2a0fbdf939a86dda6e81993e9e",
+        "bytes": 66943
+      },
+      {
+        "id": "O3wv.py",
+        "timestamp": 1795498118741,
+        "sha256": "ddab0b5f4478d871271b9ac1709f6816859e52f61490ea25eaa18bc971c3bd12",
+        "bytes": 66834
+      },
+      {
+        "id": "FqtB.py",
+        "timestamp": 1795498227221,
+        "sha256": "15a1eadf77a1cccff3986fe789a0848220882a66c14456cc95de5b1e6553baa1",
+        "bytes": 66679
+      },
+      {
+        "id": "8XZv.py",
+        "timestamp": 1795498231576,
+        "sha256": "95007cd81d2f6b7b1d2c6a29a87df90795b7cc532269eb010688899ed08a4a89",
+        "bytes": 66679
+      },
+      {
+        "id": "O0Yd.py",
+        "timestamp": 1795498845528,
+        "sha256": "c21b05faf291d47cdcaa169192425fe4898e8a6582acb3079ce6aa08b6423cea",
+        "bytes": 66684
+      },
+      {
+        "id": "dgur.py",
+        "timestamp": 1795498884812,
+        "sha256": "cb791ac01d1cd08d2a3fde35af75d5de6dea4c9deb5b31c013e316f14d998d4b",
+        "bytes": 66776
+      },
+      {
+        "id": "DEcR.py",
+        "timestamp": 1795498902617,
+        "sha256": "88c47bf94489ac92fbe7c97f1d6f2f00f46b7c4ebeb32f73c751efe566fa632a",
+        "bytes": 66874
+      },
+      {
+        "id": "XE0S.py",
+        "timestamp": 1795498916116,
+        "sha256": "803c3afa636363951ab8d7add5d397935fdabe0b3afd8cdb25c037c3d9ba1358",
+        "bytes": 66974
+      },
+      {
+        "id": "rDp0.py",
+        "timestamp": 1795498934356,
+        "sha256": "639efe59e074659e49370285fe8960c52592513e32f99c6880576aa1f1d36385",
+        "bytes": 66982
+      },
+      {
+        "id": "OssQ.py",
+        "timestamp": 1795498936528,
+        "sha256": "639efe59e074659e49370285fe8960c52592513e32f99c6880576aa1f1d36385",
+        "bytes": 66982
+      },
+      {
+        "id": "GHQA.py",
+        "timestamp": 1795498945320,
+        "sha256": "840a820c170e4cae294e7ed2653f446f43fd1a2db472ea3ae16a141bc2936ec6",
+        "bytes": 67063
+      },
+      {
+        "id": "gs2v.py",
+        "timestamp": 1795498956824,
+        "sha256": "1533d62461e25b5bfba66ca8d66cf78cc0c48a3e728c9a85ff16d4d117e10740",
+        "bytes": 67079
+      },
+      {
+        "id": "WR4P.py",
+        "timestamp": 1795498961120,
+        "sha256": "5425fcf9a91da1c233bc2730230655dcebcdc63efd5e5e11d0a15e2c233a20bd",
+        "bytes": 67072
+      },
+      {
+        "id": "d4tT.py",
+        "timestamp": 1795498974004,
+        "sha256": "943d54695e96a7c2350bdcd787d1d946a0bdb74ae5f9ee619207d526f46b7985",
+        "bytes": 67076
+      },
+      {
+        "id": "BJc5.py",
+        "timestamp": 1795498975820,
+        "sha256": "943d54695e96a7c2350bdcd787d1d946a0bdb74ae5f9ee619207d526f46b7985",
+        "bytes": 67076
+      },
+      {
+        "id": "OLT2.py",
+        "timestamp": 1795498992016,
+        "sha256": "e27ce3724c30f866c8140291dd2b96a365ef6a165d4fbf6b34d0e0c3561043f8",
+        "bytes": 67159
+      },
+      {
+        "id": "VP2m.py",
+        "timestamp": 1795499075349,
+        "sha256": "89fdc76ceaab3f5fbd86251357f85e93c38a9cd9426cc407e1120a783c61e3ca",
+        "bytes": 67250
+      },
+      {
+        "id": "8NUK.py",
+        "timestamp": 1795499091908,
+        "sha256": "cf0f7e276e202821c0de3151bcedacef40ceb5c8525df4cd0a937d29fced1cbd",
+        "bytes": 67356
+      },
+      {
+        "id": "UQ5u.py",
+        "timestamp": 1795499164748,
+        "sha256": "72ef3502a7f317eb64f23711a23a018f180721703d010ecedc440ddfa3068dd4",
+        "bytes": 67411
+      },
+      {
+        "id": "eNuT.py",
+        "timestamp": 1795500580397,
+        "sha256": "fc33ffc3d7d89baad983e2099e55d6878d0920691e2588f86686dc68f0486e16",
+        "bytes": 67599
+      }
+    ]
+  },
+  {
+    "file": "src/intelligence/store.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\-31320681",
+    "resource": "vscode-remote://wsl%2Bubuntu/mnt/d/DOANTOTNGHIEP/kagent/src/intelligence/store.py",
+    "entries": [
+      {
+        "id": "W9js.py",
+        "timestamp": 1785914498246,
+        "sha256": "4c0b76ad3fa7419ffdae378f8c786341697c50be081ee86119c957d7ae43b35c",
+        "bytes": 49577
+      },
+      {
+        "id": "QOin.py",
+        "timestamp": 1785925350377,
+        "sha256": "bcd04937c7c4b1faf24602b7cf168a7d5005db51eb6ab3ea8e4d0d76bf065521",
+        "bytes": 43434
+      },
+      {
+        "id": "IOx4.py",
+        "timestamp": 1785925378777,
+        "sha256": "012ac7d3f8f0fbcedc501057aff2a6e42018f9294156c16d6f4b214839e5daa4",
+        "bytes": 45879
+      },
+      {
+        "id": "5Hkc.py",
+        "timestamp": 1785925467588,
+        "sha256": "71e26be3d7b70a95b55c259eccba7bd5601680660aa472f270b0ca11df0e1ace",
+        "bytes": 38866
+      },
+      {
+        "id": "Vcev.py",
+        "timestamp": 1787413758109,
+        "sha256": "724194467da0b856bb7bf50b695c431552bbfdc65413ff657a04c26be329b4a5",
+        "bytes": 38873
+      },
+      {
+        "id": "qth0.py",
+        "timestamp": 1787882509185,
+        "sha256": "724194467da0b856bb7bf50b695c431552bbfdc65413ff657a04c26be329b4a5",
+        "bytes": 38873
+      },
+      {
+        "id": "QUPL.py",
+        "timestamp": 1787907584219,
+        "sha256": "724194467da0b856bb7bf50b695c431552bbfdc65413ff657a04c26be329b4a5",
+        "bytes": 38873
+      }
+    ]
+  },
+  {
+    "file": "src/session/store.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\42f84b76",
+    "resource": "vscode-remote://wsl%2Bubuntu/mnt/d/DOANTOTNGHIEP/pentestagent/src/session/store.py",
+    "entries": [
+      {
+        "id": "wHFq.py",
+        "timestamp": 1785480218928,
+        "sha256": "9b21832f3da2936840d542c599804271b2f09156e78da7b220ac190af31db94a",
+        "bytes": 8517
+      },
+      {
+        "id": "ql6a.py",
+        "timestamp": 1785480233000,
+        "sha256": "a78e2257131a25186fa4abe89a8deb5db22d2e36ea6578d42e56382c340654a7",
+        "bytes": 8525
+      },
+      {
+        "id": "WBvh.py",
+        "timestamp": 1785480292188,
+        "sha256": "eb83a3d54fc389299ddda2873c6932738bdb39bf8d72d33f47988e7231600b25",
+        "bytes": 8496
+      },
+      {
+        "id": "Do7B.py",
+        "timestamp": 1785480302008,
+        "sha256": "056056b1be38b2dc55d228ceb0a1d0a66e3cc90e7f297a17dd1737db3c760155",
+        "bytes": 8538
+      },
+      {
+        "id": "3WRw.py",
+        "timestamp": 1785480315467,
+        "sha256": "107efa63153da6583ac06a757f1f868c86b12827897a59848d2cd10d7c904902",
+        "bytes": 8545
+      },
+      {
+        "id": "uQ4i.py",
+        "timestamp": 1785480330231,
+        "sha256": "e110f0c64d8bb2eb79e5aaa8d7f12100262a8150c6f9a33d6091b212c1499575",
+        "bytes": 8549
+      },
+      {
+        "id": "FTxk.py",
+        "timestamp": 1785480651431,
+        "sha256": "7aea3555edc9fdb3d1ddeba967f15ae1a13e782ee0d68b7b02e0ab8e6601778f",
+        "bytes": 10227
+      },
+      {
+        "id": "0RMY.py",
+        "timestamp": 1785481037800,
+        "sha256": "69178a1d7a5161adfb771499ce7627da96beffd5d2ef2a28278ed7d3e7425520",
+        "bytes": 10253
+      },
+      {
+        "id": "0zsb.py",
+        "timestamp": 1785912492612,
+        "sha256": "08e948f1d789aa9b92c2216ddb608b4b94462a7ba81ef13ae342d2b05c37b2d2",
+        "bytes": 15009
+      },
+      {
+        "id": "Ix9h.py",
+        "timestamp": 1785912609516,
+        "sha256": "851176c56b18d47aab952eaf0c2817a11c7ee583124626c32619afbe8a1430db",
+        "bytes": 15010
+      },
+      {
+        "id": "5xec.py",
+        "timestamp": 1785912610645,
+        "sha256": "08e948f1d789aa9b92c2216ddb608b4b94462a7ba81ef13ae342d2b05c37b2d2",
+        "bytes": 15009
+      },
+      {
+        "id": "gqt6.py",
+        "timestamp": 1785913047291,
+        "sha256": "4fcbdf359dba774c3963985408d4ecd5ed019ecb9be7947546d2d0b8378915db",
+        "bytes": 15020
+      },
+      {
+        "id": "FEbk.py",
+        "timestamp": 1785914256660,
+        "sha256": "e388d79f17ed3c1ebaa761dae1896a860d99d2e57568927bb7580b010257bcea",
+        "bytes": 15014
+      }
+    ]
+  },
+  {
+    "file": "src/memory/store.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\67aed43d",
+    "resource": "vscode-remote://wsl%2Bubuntu/mnt/d/DOANTOTNGHIEP/kagent/src/memory/store.py",
+    "entries": [
+      {
+        "id": "IAtC.py",
+        "timestamp": 1785914498256,
+        "sha256": "5d9fc237ca9981901bbce4a3da381486d5bb22516ea382fbaf4b9f9df75aa3a5",
+        "bytes": 14161
+      },
+      {
+        "id": "5bNj.py",
+        "timestamp": 1785915842207,
+        "sha256": "dd78aa38ef6c1da30252833b0910f44958476e328201d5fee9098f7119d8d9e4",
+        "bytes": 14165
+      },
+      {
+        "id": "SZBC.py",
+        "timestamp": 1785927378072,
+        "sha256": "7b0ab942104a3b9ecb16c7810803f15a7df891c80e24cc025adec423c5195e27",
+        "bytes": 12330
+      },
+      {
+        "id": "QlrC.py",
+        "timestamp": 1788921207612,
+        "sha256": "16da32b7d4973b3803a95c8632c9e0b3e8f0ebd160b05668174a82fb17af3651",
+        "bytes": 13195
+      }
+    ]
+  },
+  {
+    "file": "src/target/target.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\-76ce5d91",
+    "resource": "vscode-remote://wsl%2Bubuntu/mnt/d/DOANTOTNGHIEP/pentestagent/src/target/target.py",
+    "entries": [
+      {
+        "id": "bvqn.py",
+        "timestamp": 1785481019919,
+        "sha256": "b95d4c6b9ffc4238c6f8909e75b31044014e3204c66d421f5a4496b562d596bb",
+        "bytes": 3063
+      }
+    ]
+  },
+  {
+    "file": "src/agent/decision_planner.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\-5c5b2829",
+    "resource": "vscode-remote://wsl%2Bubuntu/mnt/d/DOANTOTNGHIEP/pentestagent/src/agent/decision_planner.py",
+    "entries": [
+      {
+        "id": "vLuA.py",
+        "timestamp": 1785385840494,
+        "sha256": "372d60a02f1155b28af56de480e21e5ecc0fe66280cc8ef69e306ff571baf01a",
+        "bytes": 9155
+      }
+    ]
+  },
+  {
+    "file": "src/coverage/store.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\-24951b0a",
+    "resource": "vscode-remote://wsl%2Bubuntu/mnt/d/DOANTOTNGHIEP/kagent/src/coverage/store.py",
+    "entries": [
+      {
+        "id": "yy9W.py",
+        "timestamp": 1785924826038,
+        "sha256": "5dc3ebedbbd8d3a6d2f439683036ff81cb56b9c2b3d4db3658d877ed03d75225",
+        "bytes": 8528
+      },
+      {
+        "id": "fsq1.py",
+        "timestamp": 1786004782431,
+        "sha256": "ac0ec359c061373d3b31961d98eb8900d2721f5ad12b24156d478cc43ec2ce0e",
+        "bytes": 10114
+      },
+      {
+        "id": "BYbw.py",
+        "timestamp": 1786004791055,
+        "sha256": "13dcaf02e76586e3d7c0636bd25e5d5b58c0856c678977c58d25584b19a78c25",
+        "bytes": 10183
+      },
+      {
+        "id": "3Y3R.py",
+        "timestamp": 1786004814643,
+        "sha256": "a5729e8c2fd1c80005d568395bbddb307f539b4ea0edda6eb4ccca1a91b53f08",
+        "bytes": 9964
+      },
+      {
+        "id": "Q2d1.py",
+        "timestamp": 1786007653784,
+        "sha256": "dd104ac6fbe59c23994e9fd243e14c4773b79d7a08697c21a21307e492e3ceb9",
+        "bytes": 10009
+      },
+      {
+        "id": "3OKV.py",
+        "timestamp": 1786008283737,
+        "sha256": "ac0ec359c061373d3b31961d98eb8900d2721f5ad12b24156d478cc43ec2ce0e",
+        "bytes": 10114
+      },
+      {
+        "id": "JKGT.py",
+        "timestamp": 1786025309876,
+        "sha256": "f6f9de62f9edc1c1babf2ca9f73b50444bbced29cfffce5c2086d114a70c4401",
+        "bytes": 10011
+      }
+    ]
+  },
+  {
+    "file": "src/agent/decision_planner.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\-31e940a9",
+    "resource": "vscode-remote://wsl%2Bubuntu/mnt/d/DOANTOTNGHIEP/kagent/src/agent/decision_planner.py",
+    "entries": [
+      {
+        "id": "Sw5l.py",
+        "timestamp": 1785923193284,
+        "sha256": "3e0e380184500a3c3c6bf9d86ac8201a769829ba98e4b310a91cee545351d316",
+        "bytes": 11765
+      },
+      {
+        "id": "wh8d.py",
+        "timestamp": 1785923239956,
+        "sha256": "152bca3d187cf30be9f5764e0b388ad1df87691d204050a36dc0c695eef5546b",
+        "bytes": 10525
+      },
+      {
+        "id": "ECmC.py",
+        "timestamp": 1787365633109,
+        "sha256": "4e11fbc0aa8c69908333ef1f381eee0deaf3cb3addf6c08931f02b5dcdd34999",
+        "bytes": 9746
+      },
+      {
+        "id": "80sJ.py",
+        "timestamp": 1787385934044,
+        "sha256": "fa6ec4cd6762d5c28f12af32263dcd2c0b1e38a55d43942fd992d87445204c1a",
+        "bytes": 10204
+      },
+      {
+        "id": "TOSt.py",
+        "timestamp": 1787416330753,
+        "sha256": "4541e023e90315b5dc4ed7dbf5551d88a135fc17656f4eb58439073edada4d51",
+        "bytes": 10795
+      },
+      {
+        "id": "SRNf.py",
+        "timestamp": 1787470920802,
+        "sha256": "4541e023e90315b5dc4ed7dbf5551d88a135fc17656f4eb58439073edada4d51",
+        "bytes": 10795
+      },
+      {
+        "id": "JbXE.py",
+        "timestamp": 1787471512149,
+        "sha256": "a37911c92e1fc9002990bf8b24f85c3121cfcf11bfc320b6fc460a015b47332d",
+        "bytes": 11520
+      },
+      {
+        "id": "QpW5.py",
+        "timestamp": 1787471513673,
+        "sha256": "a37911c92e1fc9002990bf8b24f85c3121cfcf11bfc320b6fc460a015b47332d",
+        "bytes": 11520
+      },
+      {
+        "id": "I0py.py",
+        "timestamp": 1787476414995,
+        "sha256": "b712489a21fc7c03f5fb4d62709a759236b2eaa4fa832705f257d5f7f1ca3a76",
+        "bytes": 12393
+      },
+      {
+        "id": "umye.py",
+        "timestamp": 1787492152111,
+        "sha256": "17e50dd3fa1d5552c2b33546721b9b1b9c553f94bfa611a461b76b6a1875ffce",
+        "bytes": 13112
+      },
+      {
+        "id": "4XXk.py",
+        "timestamp": 1787494410890,
+        "sha256": "3abae5bcf205eaa0ff901b34afe4d3beb187071709a78f401c53b3a61c493824",
+        "bytes": 13889
+      },
+      {
+        "id": "ePw2.py",
+        "timestamp": 1787537655833,
+        "sha256": "3abae5bcf205eaa0ff901b34afe4d3beb187071709a78f401c53b3a61c493824",
+        "bytes": 13889
+      },
+      {
+        "id": "JXfg.py",
+        "timestamp": 1787538635751,
+        "sha256": "8937017fd886d6c5c2e5ef9b68db1c90f27ea40b169c795aafe8b008b1f83b4d",
+        "bytes": 14946
+      }
+    ]
+  },
+  {
+    "file": "src/findings/store.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\-6fdedc6c",
+    "resource": "vscode-remote://wsl%2Bubuntu/mnt/d/DOANTOTNGHIEP/pentestagent/src/findings/store.py",
+    "entries": [
+      {
+        "id": "18en.py",
+        "timestamp": 1785914256653,
+        "sha256": "fafe32467e535575f78e056fcfc5df925ffc023361940c34c5eccb9acf1bda87",
+        "bytes": 3743
+      }
+    ]
+  },
+  {
+    "file": "src/agent/agent.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\-10777e7d",
+    "resource": "vscode-remote://wsl%2Bubuntu/mnt/d/DOANTOTNGHIEP/kagent/src/agent/agent.py",
+    "entries": [
+      {
+        "id": "HwwZ.py",
+        "timestamp": 1785914498232,
+        "sha256": "0aa266ae5509af79d543812699bf15d8b47b5ee626430b58cd4ac30f97731d09",
+        "bytes": 88958
+      },
+      {
+        "id": "WyKd.py",
+        "timestamp": 1785923084121,
+        "sha256": "cb96fd6a6cc5506ef33b4e35b436fed63411d39813d852b895feca1f47295234",
+        "bytes": 67934
+      },
+      {
+        "id": "r1B5.py",
+        "timestamp": 1788788012500,
+        "sha256": "d0402c988f4b141c2d819da4604df7b2fdb17295abe5ddcd3fa9d814930695bd",
+        "bytes": 68830
+      },
+      {
+        "id": "YIBk.py",
+        "timestamp": 1789679123389,
+        "sha256": "3087470b50b4b11f7b18b8f51815a343effe6c3d7545457cff5a824be3d32ade",
+        "bytes": 69512
+      },
+      {
+        "id": "O7Cs.py",
+        "timestamp": 1789825679442,
+        "sha256": "fb70a48364e1d8274f6e41b8650985c41fbc19831b2d0638bdb4ff3ab8c08b28",
+        "bytes": 75985
+      },
+      {
+        "id": "8E9A.py",
+        "timestamp": 1790287169457,
+        "sha256": "c6139545af64d4a400742e976527cd49ec299777c0f3d3c6afafd65286124cf0",
+        "bytes": 113906
+      },
+      {
+        "id": "rQUV.py",
+        "timestamp": 1790287171829,
+        "sha256": "287baaabae9b4b75a2c2bfc62035f8a6e8edcadf464e8f9cbc3bf5218549926c",
+        "bytes": 114246
+      }
+    ]
+  },
+  {
+    "file": "src/agent/system_prompt.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\65cbcf34",
+    "resource": "vscode-remote://wsl%2Bubuntu/mnt/d/DOANTOTNGHIEP/pentestagent/src/agent/system_prompt.py",
+    "entries": [
+      {
+        "id": "yGPq.py",
+        "timestamp": 1785337994493,
+        "sha256": "fbab8c3d209592a7dcbeb51fada53d2e1b80b8216d8362e77dcaeb1f43ad88c5",
+        "bytes": 39646
+      },
+      {
+        "id": "GCwa.py",
+        "timestamp": 1785337995559,
+        "sha256": "90d4402e8bda18b3719f98cd98e97d168049c1e3d2b81da9a727c018fd479ba3",
+        "bytes": 39689
+      },
+      {
+        "id": "suZn.py",
+        "timestamp": 1785338003802,
+        "sha256": "899c1f70123acf06fead3e1c4df596a828b743efa45b6669d712fd360ebbaf8c",
+        "bytes": 39734
+      },
+      {
+        "id": "gLcX.py",
+        "timestamp": 1785338844290,
+        "sha256": "2100a8d26c751897397268ca025a5b951c56126a22cf41a20e116260da6ad16b",
+        "bytes": 39836
+      },
+      {
+        "id": "sY8w.py",
+        "timestamp": 1785341515828,
+        "sha256": "f1876ff4ab384ad37eaaab12f803fc47323e5b3463450318de01f37ec3f2e7ee",
+        "bytes": 39835
+      },
+      {
+        "id": "6ZcR.py",
+        "timestamp": 1785341569710,
+        "sha256": "eeb658dfe51032620e2b8177ed6e84b15a7ad709d1eeb55c3a725496992fd58d",
+        "bytes": 39834
+      },
+      {
+        "id": "2Q9S.py",
+        "timestamp": 1785341583916,
+        "sha256": "a3f2f52e3509fe2ee57b5174ada03962697c57467640f0e61a2d4c5cd1f710cf",
+        "bytes": 39835
+      },
+      {
+        "id": "fpue.py",
+        "timestamp": 1785342174217,
+        "sha256": "9e69e79093d54d2d5f36768481ac2152a8e296eb1b8e4fe8cf5b5545e4e29500",
+        "bytes": 39843
+      },
+      {
+        "id": "YZDh.py",
+        "timestamp": 1785342182688,
+        "sha256": "a3f2f52e3509fe2ee57b5174ada03962697c57467640f0e61a2d4c5cd1f710cf",
+        "bytes": 39835
+      },
+      {
+        "id": "gIXH.py",
+        "timestamp": 1785342184139,
+        "sha256": "c8cac1f1b9dc549c6e381a11fa0a12441bfca9bdf3b329761c8b15c02aa618a8",
+        "bytes": 39842
+      },
+      {
+        "id": "fKEh.py",
+        "timestamp": 1785342232728,
+        "sha256": "dd05a08dd5f25e26a3e5a25b06e2b60861bf587d048af32d127816558e5c2b78",
+        "bytes": 39848
+      },
+      {
+        "id": "vMYG.py",
+        "timestamp": 1785914256659,
+        "sha256": "5d372a47472aaba365bd9aa47e83b5b95c13f45a5213610d71c8172dbf82ffb9",
+        "bytes": 39812
+      }
+    ]
+  },
+  {
+    "file": "src/findings/store.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\30b28b14",
+    "resource": "vscode-remote://wsl%2Bubuntu/mnt/d/DOANTOTNGHIEP/kagent/src/findings/store.py",
+    "entries": [
+      {
+        "id": "1BJs.py",
+        "timestamp": 1785919290931,
+        "sha256": "13452cc223afd13b1be9d5b725e255a184aedb76ac9b9fe3790159ce404b6035",
+        "bytes": 4383
+      },
+      {
+        "id": "OYy3.py",
+        "timestamp": 1785919293344,
+        "sha256": "fafe32467e535575f78e056fcfc5df925ffc023361940c34c5eccb9acf1bda87",
+        "bytes": 3743
+      },
+      {
+        "id": "DBiS.py",
+        "timestamp": 1785919465756,
+        "sha256": "498513636b68df70a142c147992c84b9698c108b52b0b4a3c0130189c8407659",
+        "bytes": 5540
+      },
+      {
+        "id": "Ycwo.py",
+        "timestamp": 1785925147210,
+        "sha256": "327b684ada3ce2273f9462e00339ba94b5215dcf4d5dfef4325743948306780e",
+        "bytes": 3918
+      },
+      {
+        "id": "YNxM.py",
+        "timestamp": 1789088187301,
+        "sha256": "6979106f144b74ab0a17d6513f24ef1ccdc933deae62d5dd6fa50038417da49b",
+        "bytes": 4289
+      }
+    ]
+  },
+  {
+    "file": "src/tools/http/http_tool.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\16ae278",
+    "resource": "vscode-remote://wsl%2Bubuntu/home/khainguyen/kagent/src/tools/http/http_tool.py",
+    "entries": [
+      {
+        "id": "18AK.py",
+        "timestamp": 1791986689540,
+        "sha256": "a08af720d5ed23be5c186e635e302380ac90b39f7470ab66df7c9bef439e1718",
+        "bytes": 47933
+      }
+    ]
+  },
+  {
+    "file": "src/agent/agent.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\75d4b903",
+    "resource": "vscode-remote://wsl%2Bubuntu/mnt/d/DOANTOTNGHIEP/pentestagent/src/agent/agent.py",
+    "entries": [
+      {
+        "id": "d534.py",
+        "timestamp": 1785337254308,
+        "sha256": "c07c546d277a8cf6d6b7f03c57c840099a1a1474b99c609eebed979a3f3eb4af",
+        "bytes": 86960
+      },
+      {
+        "id": "QSTv.py",
+        "timestamp": 1785338007291,
+        "sha256": "85825f82b7b8213b5e90300e79565ca73a942ded791cd7865ab1574c80551a92",
+        "bytes": 86939
+      },
+      {
+        "id": "gjIm.py",
+        "timestamp": 1785338029945,
+        "sha256": "2a7644d1f1ab5bb4d6842adc4bb784e36a48025d491c53ea2207d7a77e4c2bb6",
+        "bytes": 86985
+      },
+      {
+        "id": "KO2v.py",
+        "timestamp": 1785338058230,
+        "sha256": "2a7644d1f1ab5bb4d6842adc4bb784e36a48025d491c53ea2207d7a77e4c2bb6",
+        "bytes": 86985
+      },
+      {
+        "id": "gnQM.py",
+        "timestamp": 1785338094739,
+        "sha256": "b34b6916733921b3b0704cf5ec6a0c3dc175fc82b6ebee62de01ded301916109",
+        "bytes": 86988
+      },
+      {
+        "id": "Xs96.py",
+        "timestamp": 1785338105220,
+        "sha256": "2a7644d1f1ab5bb4d6842adc4bb784e36a48025d491c53ea2207d7a77e4c2bb6",
+        "bytes": 86985
+      },
+      {
+        "id": "Zyap.py",
+        "timestamp": 1785338119902,
+        "sha256": "7a6cd2f777cf1901cc6b4b0220a4bb1875c1e6306765de81e8385e351c83c9bc",
+        "bytes": 86998
+      },
+      {
+        "id": "vmWb.py",
+        "timestamp": 1785338150159,
+        "sha256": "819c5c85a74746ac841dc9b7de6a988f6c491cd0a1b4edc20a6a906f2a9afe39",
+        "bytes": 87011
+      },
+      {
+        "id": "9OoM.py",
+        "timestamp": 1785340689632,
+        "sha256": "c16891b7a760d5a086cb0d2c06623f8bdfa2b1323ba4693b90e1c8b67925ee7b",
+        "bytes": 87042
+      },
+      {
+        "id": "ODFb.py",
+        "timestamp": 1785340709920,
+        "sha256": "819c5c85a74746ac841dc9b7de6a988f6c491cd0a1b4edc20a6a906f2a9afe39",
+        "bytes": 87011
+      },
+      {
+        "id": "y0SA.py",
+        "timestamp": 1785340719995,
+        "sha256": "c16891b7a760d5a086cb0d2c06623f8bdfa2b1323ba4693b90e1c8b67925ee7b",
+        "bytes": 87042
+      },
+      {
+        "id": "Ql2S.py",
+        "timestamp": 1785340731758,
+        "sha256": "00a8350c639235c63239f2a58667f38aaf07dc2e08cff74ee62eff6719086786",
+        "bytes": 87022
+      },
+      {
+        "id": "2jPX.py",
+        "timestamp": 1785340734401,
+        "sha256": "c16891b7a760d5a086cb0d2c06623f8bdfa2b1323ba4693b90e1c8b67925ee7b",
+        "bytes": 87042
+      },
+      {
+        "id": "zGpf.py",
+        "timestamp": 1785340757956,
+        "sha256": "f43b8e43da14cbdc104d23b1a05084f44a392015ef67568c0c1ab1854ea64e7b",
+        "bytes": 87063
+      },
+      {
+        "id": "hZ1R.py",
+        "timestamp": 1785340946390,
+        "sha256": "5eb5e6dd009aa5732f35f3868997f71ee6878c2d4750d67b18abde40c5947888",
+        "bytes": 87054
+      },
+      {
+        "id": "bd4i.py",
+        "timestamp": 1785341057841,
+        "sha256": "cb655a757d747b1ae2c43ce7c04ed897b894d1f7517082e0fe8582f239b92da5",
+        "bytes": 87063
+      },
+      {
+        "id": "KuXG.py",
+        "timestamp": 1785341066581,
+        "sha256": "6f18c6b7af993e11e5c04cf3a4b70e9fae1a6027b0865824630ac570c21124dd",
+        "bytes": 87058
+      },
+      {
+        "id": "9pC4.py",
+        "timestamp": 1785341119077,
+        "sha256": "de66b2d505620359187656cbc82075fb105a4b629c9ab77bb689c8249ac9f488",
+        "bytes": 87045
+      },
+      {
+        "id": "36D8.py",
+        "timestamp": 1785341169093,
+        "sha256": "5550db6b13f568ee5f953cf827d8aa622557b07bbe418d6d495ad7bbaf4d5f44",
+        "bytes": 87139
+      },
+      {
+        "id": "9t0S.py",
+        "timestamp": 1785341197749,
+        "sha256": "7e9f98d20d450af39dfaccc8bc7748bbbc6c4b106df7db0feb680e01926e14b8",
+        "bytes": 87077
+      },
+      {
+        "id": "E2ux.py",
+        "timestamp": 1785341210887,
+        "sha256": "a32996828f748adf452eb9a74920392eddd5e3aaeffb943f3affa6bcdc310778",
+        "bytes": 87155
+      },
+      {
+        "id": "2Xsf.py",
+        "timestamp": 1785341282636,
+        "sha256": "382de54a8d576775d58e3709465b2a5ca9fa6883ece6f18962c4e404a5f663f4",
+        "bytes": 87224
+      },
+      {
+        "id": "G8xy.py",
+        "timestamp": 1785341284725,
+        "sha256": "cb54e54d1b5fcca7c5bdb5ccca4329a4c97a5ffd5c546be405e58054bc85c3a8",
+        "bytes": 87163
+      },
+      {
+        "id": "JkHq.py",
+        "timestamp": 1785341328925,
+        "sha256": "7e72fe26498b10202ce6de22182c9f519649f3440c4a35480846e2192db01678",
+        "bytes": 87273
+      },
+      {
+        "id": "RHlZ.py",
+        "timestamp": 1785341332142,
+        "sha256": "cb54e54d1b5fcca7c5bdb5ccca4329a4c97a5ffd5c546be405e58054bc85c3a8",
+        "bytes": 87163
+      },
+      {
+        "id": "IfoH.py",
+        "timestamp": 1785341354980,
+        "sha256": "5485aec749486df50e7913ea9f8d83f7aae42c05eb68413cae0f7a94a71a7681",
+        "bytes": 87151
+      },
+      {
+        "id": "Q5B3.py",
+        "timestamp": 1785341367137,
+        "sha256": "59019517620618c5deb3700d1b6ef81380186a01b46ced4ac7dd3eb111be175f",
+        "bytes": 87073
+      },
+      {
+        "id": "0NPx.py",
+        "timestamp": 1785341597663,
+        "sha256": "3c0db722c5a91d330b0eb3d97c3eba72b765311038de641454b24f3bc03c2533",
+        "bytes": 87074
+      },
+      {
+        "id": "4Qqj.py",
+        "timestamp": 1785341624697,
+        "sha256": "420a86548eba951a028132fbfc6e9053606f8ac667146726b804c6f1d72346ec",
+        "bytes": 87095
+      },
+      {
+        "id": "dDOS.py",
+        "timestamp": 1785341648028,
+        "sha256": "e688034769f3e4835403d2da04f9c4d080b27c49f72a1a9f9fffe17ef7ad56fd",
+        "bytes": 87060
+      },
+      {
+        "id": "fjbR.py",
+        "timestamp": 1785341733743,
+        "sha256": "65d7e9c5fa0c1574ba8d32c3ce536771a8c253660f28a18405bac918f883dec7",
+        "bytes": 87035
+      },
+      {
+        "id": "M5S8.py",
+        "timestamp": 1785342225184,
+        "sha256": "a7321c28cd28bed1b27df4eae0c321ec8229b7bfb9f89a6130da43a1dead4d0a",
+        "bytes": 87059
+      },
+      {
+        "id": "9Asd.py",
+        "timestamp": 1785406391513,
+        "sha256": "66a6b0f7a35c608df4fea2985c39b12fe5474755d0d3eee6431ac20fb1d4a9cd",
+        "bytes": 87094
+      },
+      {
+        "id": "DPJi.py",
+        "timestamp": 1785481962841,
+        "sha256": "265cf84259c28197d5b4ec55486f4cdf8a2622aa2e84b72ef31ffed12c45b4d7",
+        "bytes": 87205
+      },
+      {
+        "id": "ORhc.py",
+        "timestamp": 1785482117737,
+        "sha256": "6cf95c50d694e4bd3d29fbd147953f099f57e00fc5acec7855629368f3acfb2c",
+        "bytes": 87300
+      },
+      {
+        "id": "yPFN.py",
+        "timestamp": 1785482806579,
+        "sha256": "8fe72dbde639e182e5a03fa9fb71c154355ddf8f63431c57bbbfaeb2361bf0f3",
+        "bytes": 87265
+      },
+      {
+        "id": "vIon.py",
+        "timestamp": 1785482856769,
+        "sha256": "6cf95c50d694e4bd3d29fbd147953f099f57e00fc5acec7855629368f3acfb2c",
+        "bytes": 87300
+      },
+      {
+        "id": "ECc8.py",
+        "timestamp": 1785482904905,
+        "sha256": "d54098a196fa57cf32d62d9c3722506c31f8f5855cb0feb2a7bc42100d18f8f6",
+        "bytes": 87302
+      },
+      {
+        "id": "uegL.py",
+        "timestamp": 1785658600914,
+        "sha256": "d99754a936c4d303e5eed5d82d30c6733753732b2e49931a73eb0ec47a89c1bc",
+        "bytes": 87377
+      },
+      {
+        "id": "zDec.py",
+        "timestamp": 1785658622262,
+        "sha256": "ad32b47fe34188fdda9bd30cedfc94c043bb6f28e13b4121909417ee986632c4",
+        "bytes": 87421
+      },
+      {
+        "id": "ffAz.py",
+        "timestamp": 1785658634343,
+        "sha256": "fd2696e131e7616131a2e09704f349f3c1080e23c9d7d7ae080fd81450551116",
+        "bytes": 87462
+      },
+      {
+        "id": "wzoI.py",
+        "timestamp": 1785896936972,
+        "sha256": "f6c48597f1d6548997b1b1c9806eed8e3e903706689095c8ed4c88416fdc3272",
+        "bytes": 89057
+      },
+      {
+        "id": "dy6V.py",
+        "timestamp": 1785897227706,
+        "sha256": "f6c48597f1d6548997b1b1c9806eed8e3e903706689095c8ed4c88416fdc3272",
+        "bytes": 89057
+      },
+      {
+        "id": "5BAK.py",
+        "timestamp": 1785900971281,
+        "sha256": "0c76071531c51a8ea0129dd8d41990c185ce148e89c55b146236505e8674fcde",
+        "bytes": 88941
+      },
+      {
+        "id": "FK0L.py",
+        "timestamp": 1785900973167,
+        "sha256": "f6c48597f1d6548997b1b1c9806eed8e3e903706689095c8ed4c88416fdc3272",
+        "bytes": 89057
+      },
+      {
+        "id": "hpTE.py",
+        "timestamp": 1785900977048,
+        "sha256": "dabff193e693999130e70c0365b92dcfcecec7112772d0c9ee74b8da5226f260",
+        "bytes": 88818
+      },
+      {
+        "id": "DVEa.py",
+        "timestamp": 1785900982662,
+        "sha256": "d7ab5a63f9f78b6820c027584e16c1fc577d3f4740e67042b7fffd9b530864eb",
+        "bytes": 88826
+      },
+      {
+        "id": "MWhm.py",
+        "timestamp": 1785900985229,
+        "sha256": "a8546eac3b9e0f05fb193d7b0e6560cac41d0d5e50611450119dc0b97deccacb",
+        "bytes": 88987
+      },
+      {
+        "id": "OcBk.py",
+        "timestamp": 1785901373556,
+        "sha256": "ea29bf0c2c0293283c04e83078e6a40e40afe1396dcb8ff4b5307d4260cc8a55",
+        "bytes": 88996
+      },
+      {
+        "id": "fah8.py",
+        "timestamp": 1785913516056,
+        "sha256": "073c04a2202a9f1589319e1c0b61f026f55c8eea1b2459eaa9a7c6b3f731c417",
+        "bytes": 88964
+      }
+    ]
+  },
+  {
+    "file": "src/skills/registry.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\-16c4ac4c",
+    "resource": "vscode-remote://wsl%2Bubuntu/mnt/d/DOANTOTNGHIEP/kagent/src/skills/registry.py",
+    "entries": [
+      {
+        "id": "kTer.py",
+        "timestamp": 1785920594817,
+        "sha256": "c8c9ac9fc9f007ca1803d8b3131467c4b99fa3c158361e84638bb21353cafcec",
+        "bytes": 10095
+      },
+      {
+        "id": "hMhK.py",
+        "timestamp": 1785920595894,
+        "sha256": "c84f40a9fa0f021ff95130ceec646446eb26b8f1d0d04ab53cdc2461b9f5397a",
+        "bytes": 6890
+      },
+      {
+        "id": "h0aj.py",
+        "timestamp": 1785920598013,
+        "sha256": "c8c9ac9fc9f007ca1803d8b3131467c4b99fa3c158361e84638bb21353cafcec",
+        "bytes": 10095
+      },
+      {
+        "id": "fZdG.py",
+        "timestamp": 1785922457681,
+        "sha256": "357e806b26f3d60f7e7a9886f5e7345c2c77c6b865839f77475cf5c6b6520044",
+        "bytes": 5220
+      },
+      {
+        "id": "65Pu.py",
+        "timestamp": 1787925750907,
+        "sha256": "6759fc91d4c55401249c1c12cfdfb04ea5dec2e6f4558929a0d934440d96fd5f",
+        "bytes": 5495
+      }
+    ]
+  },
+  {
+    "file": "src/tools/workflow/workflow_tool.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\-21f3428",
+    "resource": "vscode-remote://wsl%2Bubuntu/home/khainguyen/kagent/src/tools/workflow/workflow_tool.py",
+    "entries": [
+      {
+        "id": "gb4h.py",
+        "timestamp": 1791982270533,
+        "sha256": "04d5d96e4c8eae7d266d400550452dd4e25ccdab01ba4086441da13cdd6f9261",
+        "bytes": 124025
+      }
+    ]
+  },
+  {
+    "file": "src/skills/load_skill.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\735bf1d9",
+    "resource": "vscode-remote://wsl%2Bubuntu/mnt/d/DOANTOTNGHIEP/kagent/src/skills/load_skill.py",
+    "entries": [
+      {
+        "id": "GQOg.py",
+        "timestamp": 1785921851188,
+        "sha256": "c3637d39e80b210438c89c824725247d0896555a37bf0b0b64692bbac746c350",
+        "bytes": 3428
+      },
+      {
+        "id": "sFlY.py",
+        "timestamp": 1785921852346,
+        "sha256": "ec28434d4df17a1bc8a90983ee8512efb72b3185c7e0143ce5095dc2809b380c",
+        "bytes": 3606
+      },
+      {
+        "id": "Weky.py",
+        "timestamp": 1785921857031,
+        "sha256": "c3637d39e80b210438c89c824725247d0896555a37bf0b0b64692bbac746c350",
+        "bytes": 3428
+      },
+      {
+        "id": "3yAU.py",
+        "timestamp": 1785921892634,
+        "sha256": "c3637d39e80b210438c89c824725247d0896555a37bf0b0b64692bbac746c350",
+        "bytes": 3428
+      },
+      {
+        "id": "8bkf.py",
+        "timestamp": 1785927841036,
+        "sha256": "a6e92deaa5c91b91a80552ab94d6857c4327b03f5812f4767b6106d4965f0687",
+        "bytes": 2589
+      }
+    ]
+  },
+  {
+    "file": "src/memory/store.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\-55167343",
+    "resource": "vscode-remote://wsl%2Bubuntu/mnt/d/DOANTOTNGHIEP/pentestagent/src/memory/store.py",
+    "entries": [
+      {
+        "id": "D7l9.py",
+        "timestamp": 1785900474841,
+        "sha256": "067c2b9d27d53a7f3cd658c3a06cf9e58c79e9d2acfb9622d5f945611fb1dcd5",
+        "bytes": 14324
+      },
+      {
+        "id": "rDpP.py",
+        "timestamp": 1785901188308,
+        "sha256": "93d9b1097cb9fa79675fb4f157945a299732e716d735c6a16545e0f0ac37080a",
+        "bytes": 14186
+      },
+      {
+        "id": "Xmld.py",
+        "timestamp": 1785901207941,
+        "sha256": "8c6392e020ed5c392213ae2f12db803f6486c37583d869b69ccaf1905fb9adde",
+        "bytes": 14192
+      },
+      {
+        "id": "QQaV.py",
+        "timestamp": 1785901352223,
+        "sha256": "80ea53ffa10bdb8dd5a5e6659144bc1ce2396bd5c462bee5ce42d24cbdbc28f2",
+        "bytes": 14199
+      },
+      {
+        "id": "FwqR.py",
+        "timestamp": 1785902014395,
+        "sha256": "722bbffbba9050be569141e7a2dd61cc7624c6f7ac42f2b20d7d67664d5fc2e1",
+        "bytes": 14197
+      },
+      {
+        "id": "6wqP.py",
+        "timestamp": 1785914256660,
+        "sha256": "dbb2de1ca002f0d5df5156d3cb2c0dffd6c6ed7641ed843dcdc4823a63077842",
+        "bytes": 14167
+      }
+    ]
+  },
+  {
+    "file": "src/session/store.py",
+    "folder": "\\\\wsl.localhost\\Ubuntu\\home\\khainguyen\\.vscode-server\\data\\User\\History\\1edbf3f6",
+    "resource": "vscode-remote://wsl%2Bubuntu/mnt/d/DOANTOTNGHIEP/kagent/src/session/store.py",
+    "entries": [
+      {
+        "id": "6xkA.py",
+        "timestamp": 1785927610823,
+        "sha256": "959af52b60228a7b210a1f1105aada3ddf2f504fc4523d8c31cdebc2805353e5",
+        "bytes": 11125
+      }
+    ]
+  }
+]
