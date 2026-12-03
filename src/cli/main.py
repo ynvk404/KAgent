@@ -12,8 +12,6 @@ from src.version import describe
 
 def _runtime() -> ModuleType:
     runtime = importlib.import_module("src.cli.runtime")
-    # Preserve the historical module API, including monkeypatches to runtime
-    # globals made by callers importing src.cli.main.
     sys.modules[__name__] = runtime
     return runtime
 

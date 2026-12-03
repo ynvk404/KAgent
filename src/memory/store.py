@@ -43,6 +43,7 @@ SCOPES: Final[tuple[MemoryScope, ...]] = (
 )
 
 
+# Biểu diễn một bản ghi trong bộ nhớ bền vững
 @dataclass
 class MemoryFact:
     name: str
@@ -63,6 +64,7 @@ class AddMemoryInput:
     created_at: Optional[str] = None
 
 
+# Lưu và truy hồi thông tin từ bộ nhớ bền vững
 class MemoryStore:
     def __init__(
         self,

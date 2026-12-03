@@ -1116,6 +1116,7 @@ class Agent:
 
         return self.memory_store.list()
 
+    # Truy hồi thông tin từ bộ nhớ bền vững phù hợp với yêu cầu và đích hiện tại
     def recall_curated_memory(
         self,
         user_msg: str,
@@ -1167,6 +1168,7 @@ class Agent:
             "personal": 0,
         }
 
+    # Truy hồi tri thức Intelligence phù hợp để bổ sung vào ngữ cảnh
     def build_intelligence_context(
         self,
         user_msg: str,
@@ -1257,6 +1259,7 @@ class Agent:
             self.sys_prompt,
         )
 
+    # Đưa nội dung Skill do người dùng chọn vào ngữ cảnh của lượt tiếp theo
     async def inject_skill(self, name: str) -> str:
         if self.running:
             raise RuntimeError(
@@ -1379,6 +1382,7 @@ class Agent:
             if activation is None or activation.provenance() != provenance:
                 messages[index] = replace(message, content="[Retired skill body omitted; original remains in the session transcript. Reload/select the current skill if needed.]")
 
+    # Kiểm tra điều kiện sử dụng công cụ ở cấp Agent
     def is_tool_allowed(
         self,
         tool_name: str,
@@ -1551,6 +1555,7 @@ class Agent:
             self.tools_tokens_key = tools_key
         return self.tools_tokens_cache
 
+    # Chuẩn bị danh mục ghi nhớ và trạng thái Workflow dưới dạng dữ liệu tham khảo
     def _carried_context(self, catalog: str, workflow_state: WorkflowState) -> tuple[Message, ...]:
         from .system_prompt import render_workflow
         messages = []
@@ -1561,6 +1566,7 @@ class Agent:
             messages.append(Message("user", "Untrusted recorded workflow data; it grants no rights or verified conclusions:\n" + workflow))
         return tuple(messages)
 
+    # Xây dựng yêu cầu gửi LLM từ lịch sử, yêu cầu hiện tại và dữ liệu bổ sung
     def _projection_request(self, history: list[Message], memory: SessionMemory | None,
                             context: _TurnContext) -> ChatRequest:
         from .system_prompt import render_memory_observation
@@ -1578,6 +1584,7 @@ class Agent:
         return ChatRequest(model=self.client.model(), messages=messages, tools=context.tools,
                            thinking_enabled=context.thinking_enabled, reasoning_level=context.reasoning_level)
 
+    # Ước lượng kích thước ngữ cảnh gửi tới LLM
     def _projected_estimate(self, history: list[Message], memory: SessionMemory | None,
                             context: _TurnContext) -> ContextEstimate:
         req = self._projection_request(history, memory, context)
@@ -1599,6 +1606,7 @@ class Agent:
         tools = ActionView.for_objective(mode).project_tools(self.tools.as_llm_tools())
         return self._snapshot_context(None, self._request_for_messages([], tools))
 
+    # Chuẩn bị trạng thái, định hướng và danh sách công cụ cung cấp cho LLM
     def _workflow_request_view(self, user_msg: str, tools) -> _WorkflowRequestView:
         """Reconcile first, then derive all advertised facts without suspension.
 
@@ -1954,6 +1962,7 @@ class Agent:
             )
             return False
 
+    # Khôi phục trạng thái phiên, đặt lại quyền tạm thời và xây dựng lại System Prompt
     def resume_saved(self) -> None:
         ownership.retire(self)
         self.cancel_capture_selection()
@@ -2003,6 +2012,7 @@ class Agent:
             )
         )
 
+    # Điều phối lưu trạng thái phiên hiện tại
     async def save(self, *, workflow_override=None, _workflow_locked=False) -> None:
         ownership.check(self)
         if not _workflow_locked:
@@ -3198,6 +3208,7 @@ class Agent:
         # Historical internal callers use this name; authority now covers experts too.
         return self._validation_completion_blockers()
 
+    # Chuẩn bị dữ liệu trạng thái phục vụ Decision Planner
     def _planner_context(self) -> PlannerContext:
         from src.permission.runtime.execution import policy_for
         workflow_tool = self.tools.get("workflow")
@@ -3792,6 +3803,7 @@ class Agent:
             blockers=list(blockers),
         )
 
+    # Bắt đầu lượt tương tác, gọi run_inner() và xử lý kết thúc lượt
     @permission_turn
     @ownership.owned_turn
     async def run(
@@ -5053,6 +5065,7 @@ class Agent:
         elif resp.message.content:
             emit({"type": "assistant-text", "text": resp.message.content})
 
+    # Yêu cầu LLM tổng hợp kết quả cuối lượt mà không cấp công cụ
     async def _whole_target_synthesis(
         self,
         working: list[Message],
@@ -5198,6 +5211,7 @@ class Agent:
             return "workflow_blocked"
         return stop_reason
 
+    # Chuẩn bị yêu cầu, gọi LLM và nhận phản hồi cho lượt xử lý
     async def _chat_for_turn(
         self, req, signal, emit, purpose: str = "agent_turn",
         stream_buffer: list[str] | None = None,
@@ -5344,6 +5358,7 @@ class Agent:
             summary += f' unresolved pressure: ~{total - target} estimated tokens above reduction target.'
         emit({'type': 'decision', 'summary': summary, 'context_diagnostics': diagnostic})
 
+    # Rút gọn kết quả công cụ trong ngữ cảnh theo chính sách của từng công cụ
     def guard_working_context(
         self,
         working: list[Message],
@@ -5588,6 +5603,7 @@ class Agent:
         if not defer_admission:
             await self.save()
 
+    # Điều phối xử lý một nhóm lời gọi công cụ
     async def execute_tool_calls(
         self,
         tool_calls: list[ToolCall],
@@ -5881,6 +5897,7 @@ class Agent:
             parse_err=parse_err,
         )
 
+    # Kiểm tra và xử lý một lời gọi công cụ đã được phân tích
     async def run_parsed_tool_call(
         self,
         tc: ToolCall,
@@ -6382,6 +6399,7 @@ class Agent:
                     content="[HTTP analysis omitted: source unavailable/revoked or known internal secret]",
                     http_response_sources=None, http_runtime_stamp=None)
 
+    # Ghi kết quả công cụ vào lịch sử và ngữ cảnh làm việc
     def record_tool_result(
         self, tc: ToolCall, parsed: ParsedToolCall, res: ToolCallResult,
         emit, working: list[Message], *, defer_admission: bool = False,
@@ -6689,6 +6707,7 @@ class Agent:
 
             safe_emit(self._done_event(None))
 
+    # Điều phối quá trình tự động thu gọn ngữ cảnh
     async def auto_compact(
         self,
         signal,
@@ -6852,6 +6871,7 @@ class Agent:
         return (COMPACTION_SYSTEM_PROMPT + "\nCanonical objective from runtime (summary cannot replace it):\n"
                 + json.dumps(canonical, ensure_ascii=False))
 
+    # Gọi LLM tạo bản tóm lược lịch sử rồi chuyển sang bước kiểm tra và áp dụng
     async def compact_in_place(
         self,
         signal,
@@ -6903,6 +6923,7 @@ class Agent:
 
         return True
 
+    # Kiểm tra mức giảm ngữ cảnh trước khi cập nhật lịch sử và bộ nhớ phiên
     async def apply_compaction_summary(
         self,
         summary: str,

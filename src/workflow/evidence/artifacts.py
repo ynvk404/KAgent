@@ -200,6 +200,7 @@ def _checked_capture_path(path: str, root: Path, approved: bool) -> tuple[Path, 
     return artifact, relative
 
 
+# Biểu diễn bằng chứng, tham chiếu bản lưu và thông tin kiểm tra tính toàn vẹn
 @dataclass(frozen=True, slots=True)
 class EvidenceArtifact:
     id: str

@@ -35,6 +35,7 @@ from src.workflow.state import WorkflowState
 log = get_logger("session.store")
 
 
+# Lưu thông tin tóm lược để tiếp tục công việc trong phiên
 @dataclass
 class SessionMemory:
     version: int = 1
@@ -55,6 +56,7 @@ class SessionMemory:
     runtime_limitations: list[str] = field(default_factory=list)
 
 
+# Cấu trúc dữ liệu lưu trạng thái phiên làm việc
 @dataclass
 class SessionFile:
     updated_at: str
@@ -356,6 +358,7 @@ def _restrict_directory_permissions(path: Path) -> None:
         log.warning("session: could not restrict directory permissions on %s", path, exc_info=True)
 
 
+# Đọc và ghi trạng thái phiên dưới dạng JSON
 class Store:
     def __init__(
         self,

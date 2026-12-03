@@ -239,6 +239,7 @@ def candidate_fingerprint(
     return f"cand_{digest}"
 
 
+# Biểu diễn đối tượng nghi vấn cần được xác minh
 @dataclass(slots=True)
 class Candidate:
     candidate_class: str
@@ -525,6 +526,7 @@ def attack_surface_input_fingerprint(
     return f"input_{digest}"
 
 
+# Biểu diễn một điểm đầu vào của bề mặt kiểm thử
 @dataclass(slots=True)
 class AttackSurfaceInput:
     objective_id: str
@@ -832,6 +834,7 @@ class WorkflowPhaseCompletion:
             return None
 
 
+# Lưu kết quả đánh giá gắn với Candidate, lượt xác minh và bằng chứng
 @dataclass(slots=True)
 class ValidationResult:
     candidate_id: str
@@ -1138,6 +1141,7 @@ def _merge_compatible_context(
     return True
 
 
+# Quản lý mục tiêu, tiến độ, đầu vào, Candidate, kết quả kiểm tra và tham chiếu bằng chứng
 @dataclass(slots=True)
 class WorkflowState:
     # Runtime identity only: equal restored values are a different owner.
@@ -1163,6 +1167,7 @@ class WorkflowState:
     current_phase: str | None = None
     scanner_jobs: dict[str, dict[str, Any]] = field(default_factory=dict)
     scanner_observations: dict[str, str] = field(default_factory=dict)
+    # Lưu các lượt xác minh của Candidate theo mã lượt xác minh
     attempts: dict[str, dict[str, Any]] = field(default_factory=dict)
     # Submission repair accounting, separate from immutable attempt declarations.
     evidence_recovery: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -2243,6 +2248,7 @@ class WorkflowState:
             None,
         )
 
+    # Kiểm tra điều kiện ghi nhận Finding
     def eligible_for_finding(self, candidate_id: str) -> bool:
         result = self.latest_result(candidate_id)
         if result is not None and result.assessment_contract_version >= 2:
@@ -2388,6 +2394,7 @@ class WorkflowState:
             "current_phase": self.current_phase,
         }
 
+    # Khôi phục trạng thái quy trình và đánh dấu các lượt xác minh đang dở là gián đoạn
     @classmethod
     def from_dict(cls, value: Any) -> WorkflowState:
         state = cls()

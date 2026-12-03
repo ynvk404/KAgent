@@ -71,6 +71,7 @@ DEFAULT_REDACT_PATTERNS: list[tuple[str, str]] = [
 ]
 
 
+# Biểu diễn một scenario tri thức có thể tái sử dụng
 @dataclass
 class IntelligenceScenario:
     id: str = ""
@@ -417,6 +418,7 @@ def write_records(path: Path, records: list[IntelligenceScenario], separator: by
         logger.warning("Could not chmod Intelligence file to 0600 after append", exc_info=True)
 
 
+# Lưu và truy hồi tri thức hỗ trợ kiểm thử
 class IntelligenceStore:
     def __init__(
         self,
@@ -691,6 +693,7 @@ class IntelligenceStore:
     def learn_snapshot(self, snapshot: LearningSnapshot) -> Awaitable[list[IntelligenceScenario]]:
         return run_sync(self._learn_snapshot, snapshot)
 
+    # Lọc dữ liệu nhạy cảm, trích xuất và lưu tri thức có thể tái sử dụng
     def _learn_snapshot(self, snapshot: LearningSnapshot) -> list[IntelligenceScenario]:
         buckets = []
         for item in snapshot.inputs:

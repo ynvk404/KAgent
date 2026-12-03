@@ -178,6 +178,7 @@ _STATUS_PRIORITY = {"validating": 0, "queued": 1, "new": 2}
 
 
 
+# Cung cấp thao tác tra cứu và cập nhật trạng thái quy trình kiểm thử
 class WorkflowTool(Tool):
     """Small runtime bridge between skill playbooks and structured state."""
 
@@ -1425,6 +1426,7 @@ class WorkflowTool(Tool):
             },
         }
 
+    # Kiểm tra điều kiện và khởi tạo lượt xác minh cho Candidate
     async def _start_validation(self, args: dict[str, Any], prompter: Prompter, signal: Any) -> str:
         candidate_id = arg_string(args, "candidate_id")
         try:
@@ -1623,6 +1625,7 @@ class WorkflowTool(Tool):
                 if generic and policy is not None else None
             )}, indent=2)
 
+    # Kiểm tra và đăng ký bằng chứng cho lượt xác minh
     async def _record_evidence(self, args: dict[str, Any], prompter: Prompter, signal: Any) -> str:
         candidate_id = arg_string(args, "candidate_id")
         if candidate_id not in self.state.candidates:
@@ -1839,6 +1842,7 @@ class WorkflowTool(Tool):
         if decision is not None:
             self.state.record_retry_decision(candidate_id, decision)
 
+    # Xử lý yêu cầu ghi nhận kết quả xác minh
     async def _record_result(self, args: dict[str, Any], prompter: Prompter, signal: Any) -> str:
         try:
             retry_decision = self._result_retry_decision(args)
@@ -2082,6 +2086,7 @@ class WorkflowTool(Tool):
             return "passed"
         return None
 
+    # Đồng bộ kết quả xác minh sang Coverage và kiểm tra tính nhất quán
     async def _sync_coverage(self, candidate: Candidate, result: ValidationResult) -> None:
         from src.permission.runtime.execution import current_policy
         policy = current_policy()

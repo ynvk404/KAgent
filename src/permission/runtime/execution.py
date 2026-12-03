@@ -70,6 +70,7 @@ def invocation_digest(tool: Any, args: dict[str, Any]) -> str:
                                      separators=(",", ":")).encode()).hexdigest()
 
 
+# Kiểm tra phạm vi, giới hạn thực thi và hiệu lực phê duyệt của lời gọi công cụ
 class ExecutionPolicy:
     def __init__(self, engagement: EngagementState, root: Path, *, protected: tuple[Path, ...] = (),
                  clock=time.monotonic, max_calls: int | None = None, concurrency: int = 16,

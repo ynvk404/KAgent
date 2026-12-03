@@ -60,6 +60,7 @@ class TCPScope:
     ports: tuple[int, ...]
 
 
+# Quản lý trạng thái phạm vi kiểm thử HTTP và TCP của phiên
 @dataclass(slots=True)
 class EngagementState:
     version: int = 1

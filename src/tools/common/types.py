@@ -17,6 +17,7 @@ class ToolSummary(TypedDict):
     summary: str
     detail: str
 
+# Định nghĩa giao diện chung của công cụ
 @runtime_checkable
 class Tool(Protocol):
     def name(self) -> str:

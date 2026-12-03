@@ -31,6 +31,7 @@ STORE_DIR_MODE = 0o700
 STORE_FILE_MODE = 0o600
 
 
+# Biểu diễn một bản ghi độ bao phủ kiểm thử
 @dataclass
 class CoverageEntry:
     endpoint: str
@@ -54,6 +55,7 @@ class CoverageSummary:
     byVulnClass: dict[str, int]
 
 
+# Quản lý độ bao phủ theo endpoint, tham số, lớp lỗ hổng và ngữ cảnh kiểm thử
 class CoverageStore:
     def __init__(
         self,

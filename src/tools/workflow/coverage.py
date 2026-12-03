@@ -34,6 +34,7 @@ COLLECTION_TEXT_LIMIT = 200
 COLLECTION_NOTES_LIMIT = 300
 SUMMARY_VULN_CLASS_LIMIT = 20
 
+# Cung cấp thao tác tra cứu và tổng hợp thông tin Coverage cho Agent
 class CoverageTool(Tool):
     def __init__(
         self,

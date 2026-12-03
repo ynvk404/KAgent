@@ -305,6 +305,7 @@ class ResultRetention:
         self.agent._tool_results_unsaved = True
         return preview
 
+    # Lưu riêng kết quả công cụ dài đủ điều kiện và giữ bản xem trước cùng tham chiếu
     def admit(self, working: list[Message], tools_tokens: int, *, request: ChatRequest | None = None, threshold: int | None = None, strict: bool = False) -> str | None:
         from .agent import (MIDTURN_MIN_SAFETY_TOKENS,
                             MIDTURN_SAFETY_RATIO, MIDTURN_RECENT_TOOL_RESULT_CHAR_FLOOR,

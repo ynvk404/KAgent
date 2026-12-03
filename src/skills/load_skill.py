@@ -7,6 +7,7 @@ from .registry import (
     materialize_skill_body,
 )
 
+# Kiểm tra điều kiện nạp Skill và cung cấp nội dung Skill cho Agent
 class LoadSkillTool:
     def __init__(
         self,

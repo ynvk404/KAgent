@@ -40,6 +40,7 @@ def _owned_stream(fd: int, mode: str):
 
 
 
+# Biểu diễn dữ liệu quan sát thu được trong quá trình kiểm thử
 @dataclass(frozen=True)
 class Observation:
     id: str
@@ -83,6 +84,7 @@ class VerifiedResult:
     verification_source: str = "trusted-adapter"
 
 
+# Quản lý các bản ghi quan sát và thông tin nguồn phục vụ đối chiếu bằng chứng
 class ObservationStore:
     def __init__(self):
         self._items: dict[str, Observation] = {}

@@ -357,6 +357,7 @@ class BuildOptions:
     engagement_state: Optional["EngagementState"] = None
 
 
+# Kết hợp chỉ dẫn nền và thông tin vận hành để xây dựng System Prompt
 def build_system_prompt(opts: BuildOptions) -> str:
     # Chọn prompt đầy đủ hoặc prompt rút gọn
     sb = COMPACT_SYSTEM_PROMPT if opts.prompt_profile == "compact" else BASE_SYSTEM_PROMPT

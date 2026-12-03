@@ -51,6 +51,7 @@ class SkillTriggers:
     weak: list[str] = field(default_factory=list)
 
 
+# Biểu diễn metadata và nội dung của một kỹ năng kiểm thử
 @dataclass(slots=True)
 class Skill:
     name: str
@@ -66,6 +67,7 @@ class Skill:
     completion_artifact: str | None = None
 
 
+# Quản lý danh mục Skill được đọc từ các tệp SKILL.md
 class Registry:
 
     def __init__(self):

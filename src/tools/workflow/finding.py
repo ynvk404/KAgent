@@ -38,6 +38,7 @@ FindingNotifier = Callable[[Finding, str], None]
 log = get_logger("tools.finding")
 
 
+# Kiểm tra kết quả xác minh, bằng chứng và Coverage trước khi ghi nhận Finding
 class ConfirmFindingTool:
     def __init__(
         self,

@@ -48,6 +48,7 @@ class ClassificationCommittedError(RuntimeError):
     """The replacement is visible even though snapshot recovery failed."""
 
 
+# Biểu diễn thông tin của một phát hiện lỗ hổng
 @dataclass(slots=True)
 class Finding:
     title: str
@@ -96,6 +97,7 @@ class Finding:
         return (self.classification_provenance or {}).get("origin", "legacy/unknown")
 
 
+# Lưu Finding thành báo cáo Markdown và quản lý các báo cáo đã lưu
 class Store:
 
     def __init__(

@@ -19,6 +19,7 @@ class HTTPObservationUnavailable(ExecutionBlocked):
     error_kind = "reference_unavailable"
 
 
+# Kiểm tra quyền truy cập và đọc lại kết quả công cụ đã lưu
 class ReadToolResult:
     def __init__(self, retention: ResultRetention):
         self.retention = retention

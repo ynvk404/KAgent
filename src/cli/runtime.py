@@ -515,6 +515,7 @@ async def close_runtime_resources(
 
 
 async def main() -> int:
+    # Tiếp nhận và kiểm tra tham số khởi động
     try:
         flags = parse_flags(sys.argv[1:])
     except FlagParseError as err:
@@ -546,6 +547,7 @@ async def main() -> int:
         except PromptFileError as error:
             sys.stderr.write(f"kagent: {error}\n")
             return 2
+    # Kiểm tra sự tồn tại của phiên cần khôi phục
     resume_store: session_store.Store | None = None
     if flags.resume_id:
         try:
@@ -570,6 +572,7 @@ async def main() -> int:
     for sig, name in ((signal.SIGINT, "SIGINT"), (signal.SIGTERM, "SIGTERM"), (signal.SIGHUP, "SIGHUP")):
         loop.add_signal_handler(sig, lambda n=name: on_sig(n))
 
+    # Đọc cấu hình và áp dụng tham số khởi động
     try:
         cfg = config.load()
     except Exception as err:
@@ -630,6 +633,7 @@ async def main() -> int:
     if not restore_custom_provider and cfg.backend == "openai" and not cfg.api_key:
         cfg.api_key = os.environ.get("OPENAI_API_KEY") or ""
 
+    # Khởi tạo LLM Client theo cấu hình
     try:
         startup_runtime = build_startup_runtime(
             cfg,
@@ -671,6 +675,8 @@ async def main() -> int:
         if runtime_active_custom_id
         else provider_label(str(cfg.backend))
     )
+
+    # Khởi tạo danh mục kỹ năng
     skills = SkillRegistry()
     all_skill_dirs = skill_search_dirs(cfg.skills_dirs)
     for d in all_skill_dirs:
@@ -678,6 +684,7 @@ async def main() -> int:
 
     skills.set_disabled_names(cfg.disabled_skills)
 
+    # Khởi tạo mục tiêu, phạm vi và cơ chế kiểm soát quyền
     target = new_target()
     engagement_state = EngagementState()
     perm_holder: dict = {"publish": None}
@@ -709,6 +716,8 @@ async def main() -> int:
     assert prompter.execution_policy is not None
     findings_store = FindingsStore(project_directory=project_root())
     capture_store = CaptureStore(max_entries=5000)
+
+    # Chuẩn bị mã phiên và kho lưu phiên
     session_dir = session_store.dir_from_path("")
     session_store.cleanup_stale_temps(session_dir, 60_000)
     session_id = flags.resume_id
@@ -758,6 +767,7 @@ async def main() -> int:
         )
         sys.stderr.write(f"hang stack dump: {hang_diagnostics.path}\n")
         sys.stderr.write(f"debug session log: {session_debug.path}\n")
+    # Khởi tạo các thành phần quản lý tri thức và trạng thái
     coverage_store = CoverageStore(
         str(project_coverage_path(session_id)),
         diagnostics=hang_diagnostics,
@@ -768,6 +778,7 @@ async def main() -> int:
     engagement = EngagementStore().load()
     workflow = WorkflowState()
 
+    # Khởi tạo Tool Registry và đăng ký công cụ
     tools = ToolRegistry()
     tools.register(ShellTool())
     tools.register(BashTool())
@@ -983,6 +994,7 @@ async def main() -> int:
         await close_burp_bridge()
         return 0
 
+    # Kết nối các thành phần và khởi tạo Agent
     opts = AgentOptions(
         client=client,
         tools=tools,
@@ -1028,6 +1040,7 @@ async def main() -> int:
 
     report_skill_validation()
 
+    # Khôi phục trạng thái nếu tiếp tục phiên đã lưu
     if resuming:
         try:
             agent.resume_saved()
@@ -1296,6 +1309,7 @@ async def main() -> int:
                 f"Token: {ingest_handle.token}"
             )
 
+    # Khởi tạo và chạy giao diện TUI
     app = KAgent(
         AppProps(
             agent=agent,
@@ -1377,6 +1391,7 @@ async def main() -> int:
     try:
         await app.run_async()
     finally:
+        # Giải phóng tài nguyên khi phiên kết thúc
         try:
             await close_runtime_resources(
                 root_ctl,

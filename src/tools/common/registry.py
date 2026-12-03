@@ -99,6 +99,7 @@ class _ScopedTools(MutableMapping[str, Tool]):
         return sum(1 for _ in self)
 
 
+# Đăng ký, tra cứu và tạo mô tả công cụ cung cấp cho LLM
 class Registry:
     def __init__(self) -> None:
         self.tools: MutableMapping[str, Tool] = {}
@@ -181,6 +182,7 @@ class Registry:
             "tools": rows,
         }
 
+    # Tra cứu công cụ và điều phối kiểm tra tham số, quyền trước khi thực thi
     @permission_invocation
     async def execute(
         self, name: str, args: dict[str, Any], signal: Any, prompter: Prompter,
