@@ -52,10 +52,10 @@ class LoadSkillTool:
         return False
 
     def context_reduction_policy(self) -> str:
-        # The result is the full playbook, not the short acknowledgment shown
-        # by the transcript renderer.
+        # Kết quả thật là toàn bộ playbook, không chỉ lời xác nhận ngắn mà giao diện hiển thị.
         return "preserve"
 
+    # Trả playbook theo yêu cầu LLM sau khi kiểm tra Skill tồn tại, đang bật và được phép nạp tự động.
     async def run(
         self,
         args: dict[str, Any],
@@ -67,6 +67,7 @@ class LoadSkillTool:
         if not isinstance(name, str) or not name:
             raise ValueError("name is required")
 
+        # Phân biệt Skill không tồn tại với Skill bị tắt để LLM nhận đúng cách xử lý.
         skill = self.reg.get(name)
 
         if skill is None:
@@ -88,6 +89,7 @@ class LoadSkillTool:
                 f"can be loaded."
             )
 
+        # Skill dành riêng người dùng không được tự nạp bằng công cụ.
         if skill.disable_model_invocation:
             raise ValueError(
                 f'skill "{name}" is marked '
@@ -95,6 +97,7 @@ class LoadSkillTool:
                 "Only the user can load it via /skills (select it and press Enter)."
             )
 
+        # Khi có chính sách Runtime, bổ sung ranh giới quyền và bằng chứng trước nội dung playbook.
         from src.permission.runtime.execution import policy_for
         policy = policy_for(prompter)
         prefix = ""

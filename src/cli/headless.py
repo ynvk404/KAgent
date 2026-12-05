@@ -1,4 +1,4 @@
-"""One-turn frontend for the existing Agent and permission/runtime lifecycle."""
+# Giao diện một lượt dùng Agent và vòng đời quyền/Runtime hiện có.
 from __future__ import annotations
 
 import asyncio
@@ -21,7 +21,7 @@ from src.tools.common.approval_display import redact_approval
 
 
 class UnavailableInput:
-    """No permission decisions and no invented answers when there is no operator."""
+    # Không có người vận hành thì không quyết định quyền hoặc bịa câu trả lời.
     def __init__(self) -> None:
         self.needed = asyncio.Event()
         self.tool = ""
@@ -60,7 +60,7 @@ class EventSink:
         if is_dataclass(value) and not isinstance(value, type):
             value = asdict(value)
         if isinstance(value, BaseException):
-            # Provider errors may include arbitrary credential-bearing text.
+            # Lỗi Provider có thể chứa văn bản mang thông tin xác thực; chỉ xuất loại lỗi.
             return {"error_type": type(value).__name__}
         if isinstance(value, dict):
             return {str(k): self.safe(v) for k, v in value.items()}
@@ -94,7 +94,7 @@ class EventSink:
 
 
 class PrivateDiagnostics:
-    """Redact the frontend's stderr and existing log handlers without changing Agent."""
+    # Che stderr và các bộ ghi log của giao diện mà không sửa Agent.
     def __init__(self, sink: EventSink):
         self.sink = sink
         self.stream = sys.stderr
@@ -139,7 +139,7 @@ def private_diagnostics(sink: EventSink) -> ExitStack:
 
 async def run_headless(agent: Agent, prompt: str, root_signal: asyncio.Event,
                        operator: UnavailableInput, output: Path, session_debug: Any) -> int:
-    """Never interpret input, create workflow records, approve, or auto-continue."""
+    # Chạy một lượt, không tự diễn giải đầu vào, tạo Workflow, phê duyệt hoặc tiếp tục.
     policy = getattr(agent.prompter, "execution_policy", None)
     sink = EventSink(output, policy.internal_secret_values() if policy else ())
     sink.additional_secrets = lambda: getattr(operator, "answers", [])
@@ -206,8 +206,8 @@ async def run_headless(agent: Agent, prompt: str, root_signal: asyncio.Event,
         if status == "needs_operator":
             sink.write({"event": "needs_operator", "tool": operator.tool, "error_kind": "input_unavailable"})
         if status == "budget_exhausted":
-            # TUI Continue calls Agent.run again, resetting its per-turn step
-            # window. There is no same-turn resume API or approved extra window.
+            # Continue ở TUI gọi lại Agent.run và mở cửa sổ bước mới.
+            # Chưa có API tiếp tục cùng lượt hoặc quyền tự thêm cửa sổ bước.
             sink.write({"event": "budget_exhausted", "step_limit": exhausted_steps,
                         "continuation": "unavailable", "reason": "runtime_continue_starts_new_turn",
                         "turn_restarted": False})
@@ -232,7 +232,7 @@ async def run_headless(agent: Agent, prompt: str, root_signal: asyncio.Event,
             turn.cancel()
             await join(turn)
         try:
-            # After join: no earlier checkpoint writer can race final persistence.
+            # Sau khi chờ worker xong, mốc lưu trước không còn chạy đua với lần lưu cuối.
             await agent.save()
             await agent.save_context_snapshot("headless terminal checkpoint")
             agent.request_metrics.export_jsonl(output / "llm-metrics.jsonl")

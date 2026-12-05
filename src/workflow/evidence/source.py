@@ -1,11 +1,6 @@
-"""Descriptor-bound proof reads; pathname checks are not read authority.
-
-Proof sources must be regular single-link files. Stable aliases resolving inside
-the project are bound before review; actual opens never traverse symlinks.
-Open directories pin the authorized
-namespace; edge checks reject renames/replacements before read and adoption.
-This does not attempt to isolate a malicious process with the controller's UID.
-"""
+# Ràng buộc nguồn proof với descriptor trước khi đọc; kiểm tra đường dẫn chưa cấp quyền đọc.
+# Chỉ nhận file thường một liên kết, giữ thư mục/inode và từ chối thay tên hoặc thay nguồn.
+# Cơ chế này không cô lập tiến trình độc hại chạy cùng tài khoản người vận hành.
 from __future__ import annotations
 
 from contextlib import contextmanager, asynccontextmanager
@@ -18,7 +13,7 @@ from src.async_io import run_sync
 
 @asynccontextmanager
 async def bind_source(path: Path, root: Path):
-    # Retain the descriptor even if cancellation races worker completion.
+    # Giữ descriptor đã tạo kể cả khi hủy xảy ra đúng lúc worker hoàn tất.
     owned: list[EvidenceSource] = []
     def bind():
         binding = EvidenceSource(path, root)
@@ -59,8 +54,7 @@ class EvidenceSource:
         try:
             if os.name != 'posix' or not hasattr(os, 'O_NOFOLLOW'):
                 raise ValueError('descriptor-bound evidence capture unavailable on this platform')
-            # O_PATH pins searchable directories without adding a directory
-            # listing permission requirement to an otherwise valid file read.
+            # O_PATH giữ các thư mục có thể đi qua mà không yêu cầu thêm quyền liệt kê.
             directory_flags = getattr(os, 'O_PATH', os.O_RDONLY) | os.O_DIRECTORY | os.O_NOFOLLOW
             fd = os.open('/', directory_flags)
             self.fds.append(fd)
@@ -70,9 +64,8 @@ class EvidenceSource:
                 self.fds.append(fd)
             info = os.stat(self.path.name, dir_fd=fd, follow_symlinks=False)
             self._regular(info)
-            # Pin the authorized inode before review as well as its namespace.
-            # O_PATH grants no content read and prevents inode reuse while a
-            # permission prompt is pending. The later read fd must match it.
+            # Giữ inode và vùng đường dẫn trước khi chờ duyệt để tránh tái dùng inode.
+            # O_PATH chưa cho đọc nội dung; descriptor đọc sau đó phải khớp tài nguyên đã giữ.
             self.resource_fd = os.open(self.path.name,
                 getattr(os, 'O_PATH', os.O_RDONLY) | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
             pinned = os.fstat(self.resource_fd)

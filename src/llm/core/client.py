@@ -13,7 +13,7 @@ class Client(ABC):
     def reasoning_capabilities(
         self, *, has_tools: bool = False
     ) -> ReasoningCapabilities | None:
-        """Unknown clients retain their existing provider request behavior."""
+        # Client chưa khai báo khả năng suy luận vẫn giữ cách tạo yêu cầu Provider hiện có.
         return None
 
     @abstractmethod
@@ -45,9 +45,7 @@ class StreamingClient(Client, ABC):
         ...
 
 
-# ============================================================================
-# Pinger
-# ============================================================================
+# ===== KIỂM TRA KẾT NỐI PROVIDER =====
 
 
 class Pinger(ABC):

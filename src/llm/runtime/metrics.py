@@ -1,4 +1,4 @@
-"""Local, metadata-only measurements for LLM requests."""
+# Đo yêu cầu LLM tại máy, chỉ giữ metadata.
 
 from __future__ import annotations
 
@@ -21,10 +21,10 @@ class TokenUsage:
     output_tokens: int | None = None
     reasoning_tokens: int | None = None
     total_tokens: int | None = None
-    # Gemini candidatesTokenCount excludes thoughts; OpenAI/DeepSeek
-    # completion_tokens include reasoning. Never sum these blindly.
+    # Gemini không tính suy nghĩ trong candidatesTokenCount; OpenAI/DeepSeek có tính trong completion_tokens.
+    # Không cộng trực tiếp nếu chưa xét cách tính của Provider.
     output_includes_reasoning: bool | None = None
-    # Appended to preserve positional compatibility of the existing six fields.
+    # Thêm cuối để giữ tương thích sáu tham số vị trí trước đó.
     cache_creation_input_tokens: int | None = None
 
 
@@ -47,11 +47,8 @@ def openai_chat_usage(raw: Any) -> TokenUsage | None:
 
 
 def anthropic_usage(raw: Any) -> TokenUsage | None:
-    """Anthropic input_tokens excludes both cache reads and cache writes.
-
-    Missing optional cache fields mean caching was absent; malformed supplied
-    fields make full input unknown, rather than inventing a partial total.
-    """
+    # Token đầu vào Anthropic không gồm đọc và ghi cache; cần cộng riêng khi có đủ dữ liệu.
+    # Trường cache vắng mặt nghĩa là không dùng; trường sai định dạng khiến tổng đầu vào chưa xác định.
     if not isinstance(raw, dict):
         return None
     uncached = _count(raw.get("input_tokens"))
@@ -102,7 +99,7 @@ class RequestMetrics:
 
 
 class MetricsCollector:
-    """Bounded memory; explicit export writes only allowlisted metadata."""
+    # Giữ số đo trong bộ nhớ có giới hạn; chỉ xuất các trường metadata được cho phép.
 
     def __init__(self, max_records: int = 2048) -> None:
         self.records: deque[RequestMetrics] = deque(maxlen=max_records)

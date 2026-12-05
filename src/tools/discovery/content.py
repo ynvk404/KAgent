@@ -201,6 +201,7 @@ class ContentDiscoveryTool(Tool):
         except (TypeError, ValueError) as err:
             return {"summary": "content discovery: invalid arguments", "detail": str(err)}
 
+    # Khám phá đường dẫn trong giới hạn, đối chiếu baseline để loại phản hồi wildcard hoặc SPA.
     async def run(
         self,
         args: dict[str, Any],
@@ -272,11 +273,12 @@ class ContentDiscoveryTool(Tool):
                     status=result.status, error_kind=result.error_kind,
                     http_status=result.http_status, truncated=result.truncated,
                 )
-            # Bind AFTER the phase wrapper so producer metadata cannot be lost.
+            # Gắn nguồn sau lớp bao giai đoạn để không mất metadata của bên tạo.
             result.native_discovery = NativeDiscoveryResult(owner, str(result))
             hook = result_hook.get()
             return hook(result) if hook is not None else result
 
+        # Đặt hạn thời gian và kiểm tra quyền máy chủ riêng tư trước khi gửi các yêu cầu khám phá.
         start = time.monotonic()
         deadline = start + timeout
         if is_aborted(signal):
@@ -295,12 +297,14 @@ class ContentDiscoveryTool(Tool):
         observations: list[dict[str, Any]] = []
         rejected: list[dict[str, Any]] = []
         requests_completed = 0
+        # Tạo hai đường dẫn ngẫu nhiên không tồn tại làm mẫu phản hồi nền.
         baseline_paths = [
             f".kagent-missing-{secrets.token_hex(8)}",
             f".kagent-missing-{secrets.token_hex(8)}",
         ]
         baselines: list[dict[str, Any]] = []
 
+        # Lấy đủ baseline trước; nếu bước này lỗi thì chưa có căn cứ lọc kết quả đường dẫn.
         try:
             async with httpx.AsyncClient(
                 verify=False,
@@ -340,6 +344,7 @@ class ContentDiscoveryTool(Tool):
                         )
                     baselines.append(baseline)
 
+                # Trừ chi phí baseline khỏi ngân sách rồi thử danh sách đường dẫn theo tốc độ giới hạn.
                 scan_budget = max_requests - len(baselines)
                 scan_words = words[:scan_budget]
                 if len(scan_words) < len(words):
@@ -374,6 +379,7 @@ class ContentDiscoveryTool(Tool):
                             status="error", reason="operation timeout",
                             error_kind="timeout",
                         )
+                    # Tách yêu cầu lỗi, phản hồi giống baseline và đường dẫn có kết quả khác biệt.
                     if observation is None:
                         if outcome not in {"cancelled", "timeout"}:
                             coverage_incomplete_reason = "one or more path requests did not complete"
@@ -385,8 +391,8 @@ class ContentDiscoveryTool(Tool):
                         observation["verified"] = True
                         observations.append(observation)
         except asyncio.CancelledError:
-            # Completed rows are finalized synchronously through the owned hook.
-            # Cancellation still propagates; no success receipt is manufactured.
+            # Chốt đồng bộ các dòng đã hoàn thành qua callback đúng chủ sở hữu.
+            # Vẫn truyền tín hiệu hủy, không tạo biên nhận thành công giả.
             make_result(scope, backend, min(len(words), max_requests - 2) + 2,
                         requests_completed, start, baselines, observations, rejected,
                         status="cancelled", reason="task cancelled during native discovery")
@@ -455,7 +461,7 @@ class ContentDiscoveryTool(Tool):
 
     @staticmethod
     def _select_backend(mode: str, max_requests: int | None = None) -> str:
-        # Adapter hook used by the shared execution policy. Native discovery has no external executor.
+        # Chính sách chung hỏi bộ thực thi qua điểm nối này; khám phá nội dung dùng cơ chế gốc, không chạy ngoài.
         return "native"
 
     @staticmethod
@@ -655,7 +661,7 @@ class ContentDiscoveryTool(Tool):
         def public_observation(item: dict[str, Any]) -> dict[str, Any]:
             return {key: value for key, value in item.items() if not key.startswith("_")}
 
-        # Preview is a controller decision only after successful publication.
+        # Chỉ bộ điều khiển quyết định xem trước sau khi công bố thành công.
         truncated = False
         if isinstance(baseline, list):
             public_baseline: Any = [public_observation(item) for item in baseline]

@@ -1,4 +1,4 @@
-"""Project version lookup shared by the CLI and runtime components."""
+# Tra phiên bản dự án dùng chung cho CLI và Runtime.
 from __future__ import annotations
 
 from importlib import metadata
@@ -7,7 +7,7 @@ import tomllib
 
 
 def get_version() -> str:
-    """Return the installed distribution version, or the source project version."""
+    # Ưu tiên phiên bản gói đã cài, nếu không có thì đọc phiên bản dự án nguồn.
     try:
         return metadata.version("kagent")
     except metadata.PackageNotFoundError:

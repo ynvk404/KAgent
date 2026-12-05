@@ -1,1 +1,1 @@
-"""Execution tool adapters and helpers."""
+# Công cụ thao tác file, shell và bộ tiếp nhận thực thi.

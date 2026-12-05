@@ -1,4 +1,4 @@
-"""Data transforms used by Agent session compaction."""
+# Biến đổi dữ liệu phục vụ thu gọn lịch sử và giữ thông tin tiếp tục phiên.
 
 import re
 from dataclasses import dataclass, field, replace
@@ -31,7 +31,7 @@ def recent_useful_turn(
     compact_message: Callable[[Message], Message],
     recent_message_char_limit: int,
 ) -> list[Message]:
-    """Keep the latest raw user request and final answer, not bulky tool payloads."""
+    # Giữ yêu cầu gốc và câu trả lời cuối gần nhất, tránh mang lại kết quả công cụ quá lớn.
     user_index = next(
         (index for index in range(len(messages) - 1, -1, -1) if messages[index].role == "user"),
         None,
@@ -49,10 +49,8 @@ def recent_useful_turn(
         None,
     )
     if final_answer is not None:
-        # A clipped assistant answer cannot safely replay its original
-        # provider-private continuation state. The summary already carries
-        # the answer; omit this history step rather than send altered content
-        # without the state required by DeepSeek or Gemini.
+        # Khi câu trả lời bị cắt, metadata tiếp tục của provider không còn khớp an toàn.
+        # Bỏ bước lịch sử này vì bản tóm lược đã giữ ý chính, tránh phát lại nội dung sai trạng thái.
         has_provider_state = (
             final_answer.reasoning_content is not None
             or final_answer.gemini_parts is not None
@@ -99,7 +97,7 @@ def remove_workflow_duplicates(
     *,
     replace_memory: Callable[..., Any] = replace,
 ) -> SessionMemory:
-    """Do not mirror Candidate-linked facts into prose session memory."""
+    # Loại khỏi Session Memory các ghi chú đã có liên kết Candidate trong Workflow.
     candidate_ids = tuple(workflow.candidates)
     if not candidate_ids:
         return memory
@@ -162,8 +160,8 @@ def bounded_history_for_compaction(
     format_history: Callable[[list[Message]], str],
     sanitize_content: Callable[[str], str],
 ) -> str:
-    # Sanitize before sampling: a window must not cut a credential away from
-    # the field/header that identifies it. Provider-private fields stay opaque.
+    # Làm sạch trước khi lấy các vùng đại diện để không tách bí mật khỏi tên trường nhận diện.
+    # Dữ liệu riêng của provider giữ nguyên dạng đóng gói.
     safe_messages = [replace(message, content=(message.content if (
                          message.role == "tool" and message.name in {"http", "browser_capture_get"}
                          and message.http_response_sources) else sanitize_content(
@@ -182,18 +180,16 @@ def bounded_history_for_compaction(
         "and the newest visible context below."
     )
     remaining = input_char_limit - len(notice)
-    # Select a newest, ordered suffix by the minimum useful representation of
-    # each Message. A bulky final answer must not displace an oversized tool
-    # merely because its unbounded serialization consumed the entire budget.
+    # Chọn phần lịch sử mới nhất theo dung lượng tối thiểu hữu ích của từng message,
+    # để câu trả lời dài không chiếm hết chỗ của kết quả công cụ cần giữ.
     selected: list[tuple[Message, int]] = []
     for message, block in reversed(list(zip(safe_messages, blocks))):
         if not block:
             continue
-        # Empty messages are skipped by the formatter. A one-character
-        # sentinel measures their envelope, including serialized tool calls.
+        # Đo phần bao thông điệp bằng nội dung tối thiểu, tính cả Tool Calls mà bộ định dạng sẽ giữ.
         envelope_cost = len(format_history([replace(message, content="x")])) - 1
         minimum = min(len(message.content), 1024)
-        cost = envelope_cost + minimum + 1  # joining newline, including notice
+        cost = envelope_cost + minimum + 1  # Tính cả dấu xuống dòng nối với thông báo bỏ nội dung.
         if cost > remaining:
             break
         selected.append((message, minimum))

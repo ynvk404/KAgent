@@ -1,11 +1,11 @@
-"""Short, transient continuation hints from the current runtime projection."""
+# Hướng dẫn tiếp tục ngắn hạn từ trạng thái xác minh hiện tại.
 from typing import Any
 
 from src.workflow.validation.route import ValidationRoute
 
 
 def expert_attempt_preparation(skill: str, candidate_id: str) -> str:
-    """Shared ordering for a new expert attempt; no requests or authority."""
+    # Nêu trình tự chuẩn bị attempt expert mới; chưa gửi request hoặc cấp quyền.
     return (
         f'After current prerequisites are complete, read the current playbook with load_skill(name="{skill}"). '
         'Before start_validation, prepare the primary request and supplementary method/URL '

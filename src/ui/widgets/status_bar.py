@@ -30,7 +30,7 @@ WAITING_PHASES: frozenset[UiPhase] = frozenset(
 WAITING_MARKER = "○"
 
 def format_elapsed(total_seconds: float) -> str:
-    """Stable turn duration: mm:ss below one hour, then h:mm:ss."""
+    # Hiển thị thời gian lượt bằng mm:ss, từ một giờ chuyển sang h:mm:ss.
     s = max(0, int(total_seconds // 1))
     hours, remainder = divmod(s, 3600)
     mins, secs = divmod(remainder, 60)
@@ -40,7 +40,7 @@ def format_elapsed(total_seconds: float) -> str:
 
 
 def tool_pill(t: ToolSupportPill | None) -> tuple[str, str] | None:
-    """Returns (text, color) for the tool-support pill, or None."""
+    # Chọn nhãn và màu báo khả năng dùng công cụ nếu đã biết.
     return {
         "yes": ("tools ✓", SUCCESS),
         "no": ("NO TOOLS", BOLD_ERROR),
@@ -111,7 +111,7 @@ def busy_line(p: StatusProps, width: int | None = None) -> Text:
     if p.phase not in WAITING_PHASES:
         line.append(" · Esc to cancel", style=MUTED)
     if width is not None and line.cell_len > width:
-        # Preserve the request's method/input before secondary skill metadata.
+        # Ưu tiên giữ phương thức/đầu vào của yêu cầu trước metadata Skill phụ.
         clock = f" · {format_elapsed(p.elapsed_seconds)}" if p.elapsed_seconds is not None else ""
         cancel = " · Esc" if p.phase not in WAITING_PHASES else ""
         budget = max(0, width - 2 - len(clock) - len(cancel))
@@ -160,10 +160,9 @@ def idle_line(p: StatusProps, width: int | None = None) -> Text:
     )
     pill = tool_pill(p.tool_support)
 
-    # The status bar is idle here, so no submitted input exists to estimate.
-    # ``request_tokens`` includes carried observations/catalog/workflow and
-    # actual default tool schemas, without pending input or recall/search.
-    # Use a shorter spelling on narrow terminals before dropping telemetry.
+    # Khi rảnh chưa có đầu vào mới để ước lượng.
+    # Token yêu cầu gồm dữ liệu mang theo và schema mặc định, chưa gồm hồi tưởng/tìm kiếm.
+    # Rút nhãn trên terminal hẹp trước khi bỏ số đo.
     compact_context = width is not None and width < 90
     if history_hint and request_hint:
         context_hint = (
@@ -224,8 +223,7 @@ def idle_line(p: StatusProps, width: int | None = None) -> Text:
         include_extras=False,
     )
     if p.model and compact.cell_len > width:
-        # Prefer shortening model metadata over losing context/time or pushing
-        # the separately budgeted AutoApprove badge outside this one-row widget.
+        # Rút metadata mô hình trước để giữ ngữ cảnh/thời gian và huy hiệu AutoApprove trong một dòng.
         model.truncate(max(1, model.cell_len - (compact.cell_len - width)), overflow="ellipsis")
         compact = build(include_extras=False)
     compact.truncate(width, overflow="ellipsis")
@@ -259,7 +257,7 @@ class StatusBar(Widget):
     elapsed_seconds: reactive[float | None] = reactive(None)
 
     def apply(self, props: StatusProps) -> None:
-        """Bulk-update from a StatusProps bag."""
+        # Áp dụng đồng thời các thuộc tính trạng thái được cung cấp.
         for f in fields(props):
             setattr(self, f.name, getattr(props, f.name))
 

@@ -111,7 +111,7 @@ class Banner:
         self, *, target: str | None = None, session: str | None = None,
         status: str | None = None, assessment_progress: str = "", show_status: bool = True,
     ) -> list[Text]:
-        """Build the welcome metadata used by the framed TUI header."""
+        # Dựng metadata chào dùng trong phần đầu TUI có khung.
         data = self.data
         context = f" · ctx {data.context_window}" if data.context_window else ""
         provider = (
@@ -146,7 +146,7 @@ class Banner:
         session: str | None = None, status: str | None = None,
         assessment_progress: str = "", show_status: bool = True,
     ) -> RenderableType:
-        """Render the welcome block as one compact, responsive Rich panel."""
+        # Dựng khối chào gọn và co giãn theo chiều rộng bằng Rich Panel.
         details = Group(*self._detail_lines(target=target, session=session, status=status,
                                           assessment_progress=assessment_progress, show_status=show_status))
         if compact:

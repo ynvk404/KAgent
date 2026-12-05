@@ -1,9 +1,6 @@
-"""Central runtime path policy for KAgent.
-
-User-global state remains under ``~/.kagent``.  Project-local state is rooted
-at the nearest containing project marker, rather than whichever subdirectory
-happened to be the process working directory.
-"""
+# Chính sách đường dẫn dùng chung của KAgent.
+# Dữ liệu người dùng ở ~/.kagent; dữ liệu dự án theo dấu mốc dự án chứa thư mục hiện tại,
+# không theo tùy ý thư mục con đang chạy lệnh.
 
 from __future__ import annotations
 
@@ -16,25 +13,21 @@ PROJECT_MARKERS = (".git", "pyproject.toml")
 
 
 def user_data_root(home: str | Path | None = None) -> Path:
-    """Return the user-global KAgent data directory."""
+    # Lấy thư mục dữ liệu KAgent dùng chung của người dùng.
     base = Path(home).expanduser() if home is not None else Path.home()
     return base / APP_DIR_NAME
 
 
 def project_root(start: str | Path | None = None) -> Path:
-    """Find the containing project root, falling back to the supplied CWD.
-
-    ``KAGENT_PROJECT_ROOT`` is useful for marker-less projects and embedding.
-    An explicit ``start`` still wins so tests and callers can be deterministic.
-    """
+    # Tìm gốc dự án bao chứa, nếu không có thì dùng thư mục được cung cấp.
+    # Biến môi trường hỗ trợ dự án thiếu dấu mốc; start tường minh vẫn ưu tiên.
     if start is None:
         override = os.getenv("KAGENT_PROJECT_ROOT")
         if override:
             return Path(override).expanduser().resolve()
         candidate = Path.cwd()
     else:
-        # Explicit paths historically represented the project directory, and
-        # keeping that contract also makes embedding and tests deterministic.
+        # Đường dẫn tường minh vốn biểu diễn thư mục dự án; giữ hợp đồng này cho bên nhúng và kiểm thử.
         return Path(start).expanduser().resolve()
 
     candidate = candidate.resolve()
@@ -52,30 +45,27 @@ def project_data_root(start: str | Path | None = None) -> Path:
 
 
 def project_artifact_root(start: str | Path | None = None) -> Path:
-    """Return the project-local root for human-readable generated output."""
+    # Lấy gốc hiện vật dự án cho đầu ra để người dùng đọc.
     return project_root(start) / ARTIFACT_DIR_NAME
 
 
 def project_coverage_path(
     session_id: str, start: str | Path | None = None,
 ) -> Path:
-    """Return the canonical project-local coverage file for a session."""
+    # Lấy vị trí Coverage chuẩn của phiên trong dữ liệu dự án.
     return project_data_root(start) / "coverage" / f"{session_id}.json"
 
 
 def legacy_coverage_path(
     session_id: str, start: str | Path | None = None,
 ) -> Path:
-    """Return the former findings-adjacent coverage path for read fallback."""
+    # Lấy đường dẫn Coverage cũ cạnh findings để đọc tương thích.
     return project_root(start) / "findings" / f"coverage-{session_id}.json"
 
 
 def legacy_project_data_root(start: str | Path | None = None) -> Path | None:
-    """Return the old CWD-relative root when it differs from the project root.
-
-    Callers may read this location for compatibility, but all new writes should
-    use :func:`project_data_root`.
-    """
+    # Tìm gốc dữ liệu cũ theo thư mục làm việc nếu khác gốc dự án.
+    # Chỉ đọc tương thích ở đây; ghi mới phải dùng gốc dữ liệu dự án chuẩn.
     if start is not None:
         return None
     candidate = Path.cwd()

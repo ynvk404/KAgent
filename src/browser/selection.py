@@ -1,9 +1,6 @@
-"""One-turn capture handoff. Metadata is observation, never execution authority.
-
-Only the trusted Agent/UI controller selects these snapshots. Pending selections
-and their revision bindings are RAM-only; tool observations and Workflow records
-remain responsible for any durable context after the turn.
-"""
+# Bàn giao capture trong một lượt; metadata quan sát không cấp quyền thực thi.
+# Chỉ bộ điều khiển Agent/UI tin cậy chọn bản chụp; lựa chọn và phiên bản ràng buộc chỉ giữ trong RAM.
+# Sau lượt, công cụ và Workflow chịu trách nhiệm giữ ngữ cảnh cần lưu lâu hơn.
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -70,10 +67,8 @@ class SelectedCapture:
 
     @classmethod
     def from_request(cls, row: CapturedRequest) -> SelectedCapture:
-        # A retrieval ID must remain exact for tools. Do not expose a credential
-        # encoded into an imported ID or an oversized identifier in context.
-        # Opaque hash IDs are valid references, like baseline digests; the
-        # evidence-specific hex masker must not prevent their exact retrieval.
+        # Mã lấy dữ liệu phải giữ chính xác; không đưa mã chứa thông tin xác thực hoặc quá lớn vào ngữ cảnh.
+        # Mã băm là tham chiếu hợp lệ nên bộ che chuỗi hex của Evidence không được làm mất khả năng lấy đúng.
         if (redact_identifier(row.id) != row.id or len(row.id) > 512
                 or any(ord(char) < 32 or ord(char) == 127 for char in row.id)):
             raise ValueError("capture retrieval ID is unsafe; recapture required")

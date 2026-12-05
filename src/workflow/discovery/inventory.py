@@ -1,8 +1,5 @@
-"""Bounded discovery metadata. These records convey neither proof nor rights.
-
-Request-context source_ref remains on Input/Candidate. Discovery provenance
-uses independent ds_/ep_/pv_ references and never supplies replay context.
-"""
+# Metadata khám phá có giới hạn, chưa chứng minh kết quả hoặc cấp quyền.
+# Tham chiếu request trên Input/Candidate khác với các ID nguồn/endpoint/liên kết khám phá.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
@@ -97,7 +94,7 @@ class SourceRecord:
     document_url: str | None = None
     retained_ref: str | None = None
     scanner_job_id: str | None = None
-    # Preserve historical extractor identity; manual attribution does not set it.
+    # Giữ định danh trích xuất lịch sử; liên kết thủ công không được tự gán định danh này.
     content_identity: str | None = None
     selected: bool = False
     disposition: str = 'pending'
@@ -201,11 +198,8 @@ class ProvenanceRecord:
 
 
 def restore_discovery(state, value: dict) -> None:
-    """Additive hydration, all-or-nothing for the new linkage graph.
-
-    Never use admission to reconstruct historical processing or guess IDs.
-    Legacy inputs/attempts/results are deliberately left alone.
-    """
+    # Khôi phục đồ thị liên kết mới theo nguyên tắc toàn bộ hoặc không nhận.
+    # Không suy ID hoặc lịch sử xử lý; đầu vào, attempt và kết quả cũ giữ cách khôi phục riêng.
     from ..state import normalize_media_type
     invalid = value.get('discovery_restore_invalid', False)
     state.discovery_restore_invalid = invalid if type(invalid) is bool else True
@@ -253,8 +247,8 @@ def restore_discovery(state, value: dict) -> None:
                     raise ValueError('persisted discovery input mismatch')
         state.endpoints, state.discovery_sources, state.discovery_provenance = endpoints, sources, provenance
     except (ValueError, TypeError, AttributeError):
-        # Corrupt new records must not leave a partially valid graph or a
-        # no-candidate review that silently ignores discarded relevant work.
+        # Dữ liệu liên kết lỗi không được để lại đồ thị nửa hợp lệ
+        # hoặc làm đánh giá không có Candidate bỏ qua công việc đã bị loại.
         state.discovery_restore_invalid = True
         if state.objective is not None:
             for goal in state.objective.requested_goals:
@@ -263,7 +257,7 @@ def restore_discovery(state, value: dict) -> None:
 
 
 def native_handoff(state, produced, call_id: str) -> SourceRecord | None:
-    """Called only by the native publication hook after its existing guard."""
+    # Nhận bàn giao từ điểm công bố native sau khi công cụ đã qua cổng kiểm tra hiện có.
     from src.tools.discovery.content import NativeDiscoveryResult
     if (type(produced) is not NativeDiscoveryResult or produced.owner.state is not state
             or not produced.owner.current()):
@@ -303,7 +297,7 @@ def native_handoff(state, produced, call_id: str) -> SourceRecord | None:
 
 
 def observation_handoff(state, item) -> SourceRecord | None:
-    """Metadata from the controller's already validated scoped HTTP output."""
+    # Nhận metadata từ kết quả HTTP đã được runtime kiểm tra phạm vi.
     objective = state.objective
     if objective is None or objective.mode != 'whole_target':
         return None
@@ -321,13 +315,9 @@ def observation_handoff(state, item) -> SourceRecord | None:
 
 
 def source_summary(state, source: SourceRecord, item: Observation | None = None) -> dict[str, Any]:
-    """Display admitted geometry and matching retained response metadata, never traffic.
-
-    Manual document attribution can link other operations to the same source;
-    only its original operation describes the source request. Response metadata
-    is optional when observations have been evicted or cannot be verified.
-    This projection neither tests nor restores content-read authority.
-    """
+    # Trình bày thao tác gốc và metadata response còn khớp, không đưa lưu lượng vào bản tóm tắt.
+    # Liên kết tài liệu thủ công không thay request gốc; thiếu observation thì metadata response có thể vắng.
+    # Góc nhìn này không kiểm tra hoặc khôi phục quyền đọc nội dung.
     methods = {endpoint.method for link in state.discovery_provenance.values()
                if link.source_id == source.id and link.locator == 'operation' and link.input_id is None
                and (endpoint := state.endpoints.get(link.endpoint_id)) is not None
@@ -346,8 +336,8 @@ def source_summary(state, source: SourceRecord, item: Observation | None = None)
             or source.retained_hash != item.retained_hash or digest(source_row(item)) != item.retained_hash
             or hashlib.sha256(item.body).hexdigest() != item.response_hash):
         return summary
-    # Only the media type is useful for selection. Never expose arbitrary header
-    # parameters, Location, cookies, request previews, or a body-derived title.
+    # Chỉ nêu loại nội dung cần để chọn nguồn;
+    # không lộ tham số header, Location, cookie, request preview hoặc tiêu đề suy từ body.
     media_types = {redact(value).partition(';')[0].strip().lower()
                    for name, value in item.response_headers if name.lower() == 'content-type'}
     media = next(iter(media_types)) if len(media_types) == 1 else ''
@@ -360,7 +350,7 @@ def source_summary(state, source: SourceRecord, item: Observation | None = None)
 
 def discovery_page(state, args: dict[str, Any], *,
                    observations: Mapping[str, Observation] | None = None) -> dict[str, Any]:
-    """Bounded read-only projection. Cursors confer no source read rights."""
+    # Phân trang metadata chỉ đọc; con trỏ trang không cấp quyền đọc nguồn.
     import base64
     view = args.get('view')
     if view not in {'sources', 'endpoints', 'provenance'}:

@@ -1,8 +1,6 @@
-"""Scoped native transport: shared accounting and numeric socket destination.
-
-No environment proxy and no automatic redirect can silently expand a role.
-The vetted address set is retained until an explicit controller refresh.
-"""
+# Vận chuyển gốc dùng ngân sách chung và kết nối tới địa chỉ IP đã duyệt.
+# Không dùng proxy môi trường hoặc tự theo chuyển hướng làm rộng phạm vi.
+# Giữ tập địa chỉ đã xét đến khi bộ điều khiển chủ động làm mới.
 from __future__ import annotations
 
 import asyncio
@@ -50,7 +48,7 @@ async def pin_request(policy: ExecutionPolicy, request: httpx.Request, *, resear
             raise ExecutionBlocked("blocked: private-research-destination")
         policy.vetted_ips[origin] = addresses
     address = policy.vetted_ips[origin][0]
-    # Keep original Host and certificate/SNI identity while dialing numeric IP.
+    # Kết nối IP số nhưng giữ Host và danh tính chứng chỉ/SNI của đích ban đầu.
     pinned = httpx.Request(request.method, request.url.copy_with(host=address),
                            headers=request.headers, content=request.content,
                            extensions={**request.extensions, "sni_hostname": request.url.host})
@@ -166,10 +164,8 @@ async def governed_send(client: httpx.AsyncClient, request: httpx.Request, promp
                 diagnostics.transport_failed = True
             raise
         finally:
-            # HTTPX auto-closes aiter_raw before decoder/chunker flush and
-            # before the decoded iterator reports EOF. Snapshot only after
-            # that final advance; an external early close still captures
-            # immediately with complete=False.
+            # HTTPX đóng luồng thô trước khi giải mã và bộ chia khối xả hết dữ liệu.
+            # Chỉ chụp đầy đủ sau bước tiến cuối; đóng sớm từ ngoài vẫn chụp ngay với complete=False.
             if response.is_closed:
                 try:
                     capture_and_release()
@@ -224,8 +220,8 @@ async def socket_budget(host: str, port: int, signal: Any, origin_url: str):
         yield
         return
     manager = policy.engagement.http_permissions
-    # The service adapter pins the active host. Extra ports need explicit TCP
-    # scope for that numeric address, independently of execution approval.
+    # Bộ tiếp nhận dịch vụ cố định máy chủ đang hoạt động.
+    # Cổng bổ sung cần phạm vi TCP tường minh cho IP đó, tách biệt phê duyệt thực thi.
     origin = policy.engagement.require_in_scope(origin_url)
 
     def check_tcp_scope() -> None:
@@ -238,7 +234,7 @@ async def socket_budget(host: str, port: int, signal: Any, origin_url: str):
     if key in policy.vetted_ips and host not in policy.vetted_ips[key]:
         raise ExecutionBlocked("blocked: socket-address-changed; operator network refresh required")
     policy.vetted_ips.setdefault(key, (host,))
-    # Reuse the active-origin budget; this grants no HTTP rights on extra ports.
+    # Dùng lại ngân sách origin hiện tại; không cấp quyền HTTP cho các cổng thêm.
     action = EffectiveHTTP("CONNECT", origin.as_url(), (), b"", 0, manager.target_revision,
                            policy.engagement.revision, manager.epoch, f"{host}:{port}")
     receipt = manager.authorize_adapter(action)

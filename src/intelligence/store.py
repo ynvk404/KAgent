@@ -88,7 +88,7 @@ class IntelligenceScenario:
     updated_at: Optional[str] = None
     confidence: float = 0.7
     scope: IntelligenceScope = "project"
-    # Missing metadata stays unknown, including for high-confidence legacy data.
+    # Metadata thiếu vẫn là chưa rõ, kể cả dữ liệu cũ có độ tin cậy cao.
     applicability: Applicability = "unknown"
     target_origin: dict[str, object] | None = None
     provenance: str = "unknown"
@@ -257,7 +257,7 @@ BUILTIN_SCENARIOS: list[IntelligenceScenario] = [
     ),
 ]
 
-# These entries are authored in source, rather than inferred from session text.
+# Các mục này được biên soạn trong mã, không suy từ văn bản của phiên.
 for _builtin in BUILTIN_SCENARIOS:
     _builtin.applicability = "generic"
     _builtin.provenance = "curated"
@@ -283,7 +283,7 @@ class IntelligencePersistenceError(RuntimeError):
 
 
 def session_authority_claim(text: str) -> bool:
-    """Supplement provenance/session-state policy, retaining technical denials."""
+    # Nhận diện tuyên bố quyền chỉ có giá trị trong phiên, vẫn giữ thông tin từ chối kỹ thuật.
     return is_session_authorization_text(text) or bool(re.search(
         r"\b(?:permissions?|approvals?|authori[sz]ation|scope)\s+"
         r"(?:(?:is|are|was|were|can be)\s+)?(?:reused|inherited|assumed|persists?|carries|covers)\b|"
@@ -297,7 +297,7 @@ def session_authority_claim(text: str) -> bool:
 
 
 def guidance_eligibility(s: IntelligenceScenario, origin: HTTPOrigin | None) -> str:
-    """Applicability is producer metadata, never a URL/heading/confidence guess."""
+    # Xét khả năng dùng lại từ metadata bên tạo, không đoán qua URL, tiêu đề hoặc độ tin cậy.
     if s.applicability not in ("generic", "target"):
         return "applicability unknown" if s.applicability == "unknown" else "session-bound state"
     if s.provenance not in {"curated", "derived", "direct-user"}:
@@ -305,9 +305,8 @@ def guidance_eligibility(s: IntelligenceScenario, origin: HTTPOrigin | None) -> 
     if s.provenance == "derived" and s.source_role == "unknown":
         return "source role unknown"
     if s.provenance == "derived" and s.source_role in {"summary", "assistant"}:
-        # Model prose has no primary evidence binding. Neither matching origin
-        # nor confidence upgrades it to reusable technical guidance. Preserve
-        # the record for explicit historical lookup, without rewriting it.
+        # Lời LLM chưa gắn Evidence gốc; cùng origin hoặc tin cậy cao chưa đủ thành hướng dẫn tái dùng.
+        # Giữ nguyên bản ghi để tra lịch sử tường minh.
         return "unverified model-derived history"
     if s.category in {"decision", "next-step", "coverage-gap"}:
         return "historical session state"
@@ -345,15 +344,13 @@ def _cross_process_lock(path: Path):
 
 
 def file_fingerprint(stat: os.stat_result) -> tuple[int, int, int, int, int]:
-    """Supported edits/replacements, including restored mtime, change ctime or inode.
-
-    This deliberately does not promise detection if *all* metadata is preserved.
-    """
+    # Nhận thay đổi qua inode, kích thước và thời gian sửa/đổi metadata.
+    # Không bảo đảm phát hiện nếu mọi metadata đều được giữ nguyên.
     return (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
 
 
 def append_separator(path: Path) -> bytes:
-    """Inspect the last nonempty JSONL object under the writer's transaction lock."""
+    # Kiểm tra đối tượng JSONL cuối có nội dung dưới cùng khóa giao dịch ghi.
     if not path.exists():
         return b""
     with path.open("rb") as stream:
@@ -374,7 +371,7 @@ def append_separator(path: Path) -> bytes:
                 continue
             index, line = nonempty[-1]
             if index == 0 and position:
-                continue  # Need the beginning of this terminal object.
+                continue  # Cần lấy phần đầu của đối tượng cuối này để kiểm tra đầy đủ.
             try:
                 if not isinstance(json.loads(line), dict):
                     raise ValueError("not an object")
@@ -383,7 +380,7 @@ def append_separator(path: Path) -> bytes:
                     "Malformed or incomplete Intelligence JSONL tail; bytes preserved for recovery"
                 ) from err
             return separator
-        return separator  # Whitespace-only file.
+        return separator  # File chỉ có khoảng trắng không cần dấu phân cách bản ghi.
 
 
 def sync_directory(path: Path) -> None:
@@ -418,6 +415,7 @@ def write_records(path: Path, records: list[IntelligenceScenario], separator: by
         logger.warning("Could not chmod Intelligence file to 0600 after append", exc_info=True)
 
 
+# ===== LƯU VÀ TRUY HỒI INTELLIGENCE =====
 # Lưu và truy hồi tri thức hỗ trợ kiểm thử
 class IntelligenceStore:
     def __init__(
@@ -450,6 +448,7 @@ class IntelligenceStore:
             + BUILTIN_SCENARIOS
         )
 
+    # Đọc tệp JSONL và khôi phục các bản ghi tri thức IntelligenceScenario
     def read_scenarios(
         self, path: Path, scope: IntelligenceScope, *, strict: bool = False,
     ) -> list[IntelligenceScenario]:
@@ -495,11 +494,12 @@ class IntelligenceStore:
     def invalidate(self, path: Path) -> None:
         self.file_cache.pop(str(path), None)
 
+    # Tìm và xếp hạng các mục tri thức phù hợp với truy vấn
     def search(
         self, query: str, limit: int = 5, *,
         target_origin: HTTPOrigin | None = None, include_history: bool = True,
     ) -> list[dict[str, Any]]:
-        """Historical lookup by default; automatic context must disable history."""
+        # Mặc định cho tra lịch sử; khi đưa tự động vào ngữ cảnh phải tắt dữ liệu lịch sử không đủ điều kiện.
         tokens = tokenize(query)
         if not tokens:
             return []
@@ -512,6 +512,7 @@ class IntelligenceStore:
             if t > ref_ms:
                 ref_ms = t
 
+        # Kiểm tra khả năng tái dùng theo nguồn và origin trước khi chấm điểm tri thức.
         results = []
         for scenario in scenarios:
             eligibility = guidance_eligibility(scenario, target_origin)
@@ -530,6 +531,7 @@ class IntelligenceStore:
             reverse=True,
         )
 
+        # Với ngữ cảnh tự động, giảm kết quả tương đương nhưng giữ các điều kiện áp dụng khác nhau.
         diverse: list[dict[str, Any]] = []
         for result in results:
             if not include_history and any(equivalent_for_retrieval(result["scenario"], prior["scenario"]) for prior in diverse):
@@ -560,7 +562,7 @@ class IntelligenceStore:
         self, scenarios: list[IntelligenceScenario],
         scope: Literal["project", "personal"], path: Path,
     ) -> list[IntelligenceScenario]:
-        # Every cooperating writer serializes read -> derive -> persist -> invalidate.
+        # Mọi bên ghi hợp tác phải giữ khóa suốt chuỗi đọc, suy dữ liệu mới, ghi và vô hiệu cache.
         with self.write_lock:
             with _cross_process_lock(path):
                 separator = append_separator(path)
@@ -577,20 +579,20 @@ class IntelligenceStore:
                     return []
                 if len(fresh) > MAX_SCENARIOS_PER_FILE:
                     raise IntelligencePersistenceError("Append batch exceeds retention limit; no records written")
-                # Once admitted, commit completes for this immutable snapshot even
-                # on cancellation/target transition. run_sync joins before returning.
+                # Sau khi nhận ghi, hoàn tất bản chụp cố định kể cả hủy hoặc đổi đích.
+                # run_sync chờ worker kết thúc rồi mới trả về.
                 try:
                     write_records(path, fresh, separator)
                     self._prune_locked(path, scope)
                 finally:
-                    # Also invalidate on partial writes, fsync/readback failures.
+                    # Vô hiệu cache cả khi ghi dở hoặc lỗi fsync/đọc kiểm tra lại.
                     self.invalidate(path)
                 return fresh
 
     def prune_if_too_long(self, path: Path, scope: IntelligenceScope) -> None:
         with self.write_lock:
             with _cross_process_lock(path):
-                append_separator(path)  # Never rewrite an incomplete tail as a repair.
+                append_separator(path)  # Không tự viết lại phần cuối chưa hoàn chỉnh để sửa dữ liệu.
                 self._prune_locked(path, scope)
 
     def _prune_locked(self, path: Path, scope: IntelligenceScope) -> None:
@@ -601,7 +603,7 @@ class IntelligenceStore:
             if len(scenarios) <= MAX_SCENARIOS_PER_FILE:
                 return
 
-            # Pruning is retention, never repair of corrupt interior records.
+            # Rút kho chỉ phục vụ giới hạn lưu giữ, không sửa bản ghi hỏng bên trong.
             for line in path.read_bytes().splitlines():
                 if line.strip() and not isinstance(json.loads(line), dict):
                     raise IntelligencePersistenceError("Cannot prune malformed Intelligence records")
@@ -618,7 +620,7 @@ class IntelligenceStore:
                 os.fsync(f.fileno())
             os.chmod(tmp, 0o600)
 
-            os.replace(tmp, path)  # atomic on POSIX
+            os.replace(tmp, path)  # Thay file nguyên tử trên POSIX.
             self.invalidate(path)
             sync_directory(path.parent)
         except Exception:
@@ -687,14 +689,16 @@ class IntelligenceStore:
         self, inputs: tuple[LearningInput, ...], source_session_id: str | None = None, *,
         target_origin: HTTPOrigin | None = None,
     ) -> LearningSnapshot:
-        # No coroutine is allocated until the caller schedules its captured work.
+        # Chỉ tạo coroutine khi bên gọi thực sự lên lịch công việc đã chụp.
         return LearningSnapshot(tuple(inputs), source_session_id, target_origin, self.project_path)
 
     def learn_snapshot(self, snapshot: LearningSnapshot) -> Awaitable[list[IntelligenceScenario]]:
         return run_sync(self._learn_snapshot, snapshot)
 
-    # Lọc dữ liệu nhạy cảm, trích xuất và lưu tri thức có thể tái sử dụng
+    # ===== HỌC TỪ BẢN CHỤP PHIÊN =====
+    # Trích xuất và lưu tri thức có thể tái sử dụng từ dữ liệu phiên
     def _learn_snapshot(self, snapshot: LearningSnapshot) -> list[IntelligenceScenario]:
+        # Che nội dung từng vai trò và trích scenario cùng nguồn phiên, origin.
         buckets = []
         for item in snapshot.inputs:
             text = redact(item.text)
@@ -704,6 +708,7 @@ class IntelligenceStore:
                 text, snapshot.source_session_id, source_role=item.role,
                 target_origin=snapshot.target_origin,
             ))
+        # Chọn luân phiên các nhóm, gộp trùng và giới hạn số tri thức trước khi ghi kho dự án.
         candidates = []
         for index in range(max((len(bucket) for bucket in buckets), default=0)):
             for bucket in buckets:
@@ -716,7 +721,7 @@ class IntelligenceStore:
 
 
 def historical_statement(text: str) -> str:
-    # Old wrappers are removed in a view, without changing any stored bytes.
+    # Chỉ bỏ lớp văn bản bao trong góc nhìn đọc, không sửa byte đã lưu.
     prefixes = (
         "Carry this prior decision forward when the same project or pattern recurs: ",
         "Adapt future responses and workflows to this user preference: ",
@@ -764,7 +769,7 @@ def format_intelligence_context(
                         "applicability": s.applicability, "origin": s.target_origin,
                         "conditions": s.conditions, "sourceRole": s.source_role,
                         "sourceSessionId": s.source_session_id,
-                        # Legacy action lists stay out of automatic context.
+                        # Không đưa danh sách hành động cũ vào ngữ cảnh tự động.
                         "relatedChecks": s.recommended_checks if s.provenance == "curated" else [],
                     }, ensure_ascii=False)])
     text = "\n".join(out)
@@ -791,7 +796,7 @@ def session_directive(item: str) -> bool:
 
 
 def informative_statement(item: str) -> bool:
-    """Learn observations with context, rather than task directives or fragments."""
+    # Chỉ học quan sát có bối cảnh kỹ thuật; loại chỉ dẫn tác vụ và mảnh thông tin rời rạc.
     if len(item) > 1200 or not has_technical_context(item) or session_directive(item):
         return False
     if not re.search(
@@ -813,7 +818,7 @@ def extract_scenarios(
     source_role: SourceRole = "summary", target_origin: HTTPOrigin | None = None,
 ) -> list[IntelligenceScenario]:
     sections = split_markdown_sections(text)
-    # Headings organize candidates; they never establish truth or speaker role.
+    # Tiêu đề chỉ tổ chức nội dung; không chứng minh đúng sai hoặc vai trò người nói.
     failures = section_items(sections, ["what failed and why", "past mistakes", "lessons learned"])
     session_sections = {
         "decisions and assumptions", "important decisions", "open todos", "todos", "next steps",
@@ -836,7 +841,7 @@ def extract_scenarios(
         ("technical-observation", bullet_items(observations)),
     ]
     if source_role == "user":
-        # Operator requests establish session intent, not durable technical work.
+        # Yêu cầu người vận hành xác định ý định phiên, chưa phải tri thức kỹ thuật bền vững.
         groups = groups[:1]
     now = datetime.now(timezone.utc).isoformat()
     buckets: list[list[IntelligenceScenario]] = []
@@ -866,7 +871,7 @@ def extract_scenarios(
             candidate.id = "learned-" + category + "-" + scenario_fingerprint(candidate)[:24]
             bucket.append(candidate)
         buckets.append(bucket)
-    # Round-robin categories, best information first inside each category.
+    # Luân phiên các nhóm, ưu tiên thông tin tốt nhất trong từng nhóm.
     result = []
     for index in range(max((len(bucket) for bucket in buckets), default=0)):
         for bucket in buckets:
@@ -935,7 +940,7 @@ def explicit_preference_items(text: str) -> list[str]:
         re.I,
     )
     result: list[str] = []
-    # Quoted text and code are not a direct preference statement by the speaker.
+    # Văn bản trích dẫn và mã không phải lời phát biểu sở thích trực tiếp của người nói.
     direct_lines = []
     fenced = False
     for line in text.splitlines():
@@ -1012,8 +1017,8 @@ def is_failure_like_item(item: str) -> bool:
         return True
     if not re.search(r"\berror\b|[A-Z][A-Z0-9_]+_ERROR\b", item, re.I):
         return False
-    # Parser/DB error strings are often positive vulnerability evidence, not
-    # a failed workflow. Explicit failure language above still takes priority.
+    # Lỗi parser hoặc cơ sở dữ liệu có thể là Evidence lỗ hổng, chưa phải Workflow thất bại.
+    # Lời báo thất bại tường minh phía trên vẫn được ưu tiên.
     return not bool(
         re.search(
             r"\b(?:confirmed|verified|successful|evidence|signal|leak(?:ed|s)?|"
@@ -1127,8 +1132,7 @@ def read_jsonl(path: Path, scope: IntelligenceScope, *, strict: bool = False) ->
         return []
 
     result: list[IntelligenceScenario] = []
-    # JSONL uses physical LF boundaries. Unicode separators inside a valid JSON
-    # string must not split an otherwise readable appended record.
+    # JSONL tách bản ghi theo LF vật lý; ký tự phân cách Unicode trong chuỗi JSON không tách bản ghi.
     for line_no, line in enumerate(raw_text.split("\n"), start=1):
         line = line.strip()
         if not line:
@@ -1233,10 +1237,8 @@ def score_scenario(
         (" ".join(s.avoid_missing).lower(), 4, "avoidMissing"),
         (s.lesson.lower(), 2, "lesson"),
     ]
-    # Search used to run a regular expression for every query-token/field
-    # pair. A resumed session can contribute hundreds of query tokens across
-    # hundreds of scenarios, blocking Textual's event loop for seconds. These
-    # segments implement the same boundary rule with constant-time lookup.
+    # Tra từng cặp từ khóa và trường bằng biểu thức chính quy có thể chặn vòng lặp UI khi khôi phục.
+    # Các tập đoạn từ giữ cùng quy tắc ranh giới với chi phí tra cứu hằng số.
     fields = [
         (text, frozenset(re.findall(r"[a-z0-9_.-]+", text)), weight, label)
         for text, weight, label in raw_fields
@@ -1331,8 +1333,8 @@ def current_content_fingerprint(item: IntelligenceScenario) -> str:
 
 
 def scenario_fingerprint(item: IntelligenceScenario) -> str:
-    # Cache identities on the in-memory view, rather than hashing every lesson
-    # on every turn. Capture mutable collections by value to notice API edits.
+    # Lưu dấu nội dung trên góc nhìn bộ nhớ để tránh băm lại mỗi lượt.
+    # Chụp giá trị của tập dữ liệu có thể sửa để nhận biết thay đổi qua API.
     signature = (
         item.title, item.lesson, tuple(item.recommended_checks), tuple(item.avoid_missing),
         item.content_fingerprint, item.category, item.scope, item.applicability,
@@ -1344,7 +1346,7 @@ def scenario_fingerprint(item: IntelligenceScenario) -> str:
     origin = HTTPOrigin.from_dict(item.target_origin)
     payload = {
         "content": content_fingerprint(item),
-        # A copied record with edited content or metadata must get a new identity.
+        # Bản sao có nội dung hoặc metadata thay đổi phải nhận định danh mới.
         "currentContent": current_content_fingerprint(item),
         "category": normalize_key(safe_string(item.category)),
         "scope": item.scope,
@@ -1371,7 +1373,7 @@ def dedupe_scenarios(items: list[IntelligenceScenario]) -> list[IntelligenceScen
 
 
 def equivalent_for_retrieval(a: IntelligenceScenario, b: IntelligenceScenario) -> bool:
-    # Different applicability/conditions are never diversified away.
+    # Khác điều kiện hoặc khả năng áp dụng phải giữ thành các kết quả riêng.
     if (a.applicability, a.target_origin, a.conditions) != (b.applicability, b.target_origin, b.conditions):
         return False
     if (a.recommended_checks, a.avoid_missing) != (b.recommended_checks, b.avoid_missing):
@@ -1382,8 +1384,7 @@ def equivalent_for_retrieval(a: IntelligenceScenario, b: IntelligenceScenario) -
     def terms(item):
         tokens = re.findall(r"[a-z0-9_/:.-]+", historical_statement(item.lesson or item.title).lower())
         return [t.strip(".") for t in tokens if t not in {"a", "an", "the"}]
-    # Only typography/articles can differ. Changed conditions, methods, status
-    # codes, paths or technical words retain their own slot.
+    # Chỉ gộp khác biệt trình bày và mạo từ; giữ khác biệt về điều kiện, phương thức, mã HTTP và đường dẫn.
     return terms(a) == terms(b)
 
 

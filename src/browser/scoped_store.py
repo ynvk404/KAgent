@@ -1,8 +1,6 @@
-"""Scope-filtered capture view. Origin binding does not authenticate an actor.
-
-Imported payloads remain untrusted observations; this view issues no proof
-certificate or permission. Actor-specific grants need a trusted browser adapter.
-"""
+# Lọc capture theo phạm vi; khớp origin không xác thực người thực hiện.
+# Nội dung nhập vẫn là Observation chưa tin cậy, không cấp chứng nhận hay quyền.
+# Quyền theo danh tính cần bộ tiếp nhận trình duyệt tin cậy.
 from __future__ import annotations
 from src.browser.store import CaptureStore
 from src.permission.runtime.execution import ExecutionBlocked, ExecutionPolicy
@@ -16,11 +14,8 @@ class ScopedCaptureStore(CaptureStore):
         self.policy = policy
 
     def controller_burp_requests(self, origin: HTTPOrigin):
-        """Trusted UI metadata read, without issuing or impersonating a receipt.
-
-        Tool reads still use allowed() and require their registry receipt.
-        Filtering precedes all UI/selection limits, including the exact origin.
-        """
+        # Đọc metadata từ UI tin cậy mà không cấp hoặc mạo danh biên nhận.
+        # Công cụ vẫn cần kiểm tra allowed và biên nhận Registry; lọc origin trước mọi giới hạn lựa chọn.
         if {"*", "browser_capture_requests", "browser_capture_get"} & self.policy.revoked:
             raise ExecutionBlocked('blocked: capture tool/session-revoked')
         self.policy.require_network(origin.as_url())

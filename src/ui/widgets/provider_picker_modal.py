@@ -85,10 +85,9 @@ class ProviderPickerModal:
             SECTION_MANUAL: 0,
         }
 
-        # Sub-state for in-modal delete confirmation:
-        # If set, modal renders delete confirmation dialog
+        # Hồ sơ có mặt ở đây khiến modal chuyển sang xác nhận xóa.
         self.confirming_delete: CustomProviderProfile | None = None
-        self.confirm_idx: int = 0  # 0: Delete, 1: Cancel
+        self.confirm_idx: int = 0  # 0 chọn xóa, 1 chọn hủy.
         self.error_message: str | None = None
         self.item_lines: dict[int, int] = {}
 
@@ -119,7 +118,7 @@ class ProviderPickerModal:
         return items
 
     def _get_custom_items(self) -> list[CustomProviderProfile | str]:
-        """Returns list of CustomProviderProfile objects followed by ADD_CUSTOM_LABEL."""
+        # Liệt kê hồ sơ Custom rồi thêm lựa chọn tạo hồ sơ mới.
         profiles = self.adapter.list_custom_providers()
         items: list[CustomProviderProfile | str] = list(profiles)
         items.append(ADD_CUSTOM_LABEL)
@@ -151,7 +150,6 @@ class ProviderPickerModal:
     def handle_key(self, key: str) -> Any:
         key = key.lower()
 
-        # If confirming delete, handle delete dialog keys
         if self.confirming_delete is not None:
             return self._handle_delete_dialog_key(key)
 
@@ -203,7 +201,6 @@ class ProviderPickerModal:
                         if self.on_active_delete_blocked:
                             return self.on_active_delete_blocked(selected_item)
                         return
-                    # Open confirmation
                     self.confirming_delete = selected_item
                     self.confirm_idx = 0
             return
@@ -211,7 +208,6 @@ class ProviderPickerModal:
     def _switch_section(self, delta: int) -> None:
         self.error_message = None
         self.section = (self.section + delta) % 3
-        # Ensure index in new section is bounded
         items = self._get_section_items(self.section)
         cur = self.selected_by_section.get(self.section, 0)
         if items:
@@ -233,7 +229,6 @@ class ProviderPickerModal:
 
         if self.section == SECTION_OFFICIAL:
             label = str(item)
-            # Resolve to label or clean provider name
             clean_label = label.replace(" (current)", "").strip()
             self.req.resolve(clean_label)
             return
@@ -278,7 +273,6 @@ class ProviderPickerModal:
                         return self.on_delete_provider(target)
                     else:
                         self.adapter.delete_custom_provider(target.id)
-                        # Clamp idx after deletion
                         items = self._get_section_items(self.section)
                         self.idx = max(0, min(self.idx, len(items) - 1))
             else:  # Cancel
@@ -286,7 +280,7 @@ class ProviderPickerModal:
             return
 
     def handle_scroll(self, delta: int) -> None:
-        """Handle mouse wheel scroll: delta > 0 is down, delta < 0 is up."""
+        # Cuộn danh sách theo chiều bánh xe, trừ khi đang xác nhận xóa.
         if self.confirming_delete is not None:
             return
         items = self._get_section_items(self.section)
@@ -299,11 +293,11 @@ class ProviderPickerModal:
             self.idx = (self.idx - 1 + total) % total
 
     def handle_click(self, x: int, y: int) -> None:
-        """Handle mouse click. Selects item only (does not activate)."""
+        # Nhấp chuột chỉ chọn mục, chưa kích hoạt Provider.
         if self.confirming_delete is not None:
             return
 
-        # Line 0 is section header: [ Official ]   [ Custom ]   [ Manual ]
+        # Dòng đầu chọn nhóm Official, Custom hoặc Manual.
         if y == 0:
             if x < 12:
                 self.section = SECTION_OFFICIAL
@@ -341,14 +335,12 @@ class ProviderPickerModal:
 
         lines: list[str] = []
 
-        # 1. Section Header Tabs
         h_official = "[ Official ]" if self.section == SECTION_OFFICIAL else "Official"
         h_custom = "[ Custom ]" if self.section == SECTION_CUSTOM else "Custom"
         h_manual = "[ Manual ]" if self.section == SECTION_MANUAL else "Manual"
         lines.append(f"{h_official}   {h_custom}   {h_manual}")
         lines.append("")
 
-        # 2. Section Body
         if self.section == SECTION_OFFICIAL:
             items = self._get_official_items()
             for i, item in enumerate(items):
@@ -398,7 +390,6 @@ class ProviderPickerModal:
                 self.item_lines[len(lines)] = i
                 lines.append(f"{prefix}{item}")
 
-        # 3. Footer
         if self.error_message:
             lines.append("")
             lines.append(f"error: {self.error_message}")

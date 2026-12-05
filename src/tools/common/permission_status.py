@@ -1,4 +1,4 @@
-"""Read-only controller authority query; cannot grant or restore rights."""
+# Tra quyền từ bộ điều khiển theo cách chỉ đọc; không cấp hoặc khôi phục quyền.
 from __future__ import annotations
 
 import json

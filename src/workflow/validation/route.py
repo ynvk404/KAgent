@@ -1,4 +1,4 @@
-"""Shared route resolution. Routes narrow execution; they never grant rights."""
+# Chọn tuyến xác minh dùng chung; tuyến chỉ thu hẹp cách thực thi, không cấp quyền.
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -40,11 +40,8 @@ def resolve_validation_route(registry: Registry | None, candidate_class: str) ->
 
 def generic_admission(candidate: Candidate, state: WorkflowState, registry: Registry | None,
                       target: Target | None, policy) -> str | None:
-    """Current route/provenance/scope binding for validation and persisted results.
-
-    This is not execution admission. The native boundary separately requires
-    an enforceable proposal and controller-verified endpoint/action context.
-    """
+    # Đối chiếu tuyến, nguồn và phạm vi cho xác minh và kết quả lưu.
+    # Thực thi gốc còn cần đề xuất có thể cưỡng chế và ngữ cảnh hành động đã được bộ điều khiển kiểm chứng.
     route = resolve_validation_route(registry, candidate.candidate_class)
     if route.kind != "generic":
         return route.reason or "candidate has an expert route"

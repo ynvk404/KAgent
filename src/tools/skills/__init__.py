@@ -1,1 +1,1 @@
-"""Skills tool adapters and helpers."""
+# Công cụ đọc tài nguyên và hướng dẫn của Skill.

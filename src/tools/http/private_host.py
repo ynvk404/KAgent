@@ -41,14 +41,8 @@ def same_authorized_origin(
     parsed,
     target,
 ) -> bool:
-    """
-    Return True only when the request URL matches the currently
-    configured target by scheme, hostname, and effective port.
-
-    This allows session-caching the private-host permission for the
-    explicitly declared target, while keeping other private hosts
-    subject to a fresh permission check.
-    """
+    # Chỉ nhận đúng đích đã khai báo theo scheme, hostname và cổng hiệu lực.
+    # Khi khớp mới cho cache quyền máy chủ riêng tư của phiên; máy riêng tư khác vẫn cần hỏi quyền mới.
     if target is None or target.empty():
         return False
 

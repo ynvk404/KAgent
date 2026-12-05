@@ -14,24 +14,24 @@ _RISK_TIERS = frozenset({"routine", "bounded-impact", "high-impact"})
 
 
 class UserControlledRefusal(PermissionError):
-    """A permission request explicitly declined by the operator."""
+    # Người vận hành đã từ chối tường minh yêu cầu quyền.
     explicit_denial = True
 
 
 class PermissionReviewStale(UserControlledRefusal):
-    """Review expired or its owner/policy changed; no operator denial."""
+    # Lượt rà soát hết hạn hoặc đổi chủ sở hữu/chính sách; chưa phải người vận hành từ chối.
     explicit_denial = False
     error_kind = 'permission_stale'
 
 
 class PermissionPolicyBlocked(UserControlledRefusal):
-    """Runtime policy blocked execution without an operator refusal."""
+    # Chính sách Runtime chặn thực thi, không phải quyết định từ chối của người vận hành.
     explicit_denial = False
     error_kind = 'policy_block'
 
 
 class OperatorInputUnavailable(PermissionPolicyBlocked):
-    """Interaction capability is absent; neither an answer nor a denial."""
+    # Không có khả năng tương tác; không được coi là câu trả lời hoặc từ chối.
     error_kind = 'input_unavailable'
 
 
@@ -51,17 +51,16 @@ class PermissionRequest:
     detail: str
     no_session_cache: bool = field(default=False, kw_only=True)
     cache_key: str | None = field(default=None, kw_only=True)
-    # Human-readable description of the cache scope.  This is presentation
-    # metadata only; cache enforcement continues to use ``cache_key``.
+    # Mô tả phạm vi cache chỉ để hiển thị; kiểm soát vẫn dựa vào cache_key.
     session_scope_display: str | None = field(default=None, kw_only=True)
     risk_tier: RiskTier = field(default="routine", kw_only=True)
-    # Set only when the tool has validated the action as routine and in scope.
-    # This is deliberately independent of risk_tier and session-cache policy.
+    # Chỉ bật khi công cụ đã kiểm tra thao tác thông thường và đúng phạm vi.
+    # Điều kiện này độc lập mức rủi ro và chính sách cache của phiên.
     yolo_auto_approve: bool = field(default=False, kw_only=True)
-    # Trusted tool adapter can require manual review even while YOLO is ON.
+    # Công cụ tin cậy có thể buộc người vận hành rà soát kể cả khi bật YOLO.
     force_operator: bool = field(default=False, kw_only=True)
     offer_http_lab: bool = field(default=False, kw_only=True)
-    # Lifecycle callback is authority metadata, not reviewed display content.
+    # Callback kiểm tra vòng đời là metadata quyền, không phải nội dung hiển thị để duyệt.
     is_current: Callable[[], bool] | None = field(default=None, kw_only=True, repr=False, compare=False)
 
     @property
@@ -99,7 +98,7 @@ class YoloPrompter:
         policy.set_yolo(self._yolo)
 
     def bind_http_permissions(self, permissions: HTTPPermissions) -> None:
-        """Trusted runtime mode selection, never a tool hint/model argument."""
+        # Áp dụng chế độ do Runtime tin cậy chọn; không nhận từ gợi ý hay tham số LLM.
         self._http_permissions.add(permissions)
         permissions.set_yolo(self._yolo)
 
@@ -119,7 +118,7 @@ class YoloPrompter:
         return self._yolo
 
     def operator_review_prompter(self) -> Prompter:
-        """Only UI/CLI handlers use this for explicit manual policy changes."""
+        # Cấp bộ hỏi quyền gốc cho UI/CLI thực hiện thay đổi chính sách thủ công tường minh.
         return self._inner
 
     def clear_session_cache(self) -> None:

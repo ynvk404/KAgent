@@ -39,5 +39,5 @@ _SESSION_AUTHORIZATION_PATTERNS = (
 
 
 def is_session_authorization_text(text: str) -> bool:
-    """Return whether text records session-only scope or an approval decision."""
+    # Nhận diện khai báo phạm vi hoặc quyết định phê duyệt chỉ thuộc phiên hiện tại.
     return any(pattern.search(text) for pattern in _SESSION_AUTHORIZATION_PATTERNS)

@@ -1,10 +1,10 @@
-"""Small action hints supplement the existing planner without routing work."""
+# Bổ sung hướng dẫn thao tác từ trạng thái Workflow hiện tại cho kế hoạch của Agent.
 from src.agent.decision_planner import PlannerContext
 from src.tools.workflow.action_view import ActionView
 
 
 def render_action_guidance(view: ActionView, context: PlannerContext, *, owned_active: bool = False) -> str:
-    """Use current validation_handoff ownership, never Candidate status alone."""
+    # Dựa vào hồ sơ bàn giao xác minh và lượt đang sở hữu công việc, thay vì chỉ nhìn trạng thái Candidate.
     lines = [
         "Workflow action guidance:",
         "Available = exposed for consideration, not permission or guaranteed execution. "

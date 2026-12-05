@@ -38,8 +38,8 @@ logger = get_logger("llm.gemini")
 def gemini_reasoning_capabilities(model: str) -> ReasoningCapabilities | None:
     if with_models_prefix(model) not in GEMINI_RECOMMENDED_MODELS:
         return None
-    # Gemini 3.x supports thinkingLevel low/medium/high. None of these
-    # recommended models guarantees a fully disabled thinking mode.
+    # Gemini 3.x hỗ trợ thinkingLevel low/medium/high.
+    # Các mô hình đề xuất ở đây không bảo đảm tắt hoàn toàn chế độ suy nghĩ.
     return ReasoningCapabilities(
         frozenset({ReasoningLevel.LOW, ReasoningLevel.MEDIUM, ReasoningLevel.HIGH}),
         fallbacks={ReasoningLevel.OFF: ReasoningLevel.LOW},
@@ -47,7 +47,7 @@ def gemini_reasoning_capabilities(model: str) -> ReasoningCapabilities | None:
 
 
 def _emit_delta(on_delta: Callable[[str], None], text: str) -> None:
-    """Keep a display callback failure from aborting a provider response."""
+    # Lỗi cập nhật hiển thị không được làm ngắt phản hồi Provider.
     try:
         on_delta(text)
     except Exception:
@@ -76,6 +76,7 @@ class _CompatToolCall(ToolCall):
         raise KeyError(key)
 
 
+# Tiếp nhận giao thức Gemini, giữ các phần có chữ ký để tiếp tục lời gọi công cụ chính xác.
 class GeminiClient(StreamingClient, Pinger):
     def __init__(
         self,
@@ -137,7 +138,9 @@ class GeminiClient(StreamingClient, Pinger):
         response.retry_wait_ms = round(retry_wait_ms, 2)
         return response
 
+    # Gửi một yêu cầu Gemini, nhận nội dung hiển thị và giữ trạng thái cần gửi lại cho Provider.
     async def _chat_once(self, body: Dict[str, Any], model: str, signal: Optional[Any] = None) -> ChatResponse:
+        # Gửi generateContent qua đường Provider riêng với API key ở header và tín hiệu hủy.
         async with new_provider_async_client() as client:
             try:
                 resp = await run_cancellable(
@@ -156,6 +159,7 @@ class GeminiClient(StreamingClient, Pinger):
                     raise
                 raise classify_backend('gemini', err, 0, None)
 
+            # Kiểm tra phản hồi HTTP/JSON và yêu cầu có Candidate trước khi đọc nội dung.
             raw = resp.text
             if resp.status_code != 200:
                 raise attach_retry_after(classify_backend('gemini', None, resp.status_code, raw), resp)
@@ -173,6 +177,7 @@ class GeminiClient(StreamingClient, Pinger):
             if not choice:
                 raise Exception("gemini: empty candidates")
 
+            # Chỉ ghép văn bản không phải suy nghĩ; giữ riêng phần Provider và lời gọi công cụ.
             parts = choice.get("content", {}).get("parts", [])
             text_parts = [
                 p.get("text", "")
@@ -336,7 +341,7 @@ def part_to_tool_call(part: Dict[str, Any]) -> ToolCall:
 
 
 def safe_replay_part(part: Any) -> dict[str, Any] | None:
-    """Retain signed provider parts exactly; discard unsigned thought text."""
+    # Giữ nguyên phần có chữ ký để gửi lại Provider; bỏ văn bản suy nghĩ không có chữ ký.
     if not isinstance(part, dict):
         return None
     result: dict[str, Any] = {}
@@ -358,6 +363,7 @@ def safe_replay_part(part: Any) -> dict[str, Any] | None:
     return result or None
 
 
+# Mã hóa yêu cầu chung sang Gemini với System Prompt, lịch sử, công cụ và cấu hình suy nghĩ.
 def encode_request(
     req: ChatRequest,
     gen_opts: Optional[Dict[str, Any]] = None,
@@ -403,8 +409,8 @@ def encode_request(
     )
     effective = resolution.effective if resolution is not None else None
     if effective is not None:
-        # Explicit turn policy takes precedence over the legacy numeric budget.
-        # Direct callers without a generic level retain their old budget.
+        # Chính sách tường minh của lượt ưu tiên hơn ngân sách số cũ.
+        # Bên gọi trực tiếp không chọn mức chung vẫn dùng ngân sách cũ.
         thinking_config: Dict[str, Any] = {"thinkingLevel": effective.value}
         if thinking_budget is not None and thinking_budget > 0:
             thinking_config["includeThoughts"] = True

@@ -1,4 +1,4 @@
-"""Controller-owned turn lifetime, independent of model/tool invocation IDs."""
+# Quản lý vòng đời lượt Agent, độc lập với ID do mô hình hoặc công cụ cung cấp.
 from __future__ import annotations
 
 import asyncio
@@ -47,7 +47,7 @@ def capture(agent):
 
 
 def adopt_initial_state(agent) -> None:
-    """Accept synchronous target/objective setup before the first model wait."""
+    # Ghi nhận Target và mục tiêu vừa thiết lập đồng bộ trước lần chờ mô hình đầu tiên.
     owner = capture(agent)
     if owner is not None:
         if owner.retired.is_set() or agent._active_turn is not owner or agent.workflow is not owner.state:
@@ -56,7 +56,7 @@ def adopt_initial_state(agent) -> None:
 
 
 async def join(task: asyncio.Future[Any]) -> None:
-    """Join a retired owner, even if the caller is cancelled repeatedly."""
+    # Chờ lượt cũ kết thúc kể cả khi bên gọi nhận yêu cầu hủy nhiều lần.
     caller = asyncio.current_task()
     cancellations = caller.cancelling() if caller else 0
     while not task.done():
@@ -79,7 +79,7 @@ def retire(agent) -> asyncio.Task | None:
     with owner.state.lifecycle_lock:
         owner.retired.set()
         agent._active_turn = None
-    # A reset invoked by an owned callback cannot await its own parent.
+    # Callback thuộc lượt đang xử lý không thể chờ chính tác vụ cha của nó.
     if _turn.get() is owner:
         return None
     if owner.task is not None and not owner.task.done():
@@ -120,7 +120,7 @@ def owned_turn(function):
 
 
 async def await_owned(agent, awaitable: Awaitable[T]) -> T:
-    """Race a model wait against state replacement; join all owned children."""
+    # Dừng chờ mô hình khi trạng thái sở hữu thay đổi và chờ các tác vụ con được quản lý kết thúc.
     owner = _turn.get()
     if owner is None or owner.agent is not agent:
         return await awaitable

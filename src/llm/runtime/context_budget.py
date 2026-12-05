@@ -1,4 +1,4 @@
-"""Optional hard input policy, separate from proactive compaction thresholds."""
+# Giới hạn đầu vào cứng tùy chọn, tách khỏi ngưỡng thu gọn chủ động.
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -19,8 +19,7 @@ class InputBudget:
 
 
 def resolve_input_budget(client: Client) -> InputBudget:
-    # Explicit runtime adapter override is already an input-only limit. It is
-    # bound to this client instance, never inferred from a custom display name.
+    # Giới hạn đầu vào tường minh gắn với chính client; không suy từ tên hiển thị Custom Provider.
     explicit = getattr(client, "input_token_limit", None)
     if type(explicit) is int and explicit > 0:
         return InputBudget(explicit, "explicit-input")
@@ -30,14 +29,11 @@ def resolve_input_budget(client: Client) -> InputBudget:
 
 def resolve_model_input_budget(provider: str, model: str, maximum: int | None = None, *,
                                base_url: str | None = None) -> InputBudget:
-    """Shared reservations; absent config URL selects the factory default.
-
-    Live clients without a URL pass an empty string, which cannot establish
-    the first-party DeepSeek capacity from a provider/model label alone.
-    """
+    # Tính ngân sách với phần dự phòng chung; thiếu URL cấu hình dùng mặc định factory.
+    # Client đang chạy không có URL không được nhận dung lượng DeepSeek chính thức chỉ từ nhãn mô hình.
     window = None
     source = "unknown"
-    default_output = 2048  # Existing Kimi factory/direct-client reservation.
+    default_output = 2048  # Giữ phần dự phòng đã có của factory và client Kimi gọi trực tiếp.
     if provider == "kimi":
         window = KIMI_CONTEXT_WINDOWS.get(model)
         source = "kimi-context"
@@ -50,15 +46,15 @@ def resolve_model_input_budget(provider: str, model: str, maximum: int | None = 
             source = "deepseek-context"
     if window is None:
         return InputBudget()
-    # DeepSeek omits max_tokens when unset. Reserve the verified output ceiling
-    # to cover every thinking mode without changing adapter request semantics.
+    # DeepSeek bỏ max_tokens nếu chưa đặt; dự phòng trần đầu ra cho mọi chế độ suy nghĩ.
+    # Cách tính này không thay đổi cách bộ tiếp nhận gửi yêu cầu.
     output = maximum if type(maximum) is int and maximum > 0 else default_output
-    safety = max(128, (window + 19) // 20)  # 5% heuristic uncertainty reservation.
+    safety = max(128, (window + 19) // 20)  # Dự phòng 5% cho sai số ước lượng.
     return InputBudget(max(0, window - output - safety), source, output, safety)
 
 
 class ContextCapacityError(RuntimeError):
-    """Local, non-transient admission outcome; no provider request was sent."""
+    # Từ chối đầu vào ngay tại máy trước khi gọi Provider; không phải lỗi tạm thời để thử lại.
 
     def __init__(self, estimate: int, budget: InputBudget, fixed_floor: int):
         self.estimate = estimate

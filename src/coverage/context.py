@@ -1,4 +1,4 @@
-"""Coverage identity projected from persisted workflow records, never authority."""
+# Chiếu định danh Coverage từ Workflow đã lưu; không tạo quyền.
 from __future__ import annotations
 
 from dataclasses import dataclass, fields
@@ -42,7 +42,7 @@ class CoverageContext:
 
 
 def normalize_contextual_endpoint(endpoint: str, context: CoverageContext) -> str:
-    """Keep the existing method/path display, with origin in context identity."""
+    # Giữ cách hiển thị phương thức/đường dẫn; origin nằm trong ngữ cảnh định danh.
     endpoint = endpoint.strip()
     if context.method and endpoint.startswith(context.method + " "):
         endpoint = endpoint[len(context.method) + 1:]
@@ -65,11 +65,8 @@ def normalize_contextual_endpoint(endpoint: str, context: CoverageContext) -> st
 def project_candidate_coverage(
     state: WorkflowState, candidate: Candidate, result: ValidationResult,
 ) -> tuple[str, str, CoverageContext]:
-    """Resolve canonical compatibility without accessing transient/live stores.
-
-    Conflicting reverse links cannot prove any variant tested. Unknown fields
-    stay unknown; captures, templates and baseline instances are not identity.
-    """
+    # Kiểm tra tương thích chuẩn mà không truy cập kho tạm hay Runtime.
+    # Liên kết ngược mâu thuẫn không chứng minh biến thể nào đã kiểm thử; trường chưa rõ vẫn giữ chưa rõ.
     if (state.candidates.get(candidate.id) is not candidate
             or result.candidate_id != candidate.id):
         raise ValueError("coverage result differs from canonical candidate")
@@ -107,8 +104,7 @@ def project_candidate_coverage(
                     origin = origin or absolute_origin
                 value = urljoin(origin + "/", value) if origin else value
                 parts = urlsplit(value)
-                # Compatibility uses full query geometry; projection strips it
-                # only after ambiguity checks, matching existing tuple semantics.
+                # So sánh cả truy vấn trước để phát hiện mơ hồ, rồi mới bỏ truy vấn theo định danh Coverage hiện có.
                 value = (parts.path or "/") + ("?" + parts.query if parts.query else "")
             elif name == "content_type":
                 value = normalize_media_type(value)
@@ -118,10 +114,9 @@ def project_candidate_coverage(
                 known[name].add(value)
 
     add(candidate)
-    # Reverse links are active inventory only during whole-target work. An
-    # explicit retest keeps the Candidate's original owner and historical
-    # links, but projects its own result owner and persisted geometry. Do not
-    # enrich from historical inputs without a separate owner-safe resolver.
+    # Chỉ dùng liên kết ngược từ danh mục đang hoạt động của nhiệm vụ toàn hệ thống.
+    # Kiểm thử lại giữ chủ cũ của Candidate và liên kết lịch sử nhưng chiếu chủ của kết quả riêng.
+    # Không tự bổ sung ngữ cảnh từ Input lịch sử khi chưa có bộ phân giải kiểm tra chủ sở hữu.
     if objective is not None and objective.mode == "whole_target":
         for item in state.attack_surface_inputs.values():
             if candidate.id in item.candidate_ids:

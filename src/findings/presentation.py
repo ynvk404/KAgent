@@ -1,4 +1,4 @@
-"""Compact Markdown derivatives. Canonical Finding persistence stays in store.py."""
+# Tạo Markdown tóm tắt dẫn xuất; lưu Finding chuẩn vẫn do store.py quản lý.
 from __future__ import annotations
 
 import html
@@ -30,7 +30,7 @@ class SummaryContext:
 
     @classmethod
     def from_validation(cls, candidate: Candidate, result: ValidationResult) -> SummaryContext:
-        # Callers must first bind these records to the persisted Finding.
+        # Bên gọi phải gắn các bản ghi này với đúng Finding đã lưu trước.
         assessment = result.assessment if result.assessment_contract_version >= 2 else {}
         def value(key: str) -> str | None:
             item = assessment.get(key)
@@ -47,7 +47,7 @@ class EvidenceLink:
 
 
 def relative_link(path: Path, directory: Path, project: Path) -> str:
-    """Only link to project resources; never disclose absolute/source paths."""
+    # Chỉ liên kết tài nguyên trong dự án, không lộ đường dẫn tuyệt đối hoặc đường dẫn nguồn.
     root = project.resolve()
     if not path.resolve().is_relative_to(root) or path.is_symlink():
         raise ValueError("summary reference must stay inside the project")
@@ -91,17 +91,15 @@ def _without_url_credentials(text: str) -> str:
 def render_summary(finding: Finding, *, context: SummaryContext | None = None,
                    evidence: tuple[EvidenceLink, ...] = (), source: str | None = None,
                    sanitize: Callable[[str], str] = apply_evidence) -> str:
-    """Render recorded facts only, with safe fences and bounded optional blocks.
-
-    No LLM paraphrasing, classification inference or evidence content reads.
-    Links are controller-authored; prose and request material stay redacted.
-    """
+    # Dựng báo cáo từ sự kiện đã ghi với khối mã an toàn và nội dung tùy chọn có giới hạn.
+    # Không dùng LLM diễn giải, suy phân loại hoặc đọc nội dung Evidence.
+    # Liên kết do bộ điều khiển tạo; văn bản và yêu cầu vẫn qua che dữ liệu.
     ctx = context or SummaryContext()
 
     def text(value: str | None, *, limit: int = 4000) -> str:
         if not value or not value.strip():
             return "Not recorded"
-        # A labelled multiline credential has no reliable end after redaction.
+        # Trường thông tin xác thực nhiều dòng không có ranh giới kết thúc đáng tin sau khi che.
         if any(_is_secret_field(m[1]) for m in re.finditer(
                 r"(?m)^[ \t]*(?:-[ \t]+)?([^:=\n]+?)\s*[:=]", value)):
             return "[REDACTED]"
@@ -114,7 +112,7 @@ def render_summary(finding: Finding, *, context: SummaryContext | None = None,
         cleaned = text(value)
         if inline:
             cleaned = " ".join(cleaned.splitlines())
-        # Model-supplied HTML/links/headings remain literal report content.
+        # HTML, liên kết và tiêu đề do LLM cung cấp chỉ được hiển thị như văn bản báo cáo.
         return re.sub(r"([\\`*_{}\[\]()#+!|])", r"\\\1", html.escape(cleaned, quote=False))
 
     def link(item: EvidenceLink) -> str:
@@ -152,7 +150,7 @@ def render_summary(finding: Finding, *, context: SummaryContext | None = None,
                   "and expected results. Redacted credentials require authorized session placeholders.", ""])
     if finding.curl:
         command = text(finding.curl, limit=8000)
-        # Credential flags lack labelled fields for the ordinary redactor.
+        # Cờ chứa thông tin xác thực không có nhãn trường để bộ che thông thường nhận biết.
         if re.search(r"(?:^|\s)(?:-u\S*|--user(?:\s|=)|--(?:token|secret)(?:\s|=))", command):
             command = "[REDACTED] Credential-bearing command; see the registered evidence."
         lines.extend(_fenced(command, "sh") + [""])

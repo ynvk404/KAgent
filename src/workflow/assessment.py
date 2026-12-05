@@ -1,8 +1,5 @@
-"""Generic admissibility and controller bindings; no vulnerability interpretation.
-
-Source snapshots are bounded redacted representations, not execution permissions.
-Producers assign live provenance; persisted historical sources remain distinct.
-"""
+# Kiểm tra điều kiện dùng hồ sơ đánh giá và liên kết do runtime quản lý.
+# Snapshot nguồn có giới hạn và quy tắc che bí mật riêng; nguồn lịch sử không tự cấp quyền đọc hoặc kết luận lỗ hổng.
 from __future__ import annotations
 
 from dataclasses import asdict
@@ -25,7 +22,7 @@ def digest(value: Any) -> str:
 
 def candidate_binding(candidate) -> str:
     row = candidate.to_dict().copy()
-    # Bookkeeping/enrichment annotations do not alter request ownership.
+    # Thông tin tiến độ và bổ sung mô tả không làm thay đổi danh tính request của Candidate.
     for key in ("status", "priority", "signals", "source_skill", "deferred_reason",
                 "discovery_next_step", "discovery_attempt_ref"):
         row.pop(key, None)
@@ -48,7 +45,7 @@ def source_row(item) -> dict[str, Any]:
 
 
 class DuplicateRequestAssociation(ValueError):
-    """A duplicate normalized association, without retaining request material."""
+    # Biểu diễn liên kết request trùng sau chuẩn hóa mà không giữ lại nội dung request.
 
     code = "DUPLICATE_REQUEST_ASSOCIATION"
     field = "related_requests"
@@ -71,7 +68,7 @@ class DuplicateRequestAssociation(ValueError):
 
 
 def request_associations(attempt) -> dict[tuple[str, str], dict[str, Any]]:
-    """One exact method/URL has one role and requirement, including on resume."""
+    # Mỗi cặp phương thức/URL có đúng một vai trò và yêu cầu bằng chứng, kể cả khi resume.
     related = attempt.get("related_requests", [])
     if not isinstance(related, list) or len(related) > 16:
         raise ValueError("related_requests must be a bounded list")
@@ -105,8 +102,8 @@ def source_association(candidate, attempt, row, associations):
     request = associations.get((row["method"], row["url"]))
     if request is None and not direct:
         from src.redaction.redact import apply as redact
-        # Geometry only, taken from actual source metadata. Query/fragment,
-        # authority credentials, headers and bodies never enter diagnostics.
+        # Chỉ dùng phương thức và đường dẫn thực tế để chẩn đoán;
+        # loại query, fragment, thông tin xác thực, header và body.
         def label(method, url):
             verb = method if method in {"GET", "POST", "HEAD", "OPTIONS", "PUT", "PATCH", "DELETE"} else "unknown"
             safe_path = redact(urlsplit(url).path or '/')
@@ -127,7 +124,7 @@ def usable_source(row) -> bool:
 
 
 def source_usability(row) -> dict[str, Any]:
-    """Capture eligibility only; never a vulnerability or effects assessment."""
+    # Đánh giá nguồn capture có đủ điều kiện sử dụng; chưa đánh giá lỗ hổng hoặc tác động.
     reasons = []
     if row.get('truncated') is True:
         reasons.append('truncated')
@@ -139,7 +136,7 @@ def source_usability(row) -> dict[str, Any]:
 
 
 def require_cleanup_evidence(rows):
-    """A declaration cannot substitute for an owned action and later readback."""
+    # Cleanup cần hành động thuộc đúng attempt và dữ liệu đọc lại sau đó, không chỉ lời khai báo.
     sources = [entry["source"] for entry in rows if usable_source(entry["source"])]
     if not any(cleanup.get("role") == "cleanup" and readback.get("role") == "readback"
                and readback.get("observed_at", -1) >= cleanup.get("observed_at", float("inf"))
@@ -148,7 +145,7 @@ def require_cleanup_evidence(rows):
 
 
 class EvidenceAdmissibilityError(EvidenceSubmissionError):
-    """A manifest repair error, distinct from a missing validation step."""
+    # Phân biệt lỗi cần sửa hồ sơ bằng chứng với thiếu một bước xác minh độc lập.
 
     def __init__(self, message: str, observation_id: str):
         super().__init__("UNUSABLE_PRIMARY_SOURCE", message, offending_observation_ids=[observation_id])
@@ -164,7 +161,7 @@ def require_usable_source(row):
         reasons.append("incomplete")
     if row.get("execution_status") != "completed":
         reasons.append("execution unfinished")
-    # Fixed guidance and controller ID only; never echo captured secrets.
+    # Chỉ nêu hướng dẫn cố định và ID do runtime tạo, tránh phát lại bí mật trong capture.
     raise EvidenceAdmissibilityError(
         f"evidence-admissibility: source {row['id']} unusable ({', '.join(reasons)}). "
         "Terminal assessment requires completed usable primary evidence. "
@@ -200,7 +197,10 @@ def check_source_requirements(candidate, attempt, rows, *, terminal):
                     "declared required request lacks completed evidence; submit unresolved", validation_step=True)
 
 
+# ===== BẮT ĐẦU VÀ THEO DÕI LƯỢT XÁC MINH =====
+# Tạo hoặc tiếp tục đúng lượt xác minh với yêu cầu liên quan và tiêu chí đã khai báo.
 def start_attempt(state, candidate, session_id, epoch, *, requests=None, criteria=None, target_origin=None, target_revision=None):
+    # Kiểm tra vai trò, phương thức và origin của từng yêu cầu liên quan trước khi nhận vào lượt.
     related = requests or []
     if not isinstance(related, list) or len(related) > 16:
         raise ValueError("related_requests must be a bounded list")
@@ -226,6 +226,7 @@ def start_attempt(state, candidate, session_id, epoch, *, requests=None, criteri
         from src.redaction.redact import apply_evidence
         normalized.append({"role": request["role"], "method": request["method"].upper(), "url": apply_evidence(url),
                            "required": request.get("required", request["role"] != "cleanup")})
+    # Kiểm tra liên kết vai trò và giới hạn tiêu chí, rồi gắn lượt vào Candidate, phiên và mục tiêu.
     request_associations({"related_requests": normalized})
     from src.redaction.redact import redact_payload
     if criteria is not None and (not isinstance(criteria, dict) or len(json.dumps(criteria)) > 6000):
@@ -238,9 +239,10 @@ def start_attempt(state, candidate, session_id, epoch, *, requests=None, criteri
            "epoch": epoch, "target_origin": origin, "status": "active", "related_requests": normalized,
            "criteria": redact_payload(criteria), "target_revision": target_revision,
            "result_position": sum(r.candidate_id == candidate.id for r in state.validation_results)}
-    # Effects belong to the attempt, not to a rejected evidence submission.
-    # Absence on a historical attempt remains unknown; hydration never invents it.
+    # Tác động thuộc attempt, không thuộc lần nộp bằng chứng bị từ chối.
+    # Dữ liệu lịch sử thiếu trường này vẫn là chưa biết.
     row["effects"] = {"dispatches": [], "admissions": [], "declaration": None}
+    # Tái dùng lượt đang chạy chỉ khi định danh và khai báo không đổi; nếu khác phải ngắt lượt cũ.
     for previous in state.attempts.values():
         if previous.get("status") != "active":
             continue
@@ -252,8 +254,7 @@ def start_attempt(state, candidate, session_id, epoch, *, requests=None, criteri
                     or (criteria is not None and previous.get("criteria") != row["criteria"])):
                 raise ValueError("active attempt declaration changed; close it and start an explicit retest")
             return previous
-        # Explicit start after a changed identity seals the old attempt. No
-        # old sources or execution context are adopted by the new identity.
+        # Danh tính thay đổi sẽ khép lượt cũ; attempt mới không nhận lại nguồn hoặc quyền thực thi cũ.
         previous["status"] = "interrupted"
     from src.workflow.evidence.recovery import carry_continuation_budget
     carry_continuation_budget(state, row)
@@ -274,14 +275,14 @@ def source_owner(policy) -> dict[str, Any] | None:
 def invalidate_effect_declaration(effects):
     declaration = effects["declaration"]
     if declaration is not None and declaration["mutation_performed"] is not True:
-        # A bounded no-write interpretation does not cover a later action.
+        # Kết luận không ghi của một phép thử không bao phủ hành động được thực hiện sau đó.
         effects["declaration"] = None
     elif declaration is not None and declaration["cleanup_state"] in {"succeeded", "not-required"}:
         declaration.update(cleanup_state="unknown", cleanup_status="Further target action has not been assessed for cleanup")
 
 
 def begin_dispatch(state, owner, invocation_id, request_hash, admission_id):
-    """Synchronous transport handoff facts; no payload, permission or effect claim."""
+    # Ghi thời điểm bàn giao cho transport đồng bộ; chưa khẳng định quyền, payload hoặc tác động.
     if owner is None:
         return None
     attempt = state.attempts.get(owner["id"])
@@ -310,8 +311,8 @@ def finish_dispatch(state, fact, *, status, observation_id=None):
 
 
 def require_idle_attempt(attempt, policy):
-    # Finalization requires settled transport facts, including without a live
-    # policy (for example restored bookkeeping). Read-only projections do not.
+    # Chỉ hoàn tất đánh giá khi các lần gửi đã có trạng thái cuối,
+    # kể cả lúc xử lý hồ sơ khôi phục không có policy sống.
     if any(row['status'] == 'dispatched' for row in attempt['effects']['dispatches']):
         raise ValueError("attempt dispatch still in flight")
     if policy and any(row["invocation_id"] in policy._active_receipts
@@ -320,7 +321,7 @@ def require_idle_attempt(attempt, policy):
 
 
 def attempt_effects(state, attempt, observations=None):
-    """Return conservative result fields from current, bounded attempt facts."""
+    # Suy ra các trường tác động một cách thận trọng từ dữ kiện có giới hạn của attempt hiện tại.
     effects = attempt.get("effects")
     if not isinstance(effects, dict) or set(effects) != {"dispatches", "admissions", "declaration"}:
         raise ValueError("attempt bookkeeping unavailable")
@@ -336,8 +337,8 @@ def attempt_effects(state, attempt, observations=None):
                 or row.get("status") not in {"dispatched", "completed", "failed", "cancelled"}):
             raise ValueError("attempt bookkeeping unavailable")
     declaration = effects["declaration"]
-    # A fresh/retested attempt cannot erase an acknowledged write whose
-    # cleanup is still unresolved. Carry bookkeeping, never old source rights.
+    # Lượt mới không xóa nghĩa vụ cleanup của thao tác ghi đã được ghi nhận;
+    # chỉ mang tình trạng công việc, không mang quyền dùng nguồn cũ.
     prior_write = None
     prior_unresolved = False
     for previous in reversed(list(state.attempts.values())):
@@ -366,8 +367,8 @@ def attempt_effects(state, attempt, observations=None):
                       for entry in state.selected_sources.values())
     has_sources = has_sources or bool(observations and any(
         item.attempt_id == attempt["id"] for item in observations._items.values()))
-    # HTTP admission is not a transport handoff; finished pre-dispatch
-    # failures have no target effect. Other adapters only attest admission.
+    # Được chấp nhận HTTP chưa chứng minh đã gửi; lỗi trước dispatch chưa tác động lên đích.
+    # Với adapter khác, dữ kiện này chỉ xác nhận đã qua bước tiếp nhận.
     if not dispatches and not any(row["tool"] != "http" for row in other) and not has_sources:
         if prior_unresolved:
             return {"mutation_performed": None, "cleanup_state": "unknown",
@@ -395,7 +396,9 @@ def attempt_owner(state, aid, epoch, target_revision, session_id=None):
     return {key: row[key] for key in ("id", "candidate_id", "candidate_binding", "session_id", "objective_id", "epoch")}
 
 
+# ===== ĐỐI CHIẾU NGUỒN VÀ CHẤP NHẬN KẾT QUẢ =====
 def resolve_sources(policy, state, candidate, attempt, ids, *, terminal, negative, store=None):
+    # Tìm nguồn còn giữ ở Runtime hoặc bản đã ghim, không tạo nguồn mới từ lời mô tả.
     rows = []
     associations = request_associations(attempt) if attempt else {}
     for key in references(ids, "observation_ids"):
@@ -412,6 +415,7 @@ def resolve_sources(policy, state, candidate, attempt, ids, *, terminal, negativ
             item = Observation(**retained, retained_hash=entry["hash"])
         if item is None:
             raise EvidenceSubmissionError("PRIMARY_REFERENCE_UNAVAILABLE", "primary evidence reference unavailable")
+        # Kiểm tra mã băm, quyền sở hữu lượt và vai trò nguồn trước khi đưa vào danh sách Evidence.
         row = source_row(item)
         if not item.retained_hash or digest(row) != item.retained_hash:
             raise EvidenceSubmissionError("SOURCE_INTEGRITY_MISMATCH", "source retained representation integrity mismatch")
@@ -429,6 +433,7 @@ def resolve_sources(policy, state, candidate, attempt, ids, *, terminal, negativ
         else:
             raise ValueError("unsupported primary source kind")
         rows.append({"source": row, "hash": item.retained_hash})
+    # Kiểm tra nguồn bắt buộc và giới hạn kích thước cho toàn bộ hồ sơ bằng chứng.
     if attempt:
         check_source_requirements(candidate, attempt, rows, terminal=terminal)
     if terminal and not rows:
@@ -446,12 +451,12 @@ def seal(result):
 
 
 def accepted_result(state, candidate, result, policy=None) -> bool:
-    """Resolve a committed assessment, including honest read-only v1 compatibility."""
+    # Kiểm tra đánh giá đã ghi có còn được chấp nhận, giữ đường đọc lịch sử v1 theo điều kiện riêng.
     if result is None or result.outcome not in {"confirmed", "not-confirmed"}:
         return False
     if result.assessment_contract_version < 2:
-        # v1 remains historical. A uniquely current certificate may be displayed;
-        # new Agent submissions never use this path to gain authority.
+        # Chứng nhận v1 chỉ còn giá trị lịch sử theo điều kiện hiện hành;
+        # hồ sơ mới không dùng đường tương thích này để có quyền.
         if policy is None:
             return False
         matches = [r for r in state.validation_results if r.candidate_id == candidate.id
@@ -459,6 +464,7 @@ def accepted_result(state, candidate, result, policy=None) -> bool:
         legacy = policy.observations.result(candidate.id, tuple(result.evidence_refs),
                                            policy.engagement.http_permissions.epoch, candidate)
         return len(matches) == 1 and legacy is not None and legacy.outcome == result.outcome
+    # Với hợp đồng mới, kiểm tra dấu niêm phong kết quả và liên kết đúng Candidate, phiên, mục tiêu.
     if (result.assessment_source not in {"agent", "operator"} or not result.result_id
             or not result.attempt_id or result.candidate_binding != candidate_binding(candidate)
             or result.assessment_binding != seal(result)
@@ -475,6 +481,7 @@ def accepted_result(state, candidate, result, policy=None) -> bool:
         return False
     if result.assessment.get("attempt") != {k:v for k,v in attempt.items() if k != "status"}:
         return False
+    # Đối chiếu từng nguồn: tính toàn vẹn, chủ sở hữu và độ đầy đủ của nguồn bắt buộc.
     manifest = result.evidence_manifest
     if not isinstance(manifest, list) or not 0 < len(manifest) <= MAX_SOURCES:
         return False
@@ -495,6 +502,7 @@ def accepted_result(state, candidate, result, policy=None) -> bool:
             item = policy.observations._items.get(row.get("id"))
             if item is not None and digest(source_row(item)) != entry["hash"]:
                 return False
+    # Kiểm tra điều kiện bằng chứng của lượt, yêu cầu/phản hồi thật và các bản Evidence dẫn xuất.
     try:
         check_source_requirements(candidate, attempt, manifest, terminal=True)
     except (ValueError, TypeError, KeyError):
@@ -510,6 +518,7 @@ def accepted_result(state, candidate, result, policy=None) -> bool:
     return artifacts == [state.evidence[ref].to_dict() for ref in result.evidence_refs]
 
 
+# Kiểm tra đoạn trích có nằm trong đúng nguồn và khớp mã băm đã khai báo.
 def check_excerpts(assessment, manifest, *, terminal=False):
     excerpts = assessment.get("excerpts", [])
     if not isinstance(excerpts, list) or len(excerpts) > 16:
@@ -521,8 +530,7 @@ def check_excerpts(assessment, manifest, *, terminal=False):
         source = parents.get(excerpt["source_id"])
         if source is None:
             raise EvidenceSubmissionError("EXCERPT_PARENT_UNAVAILABLE", "excerpt parent source unavailable")
-        # Optional request metadata may be retained, but citing its body makes
-        # completeness relevant even when the request was not required.
+        # Khi trích body của nguồn tùy chọn, nguồn vẫn phải hoàn chỉnh đủ để hỗ trợ nhận định.
         if terminal:
             require_usable_source(source)
         start, end = excerpt["start"], excerpt["end"]
@@ -533,7 +541,7 @@ def check_excerpts(assessment, manifest, *, terminal=False):
 
 
 def assessment_provenance(state, candidate, result, policy=None) -> dict[str, Any]:
-    """Presentation view; never rewrites historical records or their v1 hashes."""
+    # Trình bày nguồn gốc đánh giá mà không viết lại bản ghi hoặc hash v1 cũ.
     if result.assessment_contract_version >= 2:
         return {"source": result.assessment_source or "legacy/unknown", "contract_version": 2}
     if policy is not None and accepted_result(state, candidate, result, policy):

@@ -239,7 +239,7 @@ async def test_burp_evidence_and_finding_ledger_with_native_replay(runtime, tmp_
         return original_tool(name, args)
 
     async def chat(request, signal=None):
-        if confirmed and runtime.client.stage == 8:
+        if confirmed and runtime.client.stage == 9:
             last = next(m for m in reversed(request.messages) if m.role == "tool")
             assert json.loads(last.content)["result"]["outcome"] == "confirmed"
             return runtime.client.done("Synthetic ledger fixture completed; finding persistence remains required.")
@@ -253,7 +253,15 @@ async def test_burp_evidence_and_finding_ledger_with_native_replay(runtime, tmp_
     assert result is not None and result.evidence_manifest
     assert candidate.baseline_request_ref == row["baseline_request_ref"] and candidate.source_ref == row["id"]
     assert result.attempt_id == runtime.client.attempt and result.assessment_source == "agent"
-    assert len(runtime.sent) == 1
+    assert len(runtime.sent) == 2
+    control, probe = runtime.sent
+    assert control.method == probe.method == "POST"
+    assert str(control.url) == str(probe.url) == candidate.target + "/search"
+    assert json.loads(control.content)["q"] == "first"
+    assert json.loads(probe.content) == {**json.loads(control.content), "q": "first'"}
+    assert {entry["source"]["id"] for entry in result.evidence_manifest} == {
+        runtime.client.control, runtime.client.observation,
+    }
     assert "captured-cookie-fixture" not in json.dumps(result.to_dict())
     runtime.registry.register(ConfirmFindingTool(FindingsStore(project_directory=tmp_path), workflow=runtime.workflow))
     args = {
@@ -301,7 +309,11 @@ async def test_burp_committed_result_checkpoint_survives_cancel_before_receipt(r
     assert candidate.baseline_request_ref == row["baseline_request_ref"]
     result = runtime.workflow.latest_result(candidate.id)
     assert result is not None and result.outcome == "not-confirmed" and result.coverage_synced
-    assert len(runtime.workflow.validation_results) == len(runtime.sent) == 1
+    assert len(runtime.workflow.validation_results) == 1
+    assert len(runtime.sent) == 2
+    assert {entry["source"]["id"] for entry in result.evidence_manifest} == {
+        runtime.client.control, runtime.client.observation,
+    }
     assert not runtime.agent.pending_capture_selection and not runtime.agent.running
     assert not runtime.policy.active and not runtime.workflow.mutation_lock.locked()
     assert "captured-cookie-fixture" not in runtime.agent.store.path.read_text()

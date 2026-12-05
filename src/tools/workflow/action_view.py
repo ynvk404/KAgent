@@ -1,4 +1,4 @@
-"""Transient objective projection, never an execution permission gate."""
+# Dựng góc nhìn mục tiêu tạm thời; không quyết định quyền thực thi.
 from __future__ import annotations
 
 from copy import deepcopy

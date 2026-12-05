@@ -1,4 +1,4 @@
-"""Stable evidence rejection codes shared by submission and bounded recovery."""
+# Mã từ chối bằng chứng dùng chung cho nộp kết quả và sửa hồ sơ có giới hạn.
 from __future__ import annotations
 
 import json
@@ -72,9 +72,9 @@ class EvidenceSubmissionError(ValueError):
                 "exists, submit insufficient-evidence with a reason and omit unavailable references.")
 
     def response(self, action: str) -> str:
-        # Fixed prose never echoes input. The sole contextual diagnostic is a
-        # bounded list of canonical observation handles and physical line numbers;
-        # never include proof text, paths, payloads, credentials or other IDs.
+        # Thông báo cố định không phát lại đầu vào.
+        # Chỉ nêu danh sách ID observation chuẩn và số dòng có giới hạn;
+        # không kèm nội dung proof, đường dẫn, payload hoặc bí mật.
         error: dict[str, object] = {
             "code": self.code, "action": action, "repair_kind": self.repair_kind,
             "message": str(self), "repair_hint": self.repair_hint,
@@ -98,7 +98,7 @@ class EvidenceSubmissionError(ValueError):
 
 
 def evidence_repair_kind(value: str) -> str | None:
-    """Read the structured envelope, independent of diagnostic wording."""
+    # Đọc loại lỗi từ khuôn dữ liệu có cấu trúc, độc lập với cách diễn đạt chẩn đoán.
     if not value.startswith("error:") or "\n" not in value:
         return None
     try:

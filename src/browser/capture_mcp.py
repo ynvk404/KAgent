@@ -1,4 +1,4 @@
-"""Read-only Browser/Burp observations over MCP; no browser execution adapter."""
+# Cung cấp Observation Browser/Burp chỉ đọc qua MCP; không có bộ thực thi trình duyệt.
 import asyncio
 import json
 from dataclasses import is_dataclass, asdict
@@ -123,7 +123,7 @@ def format_iso(val: Any) -> Optional[str]:
 
 
 def format_capture_time(val: Any) -> Optional[str]:
-    """CaptureStore timestamps are milliseconds; format_iso accepts seconds."""
+    # CaptureStore dùng mili giây; đổi sang giây trước khi định dạng thời gian.
     return format_iso(val / 1000 if isinstance(val, (int, float)) else val)
 
 

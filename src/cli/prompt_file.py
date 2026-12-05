@@ -1,4 +1,4 @@
-"""Bounded operator-provided user input, never configuration or authority."""
+# Đọc đầu vào người dùng từ file trong giới hạn; nội dung không phải cấu hình hoặc quyền.
 from __future__ import annotations
 
 import os

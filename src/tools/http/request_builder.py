@@ -1,4 +1,4 @@
-"""Small, byte-preserving request mutation helpers for captured HTTP traffic."""
+# Sửa yêu cầu HTTP đã capture trong phạm vi nhỏ và giữ byte của phần không thay đổi.
 from __future__ import annotations
 
 import base64
@@ -284,7 +284,7 @@ def _replace_multipart(body: bytes, content_type: str, parameter: str, value: st
     if not body.startswith(delimiter + b"\r\n") or not body.rstrip(b"\r\n").endswith(delimiter + b"--"):
         raise ValueError("multipart framing does not match boundary")
     separator = b"\r\n" + delimiter
-    # A prefix inside a file (e.g. CRLF--boundaryZ) is not a delimiter line.
+    # Tiền tố trong nội dung file như CRLF--boundaryZ không phải dòng phân cách multipart.
     parts = re.split(re.escape(separator) + rb"(?=\r\n|--(?:\r\n|$))", body)
     if parts[-1] not in {b"--", b"--\r\n"}:
         raise ValueError("multipart closing delimiter is malformed")
@@ -307,7 +307,7 @@ def _replace_multipart(body: bytes, content_type: str, parameter: str, value: st
 
 
 def validate_capture_binding(row: Any, candidate: Any) -> None:
-    """Metadata identity only; incomplete captures still confer no replay rights."""
+    # Kiểm tra định danh metadata; capture chưa đầy đủ vẫn không có quyền phát lại.
     method, url = str(row.method).upper(), str(row.url)
     if urlsplit(url).username or urlsplit(url).password:
         raise ValueError("captured URL credentials require a credential-free recapture")
@@ -320,7 +320,7 @@ def validate_capture_binding(row: Any, candidate: Any) -> None:
 
 
 def _captured_parts(row: Any, candidate: Any) -> tuple[str, str, list[tuple[str, str]], bytes]:
-    """Validate the capture binding without consulting shared runtime identity."""
+    # Kiểm tra ràng buộc capture mà không dùng danh tính Runtime chung.
     method, url, raw_headers, body = _raw_capture(row)
     validate_capture_binding(row, candidate)
     content_type = httpx.Headers(raw_headers).get('content-type', '')

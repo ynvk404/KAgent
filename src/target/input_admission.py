@@ -1,10 +1,6 @@
-"""Conservative workflow input admission; never resolves or executes requests.
-
-State-relative paths are relative to the origin root. The workflow tool first
-expands paths against the active HTTP tool's application base (its existing
-append-path contract). Observed absolute request URLs always take precedence.
-Identity limits reject instead of truncating/redacting into another identity.
-"""
+# Tiếp nhận Input thận trọng; không giải hoặc thực thi yêu cầu.
+# Đường dẫn trạng thái tính từ gốc origin; công cụ mở rộng theo base ứng dụng trước khi vào đây.
+# URL tuyệt đối đã quan sát được ưu tiên; định danh vượt giới hạn bị từ chối, không cắt hay che thành mã khác.
 from __future__ import annotations
 
 import re
@@ -33,7 +29,7 @@ def identity_text(value: Any, name: str, *, required: bool = False) -> str | Non
         raise ValueError(f"input {name} has a lossy/unsafe identity; controls are not allowed")
     if name in {"method", "location", "input_type", "content_type"}:
         value = value.strip(" ")
-    # Match the existing stored representation without ever accepting loss.
+    # So với biểu diễn được lưu nhưng không chấp nhận mất thông tin định danh.
     if (len(value) > LIMITS[name] or "[REDACTED" in value.upper()
             or " ".join(value.split()) != value or redact(value) != value):
         raise ValueError(f"input {name} has a lossy/unsafe identity; supply bounded non-secret exact metadata")
@@ -66,8 +62,7 @@ def canonical_endpoint(endpoint: Any, origin: str, *, base_url: str | None = Non
     actual = HTTPOrigin.from_url(absolute)
     if actual != HTTPOrigin.from_url(origin):
         raise ValueError("input endpoint origin differs from active target origin; do not expand scope")
-    # URL resolvers/clients normalize dot segments. Do not silently bind them
-    # to a different request, including encoded dot segments.
+    # Client chuẩn hóa đoạn chấm trong URL; từ chối cả dạng mã hóa để không âm thầm đổi yêu cầu.
     if any(re.fullmatch(r"(?:\.|%2e){1,2}", part, re.I) for part in parts.path.split("/")):
         raise ValueError("input endpoint dot segments are ambiguous; supply the observed effective URL")
     result = actual.as_url() + (parts.path or "/")

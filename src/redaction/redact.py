@@ -149,12 +149,11 @@ def _redact_multipart(value: str, content_type: str | None) -> str:
 
 def redact_request_context(value: str, content_type: str | None = None, *,
                            location: str | None = None) -> str:
-    """Redact bounded JSON, form, and multipart request skeletons."""
+    # Che bí mật trong khung yêu cầu JSON, form và multipart có giới hạn.
     media_type = (content_type or "").split(";", 1)[0].strip().lower()
     text = value.strip()
-    # A query/request-line skeleton is not a body. Legacy producers sometimes
-    # supplied the response media type here. Remove that inappropriate body
-    # hint, while still applying JSON detection and secret-field redaction.
+    # Khung truy vấn hoặc dòng yêu cầu không phải phần thân; nguồn cũ có thể gán nhầm loại phản hồi.
+    # Bỏ gợi ý đó nhưng vẫn nhận JSON và che trường bí mật.
     if location == "query" or (location is None and re.fullmatch(r"[A-Z]+ [^\r\n]+", text)):
         media_type = ""
     is_multipart = media_type == "multipart/form-data" or bool(
@@ -181,10 +180,9 @@ def redact_request_context(value: str, content_type: str | None = None, *,
 
 
 def redact_payload(value: Any) -> Any:
-    """Recursively redact strings and values stored under secret field names."""
+    # Che đệ quy chuỗi và giá trị ở các trường có tên nhạy cảm.
     if isinstance(value, str):
-        # Parse the envelope before scanning text. Header regexes must never
-        # consume JSON delimiters or escaped newlines in a serialized result.
+        # Phân tích lớp bao trước khi quét văn bản để mẫu header không nuốt dấu JSON hoặc xuống dòng escape.
         if value.lstrip().startswith(("{", "[")):
             try:
                 parsed = json.loads(value)
@@ -239,68 +237,67 @@ def redact_payload(value: Any) -> Any:
         return value
     return apply(str(value))
 
-# Regex patterns
+# ===== CÁC MẪU NHẬN DIỆN BÍ MẬT =====
 
 PATTERNS = [
-    # Bearer token
+    # Che giá trị Bearer token.
     re.compile(r"(bearer\s+)([A-Za-z0-9._-]{16,})", re.IGNORECASE),
 
-    # Authorization header. Anchor to a header line so prose such as
-    # "Missing authorization: unauthenticated access" remains readable.
+    # Chỉ khớp Authorization ở đầu dòng header để giữ lời giải thích về thiếu xác thực.
     re.compile(r"^([ \t]*authorization:\s*)([^\r\n]+)$", re.IGNORECASE | re.MULTILINE),
     re.compile(r"^([ \t]*[A-Za-z0-9_-]*(?:auth|cookie|token|api[-_]?key|secret|session|csrf|xsrf)[A-Za-z0-9_-]*:\s*)([^\r\n]+)$", re.IGNORECASE | re.MULTILINE),
 
-    # Password-hash formats that are credentials even without a field label.
+    # Nhận các dạng mã băm mật khẩu ngay cả khi thiếu nhãn trường.
     re.compile(r"\b(\$2[aby]\$\d{2}\$)([./A-Za-z0-9]{53})\b"),
     re.compile(r"\b(\$argon2(?:id|i|d)\$)([^\s\"']{16,})", re.IGNORECASE),
 
-    # Hex password hashes when the nearby prose identifies their meaning.
+    # Che mã băm hex khi lời văn gần đó xác định đây là mật khẩu.
     re.compile(
         r"((?:password(?:[_ -]?hash(?:es)?)?|passwd|pwd|with\s+hash)"
         r"[^\r\n]{0,96}?(?:[:=]\s*|\s+))([A-Fa-f0-9]{32,128})\b",
         re.IGNORECASE,
     ),
 
-    # AWS Access Key
+    # Nhận mã khóa truy cập AWS.
     re.compile(r"\b(AKIA|ASIA)([0-9A-Z]{16})\b"),
 
-    # AWS Secret Key
+    # Che khóa bí mật AWS.
     re.compile(
         r"(aws_secret_access_key\s*[:=]\s*[\"']?)([A-Za-z0-9/+=]{40})",
         re.IGNORECASE,
     ),
 
-    # GitHub Token
+    # Che giá trị token GitHub.
     re.compile(r"\b(gh[pousr]_)([A-Za-z0-9]{36,255})\b"),
 
-    # Stripe Key
+    # Che khóa Stripe.
     re.compile(r"\b(sk_(?:live|test)_)([A-Za-z0-9]{16,})\b"),
 
-    # OpenAI Key
+    # Che khóa OpenAI.
     re.compile(r"\b(sk-)([A-Za-z0-9_-]{20,})\b"),
 
-    # Google API Key
+    # Che khóa API Google.
     re.compile(r"\b(AIza)([0-9A-Za-z_-]{35,})\b"),
 
-    # Slack Token
+    # Che giá trị token Slack.
     re.compile(r"\b(xox[abprs]-)([A-Za-z0-9-]{10,})\b"),
 
-    # Password trong URL
+    # Che mật khẩu trong URL.
     re.compile(
         r"(\b[a-z][a-z0-9+.-]*:\/\/[^\s:@/]+:)([^@\s/]+)(?=@)",
         re.IGNORECASE,
     ),
 
-    # JWT
+    # Nhận và che JWT.
     re.compile(
         r"\b(eyJ[A-Za-z0-9_-]{8,}\.)([A-Za-z0-9_-]{8,}(?:\.[A-Za-z0-9_-]+)?)\b"
     ),
 
-    # Short JSON password value
+    # Che cả giá trị mật khẩu ngắn trong JSON.
     re.compile(r'("password"\s*:\s*")([^"]+)(?=")', re.IGNORECASE),
     re.compile(r'("(?:access[_-]?token|refresh[_-]?token|api[_-]?key|csrf|xsrf|secret)"\s*:\s*")([^"]*)(?=")', re.IGNORECASE),
 
-    # api_key=...
+    # Nhận dạng gán giá trị khóa hoặc mật khẩu.
     re.compile(
         r"([\"']?(?:api[_-]?key|secret|password|passwd|token)[\"']?"
         r"\s*[:=]\s*[\"']?)"
@@ -308,39 +305,39 @@ PATTERNS = [
         re.IGNORECASE,
     ),
 
-    # password trong query string
+    # Che mật khẩu và token trong chuỗi truy vấn.
     re.compile(
         r"([?&](?:password|passwd|pwd|auth|token|api[_-]?key|access_token|secret)=)"
         r"([^&#\s\"']+)",
         re.IGNORECASE,
     ),
 
-    # Digest response=
+    # Che trường response của xác thực Digest.
     re.compile(
         r"(\bresponse=)(\"?[A-Fa-f0-9]{8,}\"?)"
     ),
 
-    # Generic entropy fallback
+    # Nhận chuỗi dạng bí mật theo tiền tố xác thực và độ ngẫu nhiên.
     re.compile(
         r"((?:api|auth|token|secret|key|cred)[^\s:=]{0,10}[:=]\s*[\"']?)"
         r"([A-Za-z0-9/+=_-]{32,})",
         re.IGNORECASE,
     ),
 
-    # private_key_id
+    # Che mã khóa riêng tư.
     re.compile(
         r"([\"']?private_key_id[\"']?\s*[:=]\s*[\"']?)"
         r"([A-Za-z0-9]{16,})",
         re.IGNORECASE,
     ),
 
-    # Cookie header
+    # Che header Cookie hoặc Set-Cookie.
     re.compile(
         r"((?:set-)?cookie:\s*)([^\r\n]+)",
         re.IGNORECASE,
     ),
 
-    # API Key Header
+    # Che các header khóa API.
     re.compile(
         r"((?:x-api-key|api-key|apikey):\s*)([^\r\n]+)",
         re.IGNORECASE,
@@ -388,7 +385,7 @@ _JSON_FIELD = re.compile(r'("(?:\\.|[^"\\])*")\s*:\s*')
 
 
 def _redact_json_fields(text: str) -> str:
-    """Redact JSON values by decoded key, including JSON embedded in evidence."""
+    # Che giá trị JSON theo khóa đã giải mã, kể cả JSON nằm trong Evidence.
     decoder = json.JSONDecoder()
     output: list[str] = []
     cursor = 0
@@ -405,7 +402,7 @@ def _redact_json_fields(text: str) -> str:
         try:
             value, end = decoder.raw_decode(text, start)
         except (ValueError, RecursionError):
-            # A truncated/invalid secret value has no trustworthy end offset.
+            # Giá trị bí mật bị cắt hoặc sai định dạng không có vị trí kết thúc đáng tin; bỏ phần còn lại.
             output.extend((text[cursor:start], '"[REDACTED]"'))
             return "".join(output)
         if isinstance(value, str):
@@ -472,12 +469,12 @@ def apply(text: str) -> str:
 
 
 def apply_evidence(text: str) -> str:
-    """Protect credential context without inferring secrets from public digests."""
+    # Bảo vệ ngữ cảnh xác thực, không suy bí mật từ mã băm công khai.
     return apply(text)
 
 
 def http_credential_redactor(*header_sets: Iterable[tuple[str, str]]) -> Callable[[str], str]:
-    """Hide known HTTP credentials even in unlabelled echoes; keep raw bytes external."""
+    # Che cả thông tin xác thực HTTP đã biết bị lặp lại mà không có nhãn; byte thô vẫn ở ngoài hàm.
     secrets: set[str] = set()
     for headers in header_sets:
         for name, value in headers:

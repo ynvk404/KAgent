@@ -1,4 +1,4 @@
-"""An opaque, gated character-range reader; no generic filesystem capability."""
+# Đọc vùng ký tự qua tham chiếu kín và cổng quyền; không mở khả năng đọc file tùy ý.
 from __future__ import annotations
 
 import json
@@ -47,8 +47,7 @@ class ReadToolResult:
         return True
 
     def permission_hints(self, args: dict[str, Any]) -> PermissionHints:
-        # Every derivative read is a new proposed action. Original approval is
-        # never serialized or turned into a cache key for this capability.
+        # Mỗi lần đọc dẫn xuất là hành động mới; không tuần tự hóa quyền ban đầu hoặc biến thành khóa cache.
         return {"noSessionCache": True, "riskTier": "high-impact",
                 "cacheKey": f"result:{args.get('result_ref')}:{args.get('start_char')}:{args.get('max_chars')}"}
 
@@ -86,8 +85,8 @@ class ReadToolResult:
             ), signal)
             if decision == Decision.DENY:
                 raise UserControlledRefusal("retained tool result read denied")
-        # A range approval may suspend while skills, policy or scope change.
-        # Revalidate before proceeding to the separate sensitive-source review.
+        # Trong lúc hỏi quyền, Skill, chính sách hoặc phạm vi có thể đổi.
+        # Kiểm tra lại trước khi qua cổng đọc nguồn nhạy cảm riêng.
         self.validate_rights(args, prompter, receipt=True)
         ref = self.retention.lookup(args["result_ref"])
         store = self.retention.store
@@ -97,8 +96,8 @@ class ReadToolResult:
         if ref.source_kind == "file":
             await gate_sensitive_path(prompter, provenance["path"], "read retained result", signal)
         check_cancelled(signal)
-        # Scope, rights, provenance and integrity are checked again after any
-        # permission suspension. Never silently resolve an old generation.
+        # Sau mọi lần chờ quyền, kiểm tra lại phạm vi, quyền, nguồn và tính toàn vẹn.
+        # Không âm thầm nhận tham chiếu thuộc thế hệ cũ.
         if self.retention.lookup(ref.result_ref) != ref or generation != self.retention.scope["generation"]:
             raise ResultUnavailable("tool result target generation changed")
         self.validate_rights(args, prompter, receipt=True)
@@ -112,9 +111,8 @@ class ReadToolResult:
                                "offset_unit": "unicode_characters", "adapter_truncated": ref.truncated,
                                **read_region(text, args["start_char"], size)}, ensure_ascii=False)
 
-        # Preserve a valid range receipt even for heavily escaped text. The
-        # response itself fits the existing output floor, without nested
-        # previews or another artifact. Actual offsets describe returned text.
+        # Giữ biên nhận vùng hợp lệ cả với văn bản nhiều escape.
+        # Phản hồi nằm trong giới hạn hiện có; vị trí mô tả đúng phần văn bản thực trả.
         low, high, best = 0, maximum, encode(0)
         while low <= high:
             size = (low + high) // 2
@@ -128,7 +126,7 @@ class ReadToolResult:
 
 
 class ReadHTTPObservation:
-    """Session-owned HTTP range access, separate from sanitized tr_ storage."""
+    # Đọc vùng HTTP Observation thuộc phiên, tách biệt kho tr_ đã làm sạch.
 
     def __init__(self, agent: Any):
         self.agent = agent
@@ -228,8 +226,7 @@ class ReadHTTPObservation:
             raise ExecutionBlocked("blocked: HTTP observation skill capability unavailable")
         resolve_sources(policy, state, candidate, attempt, [item.id], terminal=False, negative=False)
         body = item.body.decode(errors="replace")
-        # Check the source before slicing. Otherwise individually harmless
-        # ranges could reconstruct a secret hidden in the original response.
+        # Kiểm tra toàn nguồn trước khi cắt; nhiều vùng riêng lẻ có thể ghép lại thành bí mật.
         if any(secret in body for secret in self.agent._managed_http_secrets()):
             raise ExecutionBlocked("blocked: retained HTTP body contains a known internal secret")
         if args["start_char"] > len(body):
@@ -259,8 +256,8 @@ class ReadHTTPObservation:
             "request_mode", "baseline_request_ref", "body_representation", "response_cap_unit"
         ) if key in details}
         from src.tools.common.outcome import ToolOutput
-        # Use the same lab HTTP outbound analysis guard as native capture. The
-        # envelope stays small and body offsets describe only retained text.
+        # Dùng cùng bảo vệ phân tích đầu ra HTTP lab như capture gốc.
+        # Lớp bao nhỏ và vị trí phần thân chỉ tính trên văn bản còn giữ.
         def encode(size):
             region = read_region(text, region_start, size)
             body = region.pop("content")
@@ -291,12 +288,9 @@ class ReadHTTPObservation:
 
 
 class ReadDiscoverySource(ReadHTTPObservation):
-    """Explicit range authorization for retained discovery, never validation ownership.
-
-    Reuses the observation reader's per-range permission and outbound envelope.
-    No network/filesystem access, new cache, or mutable workflow receipt. The
-    64 KiB observation retention cap and 2,000-character output cap still apply.
-    """
+    # Cho đọc từng vùng nguồn khám phá đã giữ lại, không tạo quyền sở hữu lượt xác minh.
+    # Dùng lại quyền từng vùng và lớp bao phản hồi; không truy cập mạng/file hay tạo cache mới.
+    # Vẫn chịu trần lưu Observation 64 KiB và đầu ra 2.000 ký tự.
 
     def name(self) -> str:
         return "read_discovery_source"
@@ -341,8 +335,8 @@ class ReadDiscoverySource(ReadHTTPObservation):
     def region_start(self, args: dict[str, Any], text: str) -> tuple[int, dict[str, Any]]:
         if "find_text" not in args:
             return super().region_start(args, text)
-        # Called only after the normal receipt, provenance, scope, secret and
-        # per-read permission checks. Search cannot fetch beyond retained bytes.
+        # Chỉ tìm sau khi đã kiểm tra biên nhận, nguồn, phạm vi, bí mật và quyền từng lần đọc.
+        # Tìm kiếm không đọc vượt phần byte được lưu.
         match = text.find(args["find_text"], args["start_char"])
         return (max(args["start_char"], match - 128) if match >= 0 else len(text),
                 {"literal_match": match >= 0, "match_start_char": match if match >= 0 else None})
@@ -355,7 +349,7 @@ class ReadDiscoverySource(ReadHTTPObservation):
     def range_metadata(self, args: dict[str, Any]) -> dict[str, Any]:
         from src.workflow.discovery.inventory import source_summary
         policy = policy_for(self.agent.prompter)
-        assert policy is not None  # run has already rechecked range rights
+        assert policy is not None  # run đã kiểm tra lại quyền đọc vùng trước khi lấy metadata nguồn.
         source = self.agent.workflow.discovery_sources[args["discovery_source_id"]]
         return {"discovery_source_id": source.id,
                 **source_summary(self.agent.workflow, source, policy.observations._items[source.retained_ref])}

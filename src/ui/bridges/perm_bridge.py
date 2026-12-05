@@ -85,8 +85,7 @@ class BridgedPrompter(Prompter):
         while self._waiters:
             waiter = self._waiters.pop(0)
             if not waiter.done():
-                # Record ownership before waking the request. Its encompassing
-                # finally releases this token even if the wait aborts/cancels.
+                # Ghi chủ sở hữu trước khi đánh thức; khối kết thúc sẽ nhả quyền kể cả khi chờ bị hủy.
                 self._owner = waiter
                 waiter.set_result(None)
                 return
@@ -96,8 +95,7 @@ class BridgedPrompter(Prompter):
 
     @staticmethod
     def _watch_review(future: asyncio.Future, current: Callable[[], bool]) -> Callable[[], None]:
-        # A cancellable timer preserves synchronous modal-clear/FIFO handoff
-        # and leaves no background coroutine after a decision is delivered.
+        # Hẹn giờ có thể hủy giữ việc xóa modal và bàn giao FIFO đồng bộ, không để tác vụ nền sau quyết định.
         loop = asyncio.get_running_loop()
         handle: asyncio.TimerHandle | None = None
         def tick() -> None:
@@ -166,7 +164,7 @@ class BridgedPrompter(Prompter):
             if self._owner is waiter:
                 self._release_owner(waiter)
             else:
-                # A request that stopped before handoff never owned the bridge.
+                # Yêu cầu dừng trước bàn giao chưa từng sở hữu cầu nối.
                 if waiter in self._waiters:
                     self._waiters.remove(waiter)
             if not waiter.done():
@@ -201,8 +199,7 @@ class BridgedPrompter(Prompter):
 
         def resolve(decision: Decision) -> None:
             if not active():
-                # A late callback must neither mint authority nor clear a
-                # different invocation's visible modal.
+                # Callback đến muộn không được tạo quyền hoặc xóa modal của lượt khác.
                 if not future.done():
                     future.set_exception(PermissionReviewStale("blocked: stale permission review"))
                 return
@@ -249,8 +246,7 @@ class BridgedPrompter(Prompter):
             self._visible = future
             self._publish(wrapped)
             decision = await self._await_with_signal(future, signal)
-            # Commit reusable cache only after the invocation has received its
-            # decision. A resolve/abort race must not leave orphaned authority.
+            # Chỉ ghi cache tái dùng sau khi lượt gọi nhận quyết định; chạy đua với hủy không để lại quyền mồ côi.
             if (generation != self._generation or self._is_aborted(signal)
                     or not guard.is_current()):
                 raise PermissionReviewStale("blocked: stale permission review")

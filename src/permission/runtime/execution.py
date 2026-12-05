@@ -1,7 +1,6 @@
-"""Controller-owned execution policy; tool output/args are never authority.
-
-An approval is separate from resource validation. Shell runs directly with a current receipt. Worker-dependent plugins/MCP are unavailable.
-"""
+# Chính sách thực thi do bộ điều khiển sở hữu; tham số và kết quả công cụ không cấp quyền.
+# Phê duyệt tách biệt kiểm tra tài nguyên; shell chạy trực tiếp với biên nhận còn hiệu lực.
+# Plugin và MCP phụ thuộc tiến trình thực thi cũ hiện không khả dụng.
 from __future__ import annotations
 
 from contextvars import ContextVar
@@ -79,8 +78,8 @@ class ExecutionPolicy:
         self.engagement = engagement
         self.root = root.resolve()
         self.protected = tuple(p.resolve() for p in protected)
-        # Preserve the configured spelling so local catalog validation can reject
-        # symlinked and noncanonical roots instead of resolving them away.
+        # Giữ cách viết đường dẫn để kiểm tra được liên kết tượng trưng và gốc không chuẩn.
+        # Không resolve sớm làm mất dấu hiệu cần từ chối.
         self.cwe_mcp_deployment_path = (Path(cwe_mcp_deployment_path).expanduser()
                                         if cwe_mcp_deployment_path else None)
         self.clock = clock
@@ -110,8 +109,8 @@ class ExecutionPolicy:
         self.generic_validation: Any = None
         from src.permission.runtime.observations import ObservationStore
         self.observations = ObservationStore()
-        # Actual controller-managed credential slots; never payload guesses.
-        # The CLI closure reads current configuration after provider switches.
+        # Đọc các vị trí bí mật thực do bộ điều khiển quản lý, không đoán từ payload.
+        # Hàm CLI đọc cấu hình hiện tại sau khi đổi Provider.
         self.internal_secret_values: Callable[[], tuple[str, ...]] = lambda: ()
         self.vetted_ips: dict[str, tuple[str, ...]] = {}
         from src.engagement.state import EngagementState
@@ -151,7 +150,7 @@ class ExecutionPolicy:
         self.persist()
 
     def load_journal(self, path: Path) -> None:
-        """Trusted controller storage only, never loaded from memory/summary."""
+        # Nạp nhật ký từ kho tin cậy của bộ điều khiển, không lấy quyền từ Memory hay bản tóm tắt.
         self.journal = path
         self.session_id = path.stem
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -186,7 +185,7 @@ class ExecutionPolicy:
         temp.replace(self.journal)
 
     def retry(self) -> None:
-        """Explicit operator action; never called from tool arguments."""
+        # Mở lại bằng thao tác tường minh của người vận hành; tham số công cụ không gọi đường này.
         self._denied.clear()
         self.input_questions.clear()
         self.input_question_texts.clear()
@@ -225,16 +224,14 @@ class ExecutionPolicy:
             resolved.is_relative_to(self.root / "cwe-mcp-deployment")
             or resolved.is_relative_to(Path(__file__).resolve().parents[3] / "components")
         ):
-            # The controller imports the reviewed local catalog contract and
-            # reads pinned deployment data. Model file tools cannot replace
-            # either trust anchor, even with a one-shot approval/YOLO.
-            # Explicit external setup/maintenance still owns these files.
+            # Hợp đồng danh mục CWE và dữ liệu triển khai cố định là các điểm tin cậy.
+            # Công cụ file của LLM không được thay chúng dù có phê duyệt một lần hoặc YOLO; cần bảo trì tường minh.
             raise ExecutionBlocked("blocked: CWE adapter control-plane; use explicit setup maintenance")
         if resolved.exists():
             kind = resolved.stat().st_mode
             if not (stat.S_ISREG(kind) or stat.S_ISDIR(kind)):
                 raise ExecutionBlocked("blocked: unsupported-file-resource-type")
-        # A second pathname to an inode outside a root is not a trustworthy import.
+        # Nhiều tên cùng trỏ một inode ngoài gốc cho phép khiến nguồn nhập không còn đáng tin.
         if resolved.is_file() and resolved.stat().st_nlink > 1:
             raise ExecutionBlocked("blocked: ambiguous-hardlink; import a separate lab copy")
         return resolved
@@ -253,7 +250,7 @@ class ExecutionPolicy:
             raise ExecutionBlocked("blocked: origin-revoked")
 
     def require_evidence(self, artifact: Any, root: Path) -> Path:
-        """Allow one controller-managed snapshot, never an arbitrary .kagent read."""
+        # Cho đọc bản chụp Evidence do bộ điều khiển quản lý; không mở quyền đọc tùy ý trong .kagent.
         if not self.nested_allowed() or root.resolve() != self.root:
             raise ExecutionBlocked("blocked: evidence-without-current-receipt")
         source = artifact.source_path
@@ -272,8 +269,10 @@ class ExecutionPolicy:
             raise ExecutionBlocked("blocked: evidence-resource-changed")
         return path
 
+    # Kiểm tra công cụ, tài nguyên và ràng buộc hiện hành trước khi chuẩn bị hoặc thực thi.
     def validate(self, tool: Any, args: dict[str, Any]) -> None:
         name = tool.name()
+        # Tôn trọng việc dừng thăm dò và ràng buộc generic; công cụ không thể tự bỏ giới hạn.
         if self.generic_validation is not None and type(tool).__module__ in {
                 "src.tools.http.http_tool", "src.tools.http.web", "src.tools.execution.shell",
                 "src.tools.execution.plugin",
@@ -287,6 +286,7 @@ class ExecutionPolicy:
                 self.generic_validation.validate_tool(tool, args)
             except (TypeError, ValueError) as exc:
                 raise ExecutionBlocked(f"blocked: {exc}") from exc
+        # Chặn khả năng bị thu hồi hoặc không có bộ thực thi, rồi giới hạn adapter được nhận.
         if "*" in self.revoked or name in self.revoked:
             raise ExecutionBlocked("blocked: tool/session-revoked")
         module = type(tool).__module__
@@ -301,6 +301,7 @@ class ExecutionPolicy:
                           "src.tools.execution.shell", "src.tools.execution.plugin", "src.tools.common.permission_status",
                           "src.tools.common.tool_result"}:
             raise ExecutionBlocked("blocked: enforcement-unavailable; unregistered capability adapter")
+        # Đối chiếu quyền nguồn, đường dẫn hoặc đích mạng theo loại công cụ thực tế.
         if module == "src.tools.common.tool_result":
             from types import SimpleNamespace
             tool.validate_rights(args, SimpleNamespace(execution_policy=self), receipt=False)
@@ -318,10 +319,12 @@ class ExecutionPolicy:
             self.require_network(tool.target.base_url())
             tool.validate_args(args)
 
+    # Chuẩn bị lượt rà soát với dấu tham số và phiên bản chính sách, chưa chạy công cụ.
     def prepare(self, tool: Any, args: dict[str, Any], *, reviewing: bool = False,
                 signal: Any = None) -> ExecutionReceipt:
         check_cancelled(signal)
         self.validate(tool, args)
+        # Loại biên nhận hết hiệu lực; không mở lại nội dung đã từ chối hoặc đang chờ duyệt.
         digest = invocation_digest(tool, args)
         for old in list(self._receipts.values()):
             if not self.review_is_current(old):
@@ -334,6 +337,7 @@ class ExecutionPolicy:
             raise annotate_error(ExecutionBlocked("blocked: session-call-budget-exhausted"), "session")
         if len(self._receipts) >= 1024:
             raise ExecutionBlocked("pending: receipt-capacity")
+        # Tạo biên nhận có thời hạn và gắn ngữ cảnh xác minh nếu ghi bằng chứng generic.
         guard = capture_review(signal=signal, clock=self.clock,
                                timeout=self.review_timeout if reviewing else 60)
         receipt_type = ExecutionReview if reviewing else ExecutionReceipt
@@ -354,8 +358,7 @@ class ExecutionPolicy:
             self.finish_review(receipt)
 
     def finish_review(self, receipt: ExecutionReceipt, *, denied: bool = False) -> None:
-        # An old invocation's finally cannot remove a fresh sibling's pending
-        # digest after its own ticket was consumed/retired.
+        # Khối kết thúc của lượt cũ không được xóa dấu đang chờ của lượt mới cùng nội dung.
         if self._receipts.pop(receipt.id, None) is not None:
             self._pending.discard(receipt.digest)
         cleanup = self._review_cleanups.pop(receipt.id, None)
@@ -368,7 +371,7 @@ class ExecutionPolicy:
 
     def dispatch_receipt(self, review: ExecutionReceipt, tool: Any, args: dict[str, Any],
                          signal: Any) -> ExecutionReceipt:
-        """Exchange one still-current review for one short dispatch receipt."""
+        # Đổi lượt rà soát còn hiệu lực thành một biên nhận điều phối ngắn hạn.
         check_cancelled(signal)
         self.validate(tool, args)
         if not self.review_is_current(review) or review.review_id != review_id():
@@ -382,7 +385,9 @@ class ExecutionPolicy:
         self._receipts[receipt.id] = receipt
         return receipt
 
+    # Tiêu thụ biên nhận đúng thao tác để bắt đầu thực thi và ghi nhận tài nguyên đang dùng.
     def start(self, receipt: ExecutionReceipt, tool: Any, args: dict[str, Any], signal: Any):
+        # Từ chối vé rà soát chưa đổi thành quyền điều phối và ràng buộc xác minh đã thay đổi.
         check_cancelled(signal)
         if isinstance(receipt, ExecutionReview):
             raise ExecutionBlocked('blocked: review-ticket-is-not-dispatch-receipt')
@@ -393,6 +398,7 @@ class ExecutionPolicy:
                 self.generic_validation.unchanged(*receipt.validation_binding)
             except ValueError as exc:
                 raise ExecutionBlocked(f"blocked: {exc}") from exc
+        # Kiểm tra lại tham số, chính sách, thời hạn và ngân sách ngay trước khi bắt đầu.
         self.validate(tool, args)
         digest = invocation_digest(tool, args)
         if receipt.digest != digest:
@@ -403,8 +409,8 @@ class ExecutionPolicy:
         if ((self.max_calls is not None and self.used >= self.max_calls)
                 or self.active >= self.concurrency):
             raise ExecutionBlocked("pending: execution-budget/concurrency")
-        # Admission remains distinct from transport handoff. It links pending
-        # adapters to the owner so disposition cannot race an admitted action.
+        # Chấp nhận thao tác khác với bàn giao vận chuyển.
+        # Gắn bộ tiếp nhận đang chờ vào chủ sở hữu để tránh đổi quyết định khi thao tác đã được nhận.
         if self.generic_validation is not None and type(tool).__module__ in {
                 "src.tools.http.http_tool",
                 "src.tools.execution.shell", "src.tools.execution.plugin",
@@ -420,6 +426,7 @@ class ExecutionPolicy:
                     invalidate_effect_declaration(effects)
                 effects["admissions"].append({"invocation_id": receipt.id, "tool": tool.name()})
                 state.mark_committed()
+        # Tiêu thụ biên nhận một lần, ghi lượt sử dụng rồi gắn thao tác vào ngữ cảnh đang hoạt động.
         self.finish_review(receipt)
         self.used += 1
         self.persist()
@@ -439,13 +446,13 @@ class ExecutionPolicy:
         return bool(entry is not None and entry[0] is self and self.execution_is_current(entry[1]))
 
     def execution_is_current(self, receipt: ExecutionReceipt) -> bool:
-        # A consumed receipt authorizes its running operation, not another
-        # dispatch. Its short dispatch TTL no longer measures execution time.
+        # Biên nhận đã dùng chỉ cấp quyền cho thao tác đang chạy, không cho lần điều phối khác.
+        # Thời hạn điều phối ngắn không phải giới hạn thời gian thực thi.
         return (self._active_receipts.get(receipt.id) is receipt and receipt.revision == self.stamp()
                 and (receipt.review_guard is None or receipt.review_guard.owner_is_current()))
 
     def active_review_check(self):
-        """Capture invocation identity before awaiting; callbacks have other contexts."""
+        # Chụp định danh lượt gọi trước khi chờ vì callback có ngữ cảnh tác vụ riêng.
         entry = _active.get()
         return lambda: bool(entry is not None and entry[0] is self and self.execution_is_current(entry[1]))
 
@@ -472,7 +479,7 @@ class ExecutionPolicy:
 
     def review_is_current(self, receipt: ExecutionReceipt, tool: Any = None,
                           args: dict[str, Any] | None = None) -> bool:
-        """UI callback check; do not consult the callback task's review context."""
+        # Kiểm tra callback UI bằng biên nhận được giao, không dùng ngữ cảnh rà soát của tác vụ callback.
         try:
             return (self._receipts.get(receipt.id) is receipt and receipt.revision == self.stamp()
                     and self.clock() < receipt.expires
@@ -496,7 +503,7 @@ def policy_for(prompter: Any) -> ExecutionPolicy | None:
 
 def default_execution_policy(engagement: EngagementState, root: Path, *,
                              cwe_mcp_deployment_path: str | Path | None = None) -> ExecutionPolicy:
-    """Shared CLI/test factory: protected storage is never relaxed by a fixture."""
+    # Dựng chính sách chung cho CLI và kiểm thử; không nới bảo vệ kho chỉ vì chạy fixture.
     runtime = Path(__file__).resolve().parents[3]
     return ExecutionPolicy(engagement, root, protected=(runtime / "src", runtime / "skills",
         runtime / "AGENTS.md", root / ".git", root / ".kagent"),

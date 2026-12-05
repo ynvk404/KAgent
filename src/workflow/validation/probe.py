@@ -1,8 +1,5 @@
-"""Non-authoritative, transient proposals for one bounded HTTP comparison.
-
-There are deliberately no safety claims, grants, receipts or conclusions here.
-Only the controller may bind verified endpoint/action facts in the executor.
-"""
+# Đề xuất tạm thời cho một phép so sánh HTTP có giới hạn; không cấp quyền hoặc kết luận.
+# Chỉ bộ điều khiển được ràng buộc sự kiện về endpoint và hành động đã kiểm chứng vào bên thực thi.
 from __future__ import annotations
 
 from dataclasses import dataclass, asdict
@@ -34,8 +31,7 @@ class ProbeProposal:
 
     @staticmethod
     def schema() -> dict[str, Any]:
-        # Keep the shared tool-schema budget: strict field/type validation is
-        # performed by parse(), while the model gets the concrete interface.
+        # Giữ giới hạn schema dùng chung; parse kiểm tra chặt trường và kiểu, LLM nhận giao diện cụ thể.
         return {
             "type": "object",
             "properties": {
@@ -66,7 +62,7 @@ class ProbeProposal:
         if any(not isinstance(raw.get(key), str) or not raw[key].strip() for key in required):
             raise ValueError("generic probe requires candidate/objective/origin/endpoint/method/input")
         values = raw.get("values")
-        # Representation bounds, not a request quota; repetitions use native budgets.
+        # Đây là giới hạn biểu diễn; số lần gửi yêu cầu vẫn chịu ngân sách của công cụ gốc.
         if (not isinstance(values, list) or not values
                 or any(not isinstance(v, str) or len(v.encode()) > 4096 for v in values)
                 or len(str(raw).encode()) > 32768):

@@ -1,8 +1,5 @@
-"""Bounded controller diagnostics, never evidence, source rights or authority.
-
-Missing metadata means unknown. Session decoding is archival only; tool text,
-headers and MCP payloads are never decoded through this contract.
-"""
+# Chẩn đoán có giới hạn do bộ điều khiển tạo, không phải Evidence hay quyền nguồn.
+# Metadata thiếu là chưa rõ; giải mã phiên chỉ giữ lịch sử, không dùng cho văn bản công cụ, header hoặc MCP.
 from __future__ import annotations
 
 from collections.abc import Iterable
@@ -71,28 +68,24 @@ class BrokerHTTPMetadata:
 class RuntimeMetadata:
     process: ProcessState = "unknown"
     exit_code: int | None = None
-    # Only an actually observed negative subprocess return code establishes it.
+    # Chỉ mã trả về âm thực sự quan sát được của tiến trình mới xác định tín hiệu kết thúc.
     termination_signal: int | None = None
     stdout: StreamCapture | None = None
     stderr: StreamCapture | None = None
-    # UTF-8 bytes of the bounded rendered envelope, including stream framing
-    # and truncation markers, before evidence redaction and observation capping.
+    # Số byte UTF-8 của lớp bao kết quả có giới hạn, gồm phân luồng và dấu cắt, trước che và giới hạn Observation.
     capture_envelope_bytes: int | None = None
     delivery: DeliveryState = "unknown"
-    # Bytes of the current representation, including framing/markers and any
-    # runtime summary added at the Agent representation boundary.
+    # Kích thước biểu diễn hiện tại, gồm dấu khung, dấu cắt và tóm tắt Runtime do Agent bổ sung.
     delivered_bytes: int | None = None
-    # Completeness of the *redacted bounded envelope*, not evidence eligibility
-    # or completeness of the raw process streams.
+    # Độ đầy đủ của lớp bao đã che có giới hạn; không phải đủ điều kiện Evidence hoặc đủ luồng tiến trình thô.
     retention: RetentionState = "unknown"
     retention_input_bytes: int | None = None
     retained_bytes: int | None = None
     observation_id: str | None = None
-    # Persistence of this observation, independent of session saves and the
-    # token-saving ToolResultStore cache (which never supplies evidence).
+    # Trạng thái lưu Observation độc lập lưu phiên và cache tiết kiệm token vốn không cung cấp Evidence.
     persistence: PersistenceState = "unknown"
     response_hash_basis: HashBasis = "unknown"
-    # None on historical records and executions without this broker collector.
+    # Bản ghi lịch sử và lần chạy không có bộ thu này giữ giá trị chưa rõ.
     http: BrokerHTTPMetadata | None = None
 
     def __post_init__(self) -> None:
@@ -144,8 +137,8 @@ class RuntimeMetadata:
         return asdict(self)
 
 
-# Presence flags, not event counts. Union is idempotent across repeated
-# compactions/resumes and bounded by this closed vocabulary, never by history.
+# Cờ có mặt, không phải số lần sự kiện; hợp nhất không đếm lại qua thu gọn hoặc khôi phục.
+# Kích thước bị chặn bởi tập từ cố định, không tăng theo lịch sử.
 _RUNTIME_LIMITATION_FLAGS = (
     "process=unknown", "process=not_started", "process=timeout", "process=cancelled",
     "process_exit_nonzero=1", "capture=unknown", "capture=partial",
@@ -160,7 +153,7 @@ _RUNTIME_LIMITATION_FLAGS = (
 
 
 def load_runtime_limitations(data: Any) -> list[str]:
-    """Archival compatibility: accept only fixed flags, never free-form text."""
+    # Khôi phục tương thích chỉ nhận các cờ cố định, không nhận lời mô tả tự do.
     if not isinstance(data, list):
         return []
     flags = {item for item in data if isinstance(item, str) and item in _RUNTIME_LIMITATION_FLAGS}
@@ -168,11 +161,8 @@ def load_runtime_limitations(data: Any) -> list[str]:
 
 
 def collect_runtime_limitations(previous: Any, runtimes: Iterable[RuntimeMetadata | None]) -> list[str]:
-    """Carry historical limitations without output, refs, or inferred rights.
-
-    Missing legacy metadata is not reconstructed from tool/model prose. A
-    complete later result cannot establish that an earlier limitation is fixed.
-    """
+    # Mang theo giới hạn lịch sử mà không mang nội dung, tham chiếu hoặc suy quyền.
+    # Không dựng metadata thiếu từ lời công cụ/LLM; kết quả đầy đủ sau không chứng minh lỗi trước đã được sửa.
     flags = set(load_runtime_limitations(previous))
     for metadata in runtimes:
         if type(metadata) is not RuntimeMetadata:
@@ -201,7 +191,7 @@ def collect_runtime_limitations(previous: Any, runtimes: Iterable[RuntimeMetadat
 
 
 def process_diagnostic(metadata: RuntimeMetadata | None) -> str | None:
-    """Compact controller facts, never parsed output or inferred signal cause."""
+    # Tóm tắt sự kiện do bộ điều khiển ghi nhận, không phân tích lời đầu ra để đoán nguyên nhân tín hiệu.
     if type(metadata) is not RuntimeMetadata:
         return None
     if metadata.process == "exit" and metadata.exit_code not in (None, 0):
@@ -239,12 +229,8 @@ def runtime_summary(metadata: RuntimeMetadata) -> str:
 def runtime_view(content: str, metadata: RuntimeMetadata, *, delivery: DeliveryState,
                  budget: int | None = None,
                  render: Callable[[int], str] | None = None) -> tuple[str, RuntimeMetadata]:
-    """Keep trusted limitations within the existing representation budget.
-
-    Remove only an exact controller-generated summary matching this metadata;
-    never derive process/stream state from arbitrary output or markers. A
-    reference preview may put its reference header before the old summary.
-    """
+    # Giữ giới hạn tin cậy trong ngân sách biểu diễn hiện có.
+    # Chỉ bỏ bản tóm tắt đúng do bộ điều khiển tạo và khớp metadata; không suy trạng thái luồng từ văn bản tùy ý.
     current = replace(metadata, delivery=delivery)
     summary = runtime_summary(current) + "\n"
     body = render(max(0, budget - len(summary))) if render is not None and budget is not None else content
@@ -254,8 +240,7 @@ def runtime_view(content: str, metadata: RuntimeMetadata, *, delivery: DeliveryS
             body = body.replace(previous, "", 1)
             break
     if budget is not None:
-        # Some existing renderers return their input when a tiny framing-only
-        # budget cannot fit an omission marker. Charge the summary here too.
+        # Bộ dựng cũ có thể trả nguyên đầu vào khi ngân sách khung quá nhỏ; tính cả tóm tắt vào giới hạn ở đây.
         body = body[:max(0, budget - len(summary))]
     text = summary + body
     return text, replace(current, delivered_bytes=len(text.encode("utf-8")))

@@ -1,4 +1,4 @@
-"""Shared HTTP/cancellation helpers used by every LLM provider client."""
+# HTTP và hủy tác vụ dùng chung cho các client LLM Provider.
 
 from __future__ import annotations
 
@@ -32,12 +32,8 @@ PING_TIMEOUT_SEC = 10.0
 
 
 def new_provider_async_client(timeout: float = CHAT_TIMEOUT_SEC) -> httpx.AsyncClient:
-    """Build an HTTP client for control-plane traffic to an LLM provider.
-
-    Provider requests must not inherit target/interception proxy variables from
-    the process environment.  Target-facing tools own their proxy policy
-    separately and intentionally do not use this factory.
-    """
+    # Tạo client cho lưu lượng điều khiển LLM Provider.
+    # Không kế thừa proxy kiểm thử từ môi trường; công cụ hướng mục tiêu có chính sách proxy riêng.
     from src.llm.runtime.validation_budget import active_validation_budget
     budget = active_validation_budget.get()
     if budget is None:
@@ -47,7 +43,7 @@ def new_provider_async_client(timeout: float = CHAT_TIMEOUT_SEC) -> httpx.AsyncC
 
 
 def new_provider_session() -> requests.Session:
-    """Build the synchronous equivalent used by provider model discovery."""
+    # Tạo phiên HTTP đồng bộ tương ứng để tìm mô hình Provider.
     from src.llm.runtime.validation_budget import active_validation_budget, ValidationBudgetExceeded
     if active_validation_budget.get() is not None:
         raise ValidationBudgetExceeded('synchronous provider discovery unavailable during budgeted validation')
@@ -61,7 +57,7 @@ def aborted(signal: Any) -> bool:
 
 
 async def run_cancellable(coro: Awaitable[T], signal: Any = None) -> T:
-    """Run `coro` as a task, polling `signal.aborted` so an in-flight request can be interrupted."""
+    # Chạy yêu cầu thành tác vụ và theo dõi tín hiệu hủy để ngắt yêu cầu đang chờ.
     task: asyncio.Task[T] = asyncio.ensure_future(coro)
     try:
         if signal is None:
@@ -83,7 +79,7 @@ async def run_cancellable(coro: Awaitable[T], signal: Any = None) -> T:
 
 
 def attach_retry_after(err: BackendError, resp: httpx.Response) -> BackendError:
-    """Fill in `err.retry_after_ms` from the response's `retry-after` header."""
+    # Bổ sung thời gian chờ thử lại từ header Retry-After nếu lỗi chưa có giá trị.
     if err.retry_after_ms is None:
         ms = parse_retry_after(resp.headers.get("retry-after"))
         if ms is not None:
@@ -92,7 +88,7 @@ def attach_retry_after(err: BackendError, resp: httpx.Response) -> BackendError:
 
 
 def resolve_max_tokens(gen_opts: Mapping[str, Any] | None) -> int | None:
-    """Read a max-token budget written as either `maxTokens` or `max_tokens`."""
+    # Đọc ngân sách đầu ra từ hai cách đặt tên tùy chọn sinh được hỗ trợ.
     if not gen_opts:
         return None
     value = gen_opts.get("maxTokens")
@@ -100,7 +96,7 @@ def resolve_max_tokens(gen_opts: Mapping[str, Any] | None) -> int | None:
 
 
 def parse_openai_model_ids(body: Any) -> list[str]:
-    """Validate the OpenAI-compatible ``/models`` envelope and extract IDs."""
+    # Kiểm tra lớp bao phản hồi /models tương thích OpenAI trước khi lấy mã mô hình.
     if not isinstance(body, dict) or not isinstance(body.get("data"), list):
         raise ProviderControlError(
             "malformed-response",
@@ -124,7 +120,7 @@ def parse_openai_model_ids(body: Any) -> list[str]:
 
 
 def classify_provider_transport_exception(error: BaseException) -> ProviderControlError:
-    """Map transport failures to safe, typed messages without exposing details."""
+    # Phân loại lỗi vận chuyển thành thông báo an toàn, không lộ chi tiết ngoại lệ.
     if exception_has_type_name(error, {"SSLError", "SSLCertVerificationError"}):
         return provider_transport_error("tls-failure")
     if isinstance(error, (httpx.TimeoutException, TimeoutError)):
@@ -146,7 +142,7 @@ async def ping_models_endpoint(
     headers: Mapping[str, str],
     provider: str,
 ) -> None:
-    """Check the provider models endpoint and its protocol response envelope."""
+    # Kiểm tra endpoint danh sách mô hình và cấu trúc phản hồi giao thức Provider.
     try:
         async with new_provider_async_client(PING_TIMEOUT_SEC) as client:
             resp = await client.get(

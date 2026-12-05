@@ -1,4 +1,4 @@
-"""Lightweight console entry point; load the runtime only when needed."""
+# Điểm vào CLI gọn; chỉ nạp Runtime khi thực sự cần.
 from __future__ import annotations
 
 import importlib

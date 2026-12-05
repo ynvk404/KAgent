@@ -1,9 +1,6 @@
-"""Ephemeral operator HTTP rights. No phase, payload or method classifiers.
-
-All state mutations and reserve/start/release are synchronous on the owning
-asyncio event loop: there is no await between validation and reservation.
-This manager is neither serialized nor exposed as an LLM tool.
-"""
+# Quản lý quyền HTTP tạm thời do người vận hành cấp; không suy quyền từ giai đoạn hay payload.
+# Kiểm tra, giữ chỗ và giải phóng diễn ra đồng bộ trong vòng lặp sự kiện sở hữu trạng thái.
+# Không lưu bộ quản lý này vào phiên hoặc công bố thành công cụ LLM.
 from __future__ import annotations
 
 import asyncio
@@ -34,13 +31,13 @@ WARNING = (
     "No local read/export, shell/MCP, egress or sandbox rights are granted."
 )
 
-# Trusted native invocation mode, scoped by exact manager/action identity.
-# It selects ticket timing, never grants authority or callback ownership.
+# Chế độ gọi gốc gắn đúng bộ quản lý và hành động.
+# Nó chọn thời điểm cấp biên nhận, không cấp quyền hay quyền sở hữu callback.
 _review_dispatch: ContextVar[tuple[Any, str] | None] = ContextVar('http_review_dispatch', default=None)
 
 
 class HTTPBlocked(UserControlledRefusal):
-    """A blocked/pending authorization result, with no automatic dialog retry."""
+    # Quyền đang bị chặn hoặc chờ xử lý; không tự mở lại hộp thoại.
     explicit_denial = False
     error_kind = 'policy_block'
 
@@ -52,7 +49,7 @@ class HTTPBlocked(UserControlledRefusal):
 
 
 class HTTPPending(HTTPBlocked):
-    """Transient rate/concurrency pressure; bounded scheduling, no new approval."""
+    # Chờ do giới hạn tốc độ hoặc đồng thời; chỉ xếp lịch trong giới hạn, không hỏi quyền mới.
     error_kind = 'permission_pending'
 
 
@@ -65,7 +62,7 @@ class HTTPReviewStale(HTTPBlocked):
 
 
 class CaptureReplayPending(HTTPBlocked):
-    """Capture repair/review needed; no send or terminal validation conclusion."""
+    # Cần sửa hoặc rà soát capture; chưa gửi yêu cầu và chưa kết luận xác minh.
     error_kind = 'permission_pending'
 
 
@@ -255,6 +252,7 @@ class HTTPReservation:
             self.released = True
 
 
+# ===== QUYỀN HTTP TẠM THỜI VÀ NGÂN SÁCH =====
 class HTTPPermissions:
     def __init__(self, engagement: EngagementState, *, clock: Callable[[], float] = time.monotonic):
         self.engagement = engagement
@@ -272,8 +270,8 @@ class HTTPPermissions:
         self._exact_budgets: dict[HTTPOrigin, _Budget] = {}
         self._receipts: dict[str, HTTPReceipt] = {}
         self._pending: set[HTTPOrigin] = set()
-        # Locks are fair on the owning event loop. Reference counts include
-        # owners and waiters so idle origins leave no persistent queue state.
+        # Khóa công bằng trong vòng lặp sự kiện; đếm cả bên giữ và bên chờ.
+        # Origin hết người dùng sẽ không để lại hàng chờ lâu dài.
         self._review_locks: dict[HTTPOrigin, tuple[asyncio.Lock, int]] = {}
         self._suppressed: set[HTTPOrigin] = set()
         self._declined_actions: dict[tuple[str, str], HTTPOrigin] = {}
@@ -284,7 +282,7 @@ class HTTPPermissions:
         self._yolo_enabled = False
         self._target_revision: Callable[[], int] | None = None
         self._bound_target = 0
-        # Controller opt-in: retained restrictions never restore authorization.
+        # Chỉ bộ điều khiển bật cơ chế này; lưu ràng buộc không khôi phục quyền.
         self.constraint_journal: Callable[[], None] | None = None
         self._constraints: dict[HTTPOrigin, _Budget] = {}
         self._capture_grants: dict[CaptureSource, _Budget] = {}
@@ -327,15 +325,15 @@ class HTTPPermissions:
             self._refresh_yolo()
 
     def set_yolo(self, enabled: bool) -> None:
-        """Operator toggle activates session HTTP rights; resource gates remain."""
+        # Áp dụng lựa chọn YOLO của người vận hành; vẫn giữ các giới hạn tài nguyên.
         self.sync_target()
         if self._yolo_enabled != enabled:
             self._yolo_enabled = enabled
             self.revision += 1
             self._clear_receipts()
             if not enabled:
-                # Switching modes does not turn YOLO grants into manual rights
-                # or a sticky revoke. Explicit manual grants remain unchanged.
+                # Đổi chế độ không biến quyền YOLO thành quyền thủ công hoặc lệnh thu hồi cố định.
+                # Giữ nguyên các quyền thủ công đã cấp tường minh.
                 for origin, grant in list(self.grants.items()):
                     if grant.activation == "yolo":
                         if self.constraint_journal is not None:
@@ -347,13 +345,12 @@ class HTTPPermissions:
         if not self._yolo_enabled or self.denied:
             return
         for origin in sorted(self.engagement.allowed_origins):
-            # Never refill expired/exhausted grants or override operator
-            # limits/confirm-each/revocation merely because YOLO remains on.
+            # YOLO còn bật không tự nạp lại quyền hết hạn, hết ngân sách hoặc ghi đè giới hạn của người vận hành.
             if origin not in self.grants and origin not in self._revoked:
                 self.activate(origin.as_url(), HTTPLimits.session(), activation="yolo")
 
     def reset(self, *, preserve_denial: bool = False) -> None:
-        # Old in-flight reservations retain their own budget for safe release.
+        # Lượt đang chạy giữ ngân sách riêng để giải phóng an toàn sau khi đặt lại.
         if self.constraint_journal is not None and preserve_denial:
             self._constraints.update(self._exact_budgets)
             self._constraints.update({origin: self._budgets[grant.id] for origin, grant in self.grants.items()})
@@ -373,8 +370,7 @@ class HTTPPermissions:
         if not preserve_denial:
             self._revoked.clear()
         self._blocked_gate.clear()
-        # Pending asks keep their origin until their finally; old approvals
-        # cannot cross epochs and cannot cause another concurrent dialog.
+        # Yêu cầu đang chờ giữ origin đến lúc kết thúc; phê duyệt cũ không vượt thế hệ hoặc mở hộp thoại song song.
 
     def scope_changed(self) -> None:
         self.revision += 1
@@ -395,7 +391,7 @@ class HTTPPermissions:
 
 
     def retry(self, url: str) -> None:
-        """Explicit operator reopening, not a model retry or session approval."""
+        # Chỉ lệnh thử lại tường minh của người vận hành mới mở lại origin bị chặn.
         origin = self.engagement.require_in_scope(url)
         self.denied = False
         self._suppressed.discard(origin)
@@ -407,17 +403,15 @@ class HTTPPermissions:
                                 (not budget.expired(self.clock()) and not budget.exhausted())}
         budget = self._exact_budgets.get(origin)
         if budget is not None and (budget.expired(self.clock()) or budget.exhausted()):
-            # Only this explicit operator command renews the exact-only safety
-            # envelope. No exact receipt is issued and existing lab grant
-            # expiry/quota is unchanged. Selected YOLO may reopen a revoked
-            # origin below, following this explicit operator retry.
+            # Chỉ lệnh thử lại tường minh mới làm mới giới hạn cho thao tác chính xác.
+            # Không tạo biên nhận ngay hoặc đổi hạn mức quyền lab; YOLO đã chọn có thể mở lại origin sau lệnh này.
             del self._exact_budgets[origin]
         self.revision += 1
         self._clear_receipts()
         self._refresh_yolo()
 
     def activate(self, url: str, limits: HTTPLimits, mode: str = "autonomous", *, activation: Literal["manual", "yolo"] = "manual") -> HTTPGrant:
-        """Trusted UI/CLI callback only; never reachable from tool arguments."""
+        # Kích hoạt quyền từ callback UI/CLI tin cậy; tham số công cụ không gọi được đường này.
         self.sync_target()
         if self.denied:
             raise HTTPBlocked('HTTP is blocked for this session. The operator must explicitly retry first.')
@@ -426,16 +420,15 @@ class HTTPPermissions:
             raise ValueError("mode must be autonomous or confirm-each")
         now = self.clock()
         selected_mode: Literal["autonomous", "confirm-each"] = "autonomous" if mode == "autonomous" else "confirm-each"
-        # Adding rights for one origin does not stale another origin's queued
-        # review/receipt. Replacement still retires this origin's receipts.
+        # Cấp quyền origin này không làm cũ hàng chờ origin khác.
+        # Thay thế quyền vẫn vô hiệu hóa biên nhận cũ của chính origin đó.
         version = self._grant_versions.get(origin, 0) + 1
         self._grant_versions[origin] = version
         self._clear_receipts(origin)
         carried = self._constraints.get(origin) if activation == "yolo" else None
         if carried is not None:
-            # Current operator YOLO activation supplies authority. Retained
-            # constraints preserve finite limits and accounting without turning
-            # an unconstrained dimension back into an implicit fixed ceiling.
+            # Quyền đến từ lần bật YOLO hiện tại; ràng buộc giữ giới hạn hữu hạn và số lượt đã dùng.
+            # Không áp trần ngầm lên chiều ngân sách vốn không bị giới hạn.
             limits = carried.limits
         grant = HTTPGrant(uuid.uuid4().hex, self.session_id, self.epoch, origin, selected_mode, limits,
                           now, carried.expires_at if carried else (now + limits.seconds if limits.seconds is not None else None),
@@ -465,7 +458,7 @@ class HTTPPermissions:
         raise ValueError("unknown active grant id")
 
     def summary(self) -> str:
-        """Operator-facing state only; do not renew grants or consume budgets."""
+        # Hiển thị trạng thái cho người vận hành mà không gia hạn quyền hay tiêu ngân sách.
         rows = [f"YOLO: {'on' if self._yolo_enabled else 'off'}",
                 f"HTTP session deny: {'on' if self.denied else 'off'}"]
         now = self.clock()
@@ -534,11 +527,8 @@ class HTTPPermissions:
         return frozenset(self._revoked)
 
     def origin_authority(self, origin: HTTPOrigin) -> tuple[str, int, str | None]:
-        """Read-only invalidation identity, not permission or request accounting.
-
-        The version also observes replacement from no grant to a grant. Callers
-        retain their own operation approval; usage/tokens/inflight are excluded.
-        """
+        # Lấy dấu phiên bản quyền để phát hiện thay thế, kể cả từ chưa có sang có quyền.
+        # Không cấp quyền hoặc tính lượt dùng; bên gọi vẫn giữ phê duyệt thao tác riêng.
         grant = self.grants.get(origin)
         return self.epoch, self._grant_versions.get(origin, 0), grant.id if grant else None
 
@@ -560,11 +550,8 @@ class HTTPPermissions:
         return self._target_revision() if self._target_revision is not None else 0
 
     def authorize_adapter(self, action: EffectiveHTTP) -> HTTPReceipt:
-        """Controller transport entrypoint after the independent operation receipt.
-
-        Not exposed as a tool. Ordinary discovery approval covers its prepared
-        operation, rather than asking again for every baseline/verification.
-        """
+        # Tiếp nhận vận chuyển từ bộ điều khiển sau khi đã có biên nhận phê duyệt thao tác riêng.
+        # Không công bố thành công cụ; không hỏi lại cho từng yêu cầu thuộc thao tác khám phá đã duyệt.
         self.sync_target()
         self._check(action, self.target_revision)
         if action.origin in self._revoked or action.origin in self._blocked_gate:
@@ -610,7 +597,7 @@ class HTTPPermissions:
                   grant.id if grant else None, action.invocation_id)
         receipt = (HTTPReviewTicket(*fields, review_guard=review_guard) if review_guard
                    else HTTPReceipt(*fields))
-        # Bound ephemeral receipt storage; expired receipts cannot be reused.
+        # Giới hạn bộ nhớ biên nhận; biên nhận hết hạn không được tái sử dụng.
         for old in list(self._receipts.values()):
             if (old.expires_at <= self.clock()
                     or old.review_guard is not None and not old.review_guard.is_current()):
@@ -631,7 +618,7 @@ class HTTPPermissions:
 
     def dispatch_receipt(self, ticket: HTTPReceipt, action: EffectiveHTTP, signal: Any,
                          target_revision: int) -> HTTPReceipt:
-        """Mint the dispatch lifetime after independent private-host review."""
+        # Tạo biên nhận điều phối sau khi hoàn tất rà soát máy chủ riêng tư độc lập.
         self._check_receipt(action, ticket, signal, target_revision)
         if not isinstance(ticket, HTTPReviewTicket):
             return ticket
@@ -659,14 +646,13 @@ class HTTPPermissions:
             except HTTPReviewTimeout:
                 raise
             except TimeoutError as exc:
-                # authorize() performs review, never transport I/O. Preserve
-                # TimeoutError compatibility while identifying this boundary.
+                # authorize chỉ rà soát quyền, chưa gửi mạng; giữ tương thích TimeoutError và chỉ rõ ranh giới lỗi.
                 raise HTTPReviewTimeout('HTTP permission review timed out. No request was sent.') from exc
         finally:
             _review_dispatch.reset(token)
 
     def discard_receipt(self, receipt: HTTPReceipt) -> None:
-        """Retire only this invocation's unused receipt, never other decisions."""
+        # Hủy biên nhận chưa dùng của đúng lượt gọi, không ảnh hưởng quyết định khác.
         known = self._receipts.get(receipt.id)
         if known is not None and known.invocation_id == receipt.invocation_id and known.digest == receipt.digest:
             del self._receipts[receipt.id]
@@ -686,7 +672,7 @@ class HTTPPermissions:
         budget = self._capture_grants.get(source)
         if source.origin != action.origin or budget is None:
             raise CaptureReplayPending("pending: captured credential authorization required")
-        # reserve() already accounted for this request before the final check.
+        # Bước giữ chỗ đã tính lượt yêu cầu trước lần kiểm tra cuối này.
         if budget.expired(self.clock()) or budget.exhausted(reserved=reserved):
             raise CaptureReplayPending("pending: captured credential authorization expired/exhausted; use /permissions retry <origin> for review")
         return budget
@@ -703,8 +689,8 @@ class HTTPPermissions:
         key = (review_id(), "capture:" + hashlib.sha256(repr(source).encode()).hexdigest())
         if key in self._declined_actions or source in self._capture_pending:
             raise CaptureReplayPending("pending: captured credential review declined or already open")
-        # Separate from HTTP autonomy: neither ingestion nor YOLO grants use of
-        # an unseen credential. One review approves this bounded source only.
+        # Nhập capture hoặc bật YOLO không cấp quyền dùng thông tin xác thực chưa được duyệt.
+        # Một lần rà soát chỉ áp dụng cho nguồn cụ thể trong giới hạn đã nêu.
         revision = self.revision
         grant_version = self._grant_versions.get(action.origin, 0)
         guard = self._review_guard(prompter, signal, lambda: (
@@ -734,7 +720,7 @@ class HTTPPermissions:
                     self._declined_actions.pop(key, None)
                 on_review_end(clear_capture_decline)
                 raise CaptureReplayPending("pending: operator declined captured credential use; no dispatch")
-            # Bound memory without silently renewing expired/exhausted rights.
+            # Giới hạn bộ nhớ mà không âm thầm gia hạn quyền capture hết hạn hoặc hết ngân sách.
             if len(self._capture_grants) >= 1024:
                 raise annotate_error(HTTPBlocked('Capture authorization limit reached. Reset is required.'), "intervention")
             now = self.clock()
@@ -743,7 +729,7 @@ class HTTPPermissions:
             self._capture_pending.discard(source)
 
     def revoke_capture(self, baseline_ref: str) -> None:
-        """Trusted operator callback; never a model tool or persisted approval."""
+        # Thu hồi quyền capture bằng thao tác tin cậy của người vận hành; không lưu thành quyền bền vững.
         self._capture_grants = {source: budget for source, budget in self._capture_grants.items()
                                 if source.baseline_ref != baseline_ref}
         self.revision += 1
@@ -802,8 +788,8 @@ class HTTPPermissions:
             raise HTTPPending('pending: HTTP review queue capacity reached')
         lock, count = self._review_locks.get(origin, (asyncio.Lock(), 0))
         self._review_locks[origin] = lock, count + 1
-        # Queue lease is separate from active human review. Policy and owning
-        # turn still bound the wait, and all rights are reread after acquisition.
+        # Thời gian chờ vào hàng khác thời gian người dùng rà soát.
+        # Vẫn chịu chính sách và lượt sở hữu; đọc lại mọi quyền sau khi lấy khóa.
         guard = self._review_guard(prompter, signal, lambda: (
             action.epoch == self.epoch and action.scope_revision == self.engagement.revision
             and action.target_revision == target_revision()))
@@ -851,8 +837,10 @@ class HTTPPermissions:
             if interrupted:
                 raise asyncio.CancelledError
 
+    # Chọn quyền HTTP hiện có hoặc hỏi người vận hành cho đúng yêu cầu, rồi cấp biên nhận ngắn hạn.
     async def _authorize_active(self, action: EffectiveHTTP, prompter: Prompter, signal: Any,
                                 target_revision: Callable[[], int]) -> HTTPReceipt:
+        # Đồng bộ Target, kiểm tra phạm vi và vòng đời lượt trước khi xét quyền của origin.
         defer_dispatch = _review_dispatch.get() == (self, action.invocation_id)
         self.sync_target()
         check_cancelled(signal)
@@ -871,9 +859,10 @@ class HTTPPermissions:
         try:
             self._capacity(action, budget)
         except HTTPPending:
-            pass  # Dispatch scheduler waits at most 30s, without asking again.
+            pass  # Bộ xếp lịch chỉ chờ tối đa 30 giây cho quyền đã có, không hỏi lại.
         if decline_key in self._declined_actions:
             raise HTTPBlocked('Exact action declined for this turn. An explicit operator retry is required.')
+        # Quyền tự chủ hoặc YOLO vẫn phải qua quyền dùng thông tin xác thực capture riêng.
         if grant is not None and (grant.mode == "autonomous" or self._yolo_enabled):
             await self._authorize_capture(action, budget, prompter, signal, target_revision)
             if not guard.is_current():
@@ -881,6 +870,7 @@ class HTTPPermissions:
             return self._mint(action, grant, guard if defer_dispatch else None)
         if origin in self._suppressed:
             raise HTTPBlocked('Lab grant review was previously declined. Use /permissions retry <origin> to reopen it.')
+        # Nếu cần hỏi, giữ phiên bản quyền để câu trả lời cũ không áp lên trạng thái mới.
         self._pending.add(origin)
         revision = self.revision
         grant_version = self._grant_versions.get(origin, 0)
@@ -898,6 +888,7 @@ class HTTPPermissions:
                 session_scope_display=f"HTTP {origin.as_url()}\nScope: all endpoints, methods and payloads\n"
                                       "Duration: active session · no request quota or fixed grant TTL",
                 is_current=review_current), signal)
+            # Sau phản hồi, kiểm tra lại ngữ cảnh rồi nhận đúng loại quyền hoặc ghi từ chối của lượt.
             check_cancelled(signal)
             self._check(action, target_revision())
             if not review_current():
@@ -924,6 +915,7 @@ class HTTPPermissions:
                 self._capacity(action, self._budget(action, grant))
             except HTTPPending:
                 pass
+            # Kiểm tra capture lần cuối trước khi tạo biên nhận cho yêu cầu đã duyệt.
             await self._authorize_capture(action, self._budget(action, grant), prompter, signal, target_revision)
             if not guard.is_current():
                 if self.clock() >= guard.expires:
@@ -961,10 +953,11 @@ class HTTPPermissions:
         return grant
 
     def reserve(self, action: EffectiveHTTP, receipt: HTTPReceipt, signal: Any, target_revision: int) -> HTTPReservation:
-        """Atomic check + consume + reserve on the single runtime event loop."""
+        # Kiểm tra, trừ ngân sách và giữ chỗ nguyên tử trong vòng lặp sự kiện hiện tại.
         grant = self._check_receipt(action, receipt, signal, target_revision)
         if isinstance(receipt, HTTPReviewTicket):
             raise HTTPBlocked('blocked: review-ticket-is-not-dispatch-receipt')
+        # Kiểm tra ngân sách HTTP và capture rồi tiêu thụ biên nhận để giữ suất gửi.
         budget = self._budget(action, grant)
         self._capacity(action, budget)
         capture_budget = self.check_capture(action)
@@ -977,6 +970,7 @@ class HTTPPermissions:
         if capture_budget is not None:
             capture_budget.used += 1
 
+        # Nếu không ghi được ràng buộc, hoàn lại phần tính ngân sách của bước giữ suất.
         if self.constraint_journal is not None:
             try:
                 self.constraint_journal()
@@ -989,6 +983,7 @@ class HTTPPermissions:
                     capture_budget.used -= 1
                 raise
 
+        # Trả quyền giữ suất có hàm giải phóng để dọn số yêu cầu đang chạy.
         def release_slot() -> None:
             remaining = self._inflight[origin] - 1
             if remaining:
@@ -999,11 +994,8 @@ class HTTPPermissions:
         return HTTPReservation(budget, release_slot, capture_budget=capture_budget)
 
     async def reserve_when_ready(self, action: EffectiveHTTP, receipt: HTTPReceipt, signal: Any, target_revision: Callable[[], int]) -> HTTPReservation:
-        """Bounded scheduler for already-authorized work, not permission retry.
-
-        No slot/quota held while waiting. Every wake checks revocation/scope,
-        receipt lifetime and budgets anew; terminal failures never retry.
-        """
+        # Chờ có giới hạn cho công việc đã được cấp quyền; không hỏi lại quyền.
+        # Không giữ suất khi chờ; mỗi lần thức dậy kiểm tra lại thu hồi, phạm vi, biên nhận và ngân sách.
         deadline = time.monotonic() + 30
         try:
             for _ in range(600):

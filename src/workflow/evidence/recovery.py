@@ -1,4 +1,4 @@
-"""Attempt-scoped repair accounting. It grants no execution or result authority."""
+# Theo dõi ngân sách sửa hồ sơ theo attempt; không cấp quyền thực thi hoặc chấp nhận kết quả.
 from __future__ import annotations
 
 from copy import deepcopy
@@ -8,8 +8,8 @@ from typing import Any
 
 MAX_EVIDENCE_RECOVERY_RETRIES = 2
 MAX_EVIDENCE_REJECTIONS = 1 + MAX_EVIDENCE_RECOVERY_RETRIES
-# Each repair may need separate proof-write, registration and result turns.
-# This bounds terminal repair only; normal validation and max_steps are unchanged.
+# Một lần sửa có thể cần bước ghi proof, đăng ký và nộp kết quả riêng;
+# giới hạn này chỉ áp dụng sửa hồ sơ cuối, không đổi validation hoặc max_steps.
 MAX_TERMINAL_REPAIR_TURNS = 3 * MAX_EVIDENCE_RECOVERY_RETRIES
 
 
@@ -28,7 +28,7 @@ def restored_budgets(value, attempts) -> dict[str, dict[str, Any]]:
         except (TypeError, ValueError, RecursionError):
             valid = False
         if not valid:
-            # Damaged auxiliary metadata cannot grant fresh submission retries.
+            # Metadata phụ bị hỏng không tạo thêm quyền thử nộp hồ sơ.
             row["closure_args"] = {}
     return budgets
 
@@ -47,9 +47,9 @@ def current_budget(state, cid, *, create=False):
 
 
 def carry_continuation_budget(state, attempt):
-    # Resume needs fresh rights/observations under the existing contract, but
-    # cannot grant fresh submission retries merely by interrupting the run.
-    # Explicit retests have a different objective or candidate binding.
+    # Resume cần quyền và nguồn quan sát mới theo hợp đồng hiện có,
+    # nhưng gián đoạn không làm mới ngân sách nộp sửa.
+    # Kiểm tra lại rõ ràng có liên kết nhiệm vụ/Candidate khác.
     keys = ("candidate_id", "candidate_binding", "session_id", "objective_id", "target_origin")
     for old in reversed(list(state.attempts.values())):
         budget = state.evidence_recovery.get(old["id"])

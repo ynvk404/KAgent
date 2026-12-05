@@ -1,9 +1,6 @@
-"""Private, scoped retention of sanitized tool text. Never validation evidence.
-
-Writes are bounded synchronous transactions: cancellation cannot leave an
-offloaded writer running after its caller has fallen back to inline output.
-Unsupported filesystem security primitives disable the optimization.
-"""
+# Giữ riêng văn bản công cụ đã làm sạch theo đúng phạm vi; đây không phải Evidence xác minh.
+# Ghi đồng bộ có giới hạn để không còn worker thay file sau khi bên gọi đã quay về nội dung trực tiếp.
+# Vô hiệu hóa tối ưu này nếu hệ thống file thiếu cơ chế bảo vệ cần thiết.
 from __future__ import annotations
 
 from contextlib import contextmanager
@@ -21,7 +18,7 @@ import uuid
 REF_PATTERN = re.compile(r"tr_[0-9a-f]{32}\Z")
 PER_RESULT_BYTES = 1024 * 1024
 PER_SESSION_BYTES = 16 * 1024 * 1024
-# Also bounds the structured continuation index, independently of payload size.
+# Giới hạn cả chỉ mục phần tiếp theo, độc lập với kích thước nội dung.
 MAX_RESULTS = 32
 MAX_READ_CHARS = 2000
 MAX_HEADER_BYTES = 8192
@@ -32,7 +29,7 @@ class ResultUnavailable(ValueError):
 
 
 class InvalidResultReference(ResultUnavailable):
-    """Malformed syntax differs from an unavailable producer-issued ID."""
+    # Tham chiếu sai cú pháp khác với định danh hợp lệ nhưng nguồn không còn khả dụng.
     error_kind = 'invalid_args'
 
 
@@ -119,7 +116,7 @@ class ToolResultStore:
         lock = None
         with self._mutex:
             try:
-                # Open every component without following symbolic links.
+                # Mở từng thành phần đường dẫn mà không đi theo liên kết tượng trưng.
                 fd = os.open("/", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
                 descriptors.append(fd)
                 components = [*self.project.parts[1:], ".kagent", "tool-results", self.session_id]
@@ -145,17 +142,15 @@ class ToolResultStore:
                     inode = self._inode(info)
                     if self._pinned.setdefault(part, inode) != inode:
                         raise ResultUnavailable("tool result directory binding changed")
-                # The serialization domain is the held session-directory inode,
-                # not a replaceable .lock pathname. All instances/processes
-                # using this directory remain serialized across lock replacement.
+                # Khóa gắn inode thư mục phiên đang giữ, không chỉ tên file .lock có thể bị thay.
+                # Các tiến trình cùng thư mục vẫn tuần tự hóa khi tên khóa bị thay thế.
                 fcntl.flock(fd, fcntl.LOCK_EX)
                 lock = os.open(".lock", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK,
                                0o600, dir_fd=fd)
                 self._private_file(os.fstat(lock))
 
                 def validate_binding() -> None:
-                    # Verify every canonical edge from / through project and
-                    # storage. Detached descriptors alone cannot prove binding.
+                    # Kiểm tra từng liên kết đường dẫn từ gốc đến kho; descriptor tách rời chưa chứng minh còn đúng vị trí.
                     for parent, child, name in zip(descriptors, descriptors[1:], components):
                         current = os.stat(name, dir_fd=parent, follow_symlinks=False)
                         if self._inode(current) != self._inode(os.fstat(child)) or not stat.S_ISDIR(current.st_mode):
@@ -194,7 +189,7 @@ class ToolResultStore:
             tool_name: str, tool_call_id: str, status: str, error_kind: str | None,
             http_status: int | None, truncated: bool,
             check_cancelled: Callable[[], None] = lambda: None) -> ResultReference | None:
-        """Accept only the controller's sanitized representation, never process bytes."""
+        # Chỉ giữ biểu diễn đã được bộ điều khiển làm sạch, không nhận byte tiến trình thô.
         payload = text.encode("utf-8")
         if not payload or len(payload) > self.per_result:
             return None
@@ -225,8 +220,7 @@ class ToolResultStore:
             output_inode = None
 
             def rollback(name: str) -> None:
-                # Only remove this transaction's inode via the held directory;
-                # never delete a substituted artifact belonging to another ref.
+                # Chỉ xóa inode của giao dịch này qua thư mục đang giữ; không xóa hiện vật bị thay vào của tham chiếu khác.
                 try:
                     info = os.stat(name, dir_fd=fd, follow_symlinks=False)
                 except FileNotFoundError:
@@ -250,8 +244,7 @@ class ToolResultStore:
                         raise ResultUnavailable("tool result temporary file changed")
                     check_cancelled()
                     validate_binding()
-                    # Atomic no-replace publication. Temporary link is removed
-                    # before any reference can escape this transaction.
+                    # Công bố nguyên tử mà không ghi đè; bỏ liên kết tạm trước khi trả tham chiếu ra ngoài.
                     os.link(temporary, filename, src_dir_fd=fd, dst_dir_fd=fd, follow_symlinks=False)
                     published = True
                     validate_binding()
@@ -273,7 +266,7 @@ class ToolResultStore:
                     rollback(temporary)
 
     def provenance(self, ref: ResultReference, generation: str) -> dict[str, Any]:
-        """Read only the bounded controller header before the sensitive read gate."""
+        # Chỉ đọc header có giới hạn của bộ điều khiển trước cổng đọc nguồn nhạy cảm.
         if ResultReference.from_dict(asdict(ref)) is None:
             raise ResultUnavailable("invalid tool result reference")
         with self._directory() as (fd, validate_binding):
@@ -283,8 +276,7 @@ class ToolResultStore:
                 raise ResultUnavailable("tool result unavailable; preview remains usable; do not rerun the action") from None
             try:
                 self._private_file(os.fstat(opened))
-                # Unbuffered, delimiter-exact reads. A buffered readline can
-                # prefetch protected payload before the sensitive-source gate.
+                # Đọc không đệm đến đúng dấu phân cách; readline có đệm có thể đọc trước nội dung cần xin quyền.
                 metadata = bytearray()
                 for _ in range(MAX_HEADER_BYTES):
                     byte = os.read(opened, 1)
@@ -346,11 +338,8 @@ class ToolResultStore:
             raise ResultUnavailable("tool result integrity/scope mismatch") from None
 
     def cleanup(self, *, live_refs: set[str], saved_refs: set[str], stale_before: float) -> int:
-        """Explicit controller maintenance only; caller must supply both reachability sets.
-
-        Never run automatically on resume or quota pressure. Unknown/live
-        sessions must be considered reachable by the caller.
-        """
+        # Dọn kho tường minh từ bộ điều khiển khi đã biết cả hai tập tham chiếu còn dùng.
+        # Không tự dọn lúc khôi phục hoặc đầy hạn mức; bên gọi phải coi phiên chưa rõ hoặc còn chạy là còn dùng.
         removed = 0
         with self._directory() as (fd, validate_binding):
             validate_binding()
@@ -370,7 +359,7 @@ class ToolResultStore:
 
 
 def read_region(text: str, start_char: int, max_chars: int) -> dict[str, Any]:
-    """Offsets count Python Unicode characters, never UTF-8 bytes."""
+    # Vùng đọc tính theo ký tự Unicode của Python, không theo byte UTF-8.
     start = min(len(text), max(0, start_char))
     end = min(len(text), start + min(MAX_READ_CHARS, max(0, max_chars)))
     return {"content": text[start:end], "actual_start": start, "actual_end": end,

@@ -1,4 +1,4 @@
-"""Focused local input checks, independent of provider schema conversion."""
+# Kiểm tra đầu vào cục bộ, độc lập việc chuyển schema cho Provider.
 from __future__ import annotations
 
 from typing import Any
@@ -23,7 +23,6 @@ def string_fields(
 
 
 def positive_integer(value: object) -> bool:
-    # JSON Schema's integer includes integral JSON numbers such as 1.0.
-    # Avoid converting arbitrary-size Python integers through float.
+    # JSON Schema nhận cả số như 1.0 là số nguyên; không đổi số nguyên Python rất lớn qua float.
     return (not isinstance(value, bool) and isinstance(value, (int, float))
             and value > 0 and (isinstance(value, int) or value.is_integer()))

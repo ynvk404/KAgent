@@ -5,11 +5,13 @@ from typing import Any
 
 from .origin import HTTPOrigin
 
+# Bản chụp tên và địa chỉ đích để bàn giao trạng thái.
 @dataclass(slots=True)
 class TargetSnapshot:
     baseURL: str = ""
     name: str = ""
 
+# Giữ Target đang hoạt động và phiên bản thay đổi địa chỉ; kiểm soát phạm vi nằm ở Engagement và Permission.
 class Target:
     def __init__(
         self,
@@ -26,6 +28,7 @@ class Target:
     def name(self) -> str:
         return self._name
 
+    # Lấy origin chuẩn của địa chỉ hiện tại; địa chỉ thiếu hoặc lỗi chưa tạo được origin.
     def origin(self) -> HTTPOrigin | None:
         if not self._base_url:
             return None
@@ -34,6 +37,7 @@ class Target:
         except ValueError:
             return None
 
+    # Đổi địa chỉ và tăng phiên bản khi giá trị thực thay đổi để các bên phát hiện ngữ cảnh cũ.
     def set_base_url(
         self,
         url: str,
@@ -48,6 +52,7 @@ class Target:
     ) -> None:
         self._name = name.strip()
 
+    # Xóa Target và làm cũ các ràng buộc đang dựa vào địa chỉ trước đó.
     def clear(self) -> None:
         if self._base_url:
             self.revision += 1
@@ -84,6 +89,7 @@ class Target:
             "name": self._name,
         }
 
+    # Khôi phục Target từ dữ liệu phiên; thao tác này không khôi phục quyền HTTP tạm thời.
     @classmethod
     def from_dict(
         cls,

@@ -33,8 +33,7 @@ def _base_logger() -> logging.Logger:
 _current_logger: logging.Logger = _base_logger()
 _init_error: Exception | None = None
 
-# Attributes `logging` itself owns on a LogRecord: never emitted as JSON payload
-# fields, and suffixed when a caller passes one as `extra`.
+# Thuộc tính do logging sở hữu không được xuất như dữ liệu JSON; tên trùng trong extra được thêm hậu tố.
 LOG_RECORD_FIELDS = frozenset(
     {
         "name",
@@ -130,7 +129,7 @@ def _restrict_existing_log_files(target: Path) -> None:
 
 
 class SecureRotatingFileHandler(RotatingFileHandler):
-    """Rotating file handler that creates every active log with mode 0600."""
+    # Tạo mọi file log đang ghi với quyền riêng tư 0600, kể cả sau xoay vòng.
 
     def __init__(self, *args, **kwargs):
         self._io_lock = threading.RLock()
@@ -159,8 +158,7 @@ class SecureRotatingFileHandler(RotatingFileHandler):
             self.writer.failed_records += 1
 
     def _write_line(self, line: str) -> None:
-        # The logging Handler lock belongs only to producers. A slow writer
-        # must never hold it while the Textual thread emits another record.
+        # Khóa Handler chỉ dành cho bên phát log; worker ghi chậm không giữ nó chặn luồng Textual.
         with self._io_lock:
             stream = self.stream if self.stream is not None else self._open()
             self.stream = cast(Any, stream)
@@ -272,7 +270,7 @@ async def aclose() -> None:
 
 
 def init_error() -> Exception | None:
-    """The failure that disabled file logging during the last init(), if any."""
+    # Lấy lỗi khiến lần khởi tạo gần nhất vô hiệu ghi log ra file, nếu có.
     return _init_error
 
 
@@ -281,11 +279,8 @@ def logger() -> logging.Logger:
 
 
 def get_logger(name: str) -> logging.Logger:
-    """A namespaced logger routed into the KAgent log file.
-
-    Modules use this instead of logging.getLogger() so their records never
-    escape to stderr and corrupt the TUI when logging has not been set up.
-    """
+    # Lấy logger trong không gian KAgent để ghi đúng file.
+    # Tránh bản ghi lọt ra stderr phá TUI khi log chưa được thiết lập.
     _base_logger()
     return logging.getLogger(f"{BASE_LOGGER_NAME}.{name}")
 

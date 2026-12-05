@@ -262,19 +262,17 @@ class CaptureStore:
             request_fields = {"requestBody", "reqBody", "requestHeaders", "reqHeaders", "rawRequestB64", "authContextRef"}
             if (existing is not None and not request_fields.intersection(obj)
                     and existing.url == entry.url and ("method" not in obj or existing.method == entry.method)):
-                # Browser response events can arrive without request fields.
+                # Sự kiện phản hồi trình duyệt có thể thiếu trường yêu cầu; giữ dữ liệu yêu cầu đã có.
                 entry.method = existing.method
                 for name in ("request_body", "request_headers", "raw_request_b64", "raw_request_oversize", "auth_context_ref"):
                     setattr(entry, name, deepcopy(getattr(existing, name)))
-            # An update without raw bytes cannot establish that a previously
-            # oversize baseline is now complete enough to replay.
+            # Cập nhật không có byte gốc không chứng minh baseline từng quá lớn nay đã đủ để phát lại.
             if existing is not None and existing.raw_request_oversize and entry.raw_request_b64 is None:
                 entry.raw_request_oversize = True
             if existing is not None and self._request_signature(existing) != self._request_signature(entry):
                 id_ = f"{id_}#{self._request_signature(entry)[:20]}"
                 entry.id = id_
-            # The external-ID row only selects the variant. Binding belongs to
-            # the destination row, including when this variant is updated later.
+            # Mã bên ngoài chỉ chọn biến thể; ràng buộc thuộc bản ghi đích, kể cả khi biến thể cập nhật sau.
             destination = self.requests.get(id_)
             signature = self._request_signature(entry)
             self.requests.pop(id_, None)
@@ -298,8 +296,8 @@ class CaptureStore:
         return hashlib.sha256(json.dumps(material, sort_keys=True, default=str).encode()).hexdigest()
 
     def _baseline_ref(self, row: CapturedRequest | BurpTask) -> str:
-        # Runtime generation + per-ingest nonce prevents resurrection after
-        # restart, eviction or scoped clear; the digest also detects mutation.
+        # Thế hệ Runtime và nonce mỗi lần nhập ngăn hồi sinh sau khởi động lại, loại bỏ hoặc xóa theo phạm vi.
+        # Mã băm còn giúp phát hiện nội dung bị thay đổi.
         return f"baseline:{self._generation}:{uuid.uuid4().hex}:{self._baseline_signature(row)}"
 
     @staticmethod
@@ -311,7 +309,7 @@ class CaptureStore:
         return hashlib.sha256(json.dumps(material, sort_keys=True).encode()).hexdigest()
 
     def resolve_baseline(self, ref: str) -> CapturedRequest | BurpTask | None:
-        """Only bound references are replayable; external IDs are retrieval-only."""
+        # Chỉ tham chiếu đã ràng buộc mới được phát lại; mã bên ngoài chỉ dùng lấy dữ liệu.
         with self._lock:
             if not ref.startswith(f"baseline:{self._generation}:"):
                 return None

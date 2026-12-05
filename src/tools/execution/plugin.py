@@ -32,8 +32,7 @@ class CommandPluginTool:
         }
 
     def requires_permission(self) -> bool:
-        # A command plugin is an arbitrary external process; its configured
-        # permission flag cannot prove the action is routine or read-only.
+        # Plugin lệnh là tiến trình tùy ý; cờ cấu hình không chứng minh thao tác thông thường hoặc chỉ đọc.
         return True
 
     def validate_args(self, args: dict[str, Any]) -> None:

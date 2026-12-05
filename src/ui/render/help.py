@@ -1,4 +1,4 @@
-"""Structured quick reference, laid out at the current transcript width."""
+# Trợ giúp cấu trúc theo chiều rộng hội thoại hiện tại.
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -24,7 +24,7 @@ class HelpDocument:
     footer: str
 
     def plain_text(self) -> str:
-        """Keep an unwrapped text representation for non-widget consumers."""
+        # Giữ bản văn bản chưa xuống dòng cho bên dùng không phải widget.
         parts = [self.summary, ""]
         for section in self.sections:
             parts.append(section.title)
@@ -35,20 +35,19 @@ class HelpDocument:
 
 
 def render_help(document: HelpDocument, width: int | None = None) -> str:
-    # entry_view adds the two-cell transcript prefix after layout. RichLog must
-    # not wrap the resulting rows a second time and lose their cell boundaries.
+    # entry_view thêm hai ô tiền tố; RichLog không được xuống dòng lại làm lệch ranh giới ô.
     available = max(1, (width if width is not None else 80) - 2)
     output = StringIO()
     console = Console(file=output, width=available, color_system=None, highlight=False)
     console.print(Text(sanitize_text(document.summary), overflow="fold"))
     console.print()
-    # All sections share these widths, independent of their longest command.
+    # Các phần dùng chung chiều rộng, không phụ thuộc lệnh dài nhất của từng phần.
     gap = 2
     command_width = min(42, max(1, (available - gap) * 2 // 5))
     for section in document.sections:
         console.print(Text(sanitize_text(section.title)))
         if available < 6:
-            # Two cells would leave no readable content at extreme widths.
+            # Terminal quá hẹp cần giữ ô cho nội dung thay vì khung bảng.
             for label, description in section.rows:
                 console.print(Text(sanitize_text(label), overflow="fold"))
                 console.print(Text(sanitize_text(description), overflow="fold"))
@@ -57,7 +56,7 @@ def render_help(document: HelpDocument, width: int | None = None) -> str:
             table.add_column(width=command_width, overflow="fold")
             table.add_column(ratio=1, overflow="fold")
             for label, description in section.rows:
-                # Text cells keep syntax brackets/pipes literal, not markup.
+                # Dùng ô Text để ngoặc và dấu gạch đứng của cú pháp không bị hiểu là markup.
                 table.add_row(Text(sanitize_text(label)), Text(sanitize_text(description)))
             console.print(table)
         console.print()

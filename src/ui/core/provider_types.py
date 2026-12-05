@@ -1,4 +1,4 @@
-"""Shared provider data contracts used by the UI."""
+# Hợp đồng dữ liệu Provider dùng chung trong UI.
 
 from dataclasses import dataclass
 from typing import TypedDict

@@ -29,8 +29,8 @@ def _legacy_classification(definition: VulnerabilityDefinition) -> VulnClassific
     )
 
 
-# Retain the importable legacy table as a derived snapshot. Resolution always
-# uses the immutable core so mutation of these legacy lists cannot affect it.
+# Giữ bảng cũ để tương thích import, nhưng phân giải luôn dùng lõi bất biến.
+# Sửa các danh sách cũ không làm đổi kết quả phân loại.
 CLASSIFICATION: dict[str, VulnClassification] = {
     key: _legacy_classification(definition)
     for key, definition in VULNERABILITIES.items()

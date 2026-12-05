@@ -1,4 +1,4 @@
-"""Presentation admission. No traffic retention, execution or persistence."""
+# Kiểm tra nội dung để hiển thị; không giữ lưu lượng, thực thi hoặc ghi trạng thái.
 from __future__ import annotations
 
 import json
@@ -45,7 +45,7 @@ def call_metadata(ev: ToolCallEvent) -> PendingCall:
         except (ValueError, TypeError):
             args = {}
     command = args.get("command", "")
-    # Exit 1 means no matches only for a simple search, never a pipeline.
+    # Mã thoát 1 chỉ có nghĩa không khớp với lệnh tìm đơn giản, không áp dụng pipeline.
     search = (ev.name in {"shell", "bash", "BashTool"} and isinstance(command, str)
               and bool(re.match(r"^\s*(?:rg|grep)\s", command))
               and not any(token in command for token in ("|", ";", "&&", "\n")))
@@ -55,7 +55,7 @@ def call_metadata(ev: ToolCallEvent) -> PendingCall:
     if (ev.name == "http" and args.get("url")) or args.get("endpoint"):
         endpoint = str(args.get("url") or args.get("endpoint") or "")
         method = str(args.get('method') or '').upper()
-        # Presentation only: coverage endpoints may already use METHOD /path.
+        # Chỉ phục vụ hiển thị; endpoint Coverage có thể đã gồm phương thức và đường dẫn.
         prefixed = re.match(r"^\s*(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(\S.*)$", endpoint, re.I)
         if prefixed:
             method = method or prefixed.group(1).upper()
@@ -81,7 +81,7 @@ def call_metadata(ev: ToolCallEvent) -> PendingCall:
 
 
 def http_activity(ev: ToolResultEvent, call: PendingCall | None, context: str) -> str:
-    """Last-response metadata cannot identify the destination of a redirect."""
+    # Metadata phản hồi cuối chưa xác định được đích của từng lần chuyển hướng.
     label = "http" + (" · initial request" if call and call.http_redirects else "")
     if context:
         label += " · " + context
@@ -112,7 +112,7 @@ def issue_category(text: str, ev: ToolResultEvent) -> str:
 
 
 def result_issues(ev: ToolResultEvent, call: PendingCall | None) -> list[str]:
-    """Use explicit failures and known receipt warnings, never success guesses."""
+    # Chỉ nhận lỗi tường minh và cảnh báo biên nhận đã biết; không đoán thành công.
     issues: list[str] = []
     shell = ev.name in {"shell", "bash", "BashTool"}
     if shell:
@@ -162,5 +162,5 @@ def result_issues(ev: ToolResultEvent, call: PendingCall | None) -> list[str]:
             issues.append("Tool output truncated. Omitted output may limit validation.")
     if ev.status not in {"success", "observation", "error", "cancelled", "pending"}:
         issues.append("Unrecognized tool outcome. Review the operation.")
-    # Failure references can be needed for repair; retain them in the safe copy.
+    # Giữ tham chiếu lỗi trong bản sao an toàn để hỗ trợ sửa công việc.
     return list(dict.fromkeys(sanitize_text(issue) for issue in issues))

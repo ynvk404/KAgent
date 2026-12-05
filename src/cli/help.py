@@ -1,4 +1,4 @@
-"""CLI help text without runtime or UI dependencies."""
+# Nội dung trợ giúp CLI không phụ thuộc Runtime hoặc UI.
 
 import sys
 

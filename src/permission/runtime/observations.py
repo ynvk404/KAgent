@@ -1,8 +1,6 @@
-"""Bounded producer evidence; retained hashes always describe the stored body.
-
-Controller-admitted HTTP bodies may be raw under KAgent's lab-only storage
-policy. Other producers and historical records keep their existing contract.
-"""
+# Giữ Evidence từ bên tạo trong giới hạn; mã băm mô tả đúng phần thân đã lưu.
+# HTTP do bộ điều khiển tiếp nhận có thể giữ dữ liệu thô theo chính sách lab.
+# Các nguồn khác và bản ghi lịch sử vẫn theo hợp đồng riêng.
 from __future__ import annotations
 
 from dataclasses import dataclass, asdict, replace
@@ -21,7 +19,7 @@ _OWNER_UNSET = object()
 
 
 class ObservationPersistenceError(OSError):
-    """Expected storage failure; never contains output, paths or credentials."""
+    # Lỗi lưu trữ dự kiến; không chứa kết quả, đường dẫn hoặc thông tin xác thực.
 
     def __init__(self, persistence: Literal["failed", "unknown"]):
         super().__init__("observation persistence " + persistence)
@@ -54,8 +52,8 @@ class Observation:
     body: bytes
     complete: bool
     observed_at: float
-    # Controller metadata for generic observations. Legacy/expert observations
-    # have no such binding and cannot be borrowed by a generic attempt.
+    # Metadata gắn Observation generic với Candidate.
+    # Observation cũ hoặc chuyên gia không có ràng buộc này nên lượt generic không được mượn.
     candidate_id: str | None = None
     probe_binding: str | None = None
     source_kind: str | None = None
@@ -113,25 +111,21 @@ class ObservationStore:
         self._persist_snapshot(self._items)
 
     def _persist_snapshot(self, items: dict[str, Observation]) -> None:
-        """Persist a staged snapshot without publishing records or evictions.
-
-        This transaction is synchronous: cancellation cannot leave an offloaded
-        writer replacing the file after a caller has rolled back its state.
-        """
+        # Ghi bản chụp dự kiến mà chưa công bố bản ghi hoặc loại dữ liệu đang có.
+        # Giao dịch đồng bộ tránh việc ghi nền tiếp tục thay file sau khi bên gọi đã khôi phục trạng thái.
         if self.storage is None:
             return
         from src.redaction.redact import apply_evidence
         rows = []
         for item in items.values():
             row = asdict(item)
-            # Persist minimum redacted proof, never credentials/headers. Hash of
-            # original response remains separate from this redacted derivative.
+            # Với bản ghi chưa có retained_hash, chỉ lưu bằng chứng tối thiểu đã che, không giữ thông tin xác thực.
+            # Mã băm phản hồi gốc tách riêng với bản dẫn xuất đã che.
             if item.retained_hash is None:
                 row["url"] = apply_evidence(row["url"])
                 row["body"] = apply_evidence(item.body.decode(errors="replace")).encode().hex()
             else:
-                # Preserve the exact already-redacted envelope that was hashed
-                # at capture. Re-redaction must not change its resume identity.
+                # Giữ nguyên lớp bao đã che và tính mã băm lúc capture; che lại có thể đổi định danh khi khôi phục.
                 row["body"] = item.body.hex()
             rows.append(row)
         results = {key: [epoch, refs, asdict(result), identity]
@@ -139,12 +133,11 @@ class ObservationStore:
         for row in results.values():
             for field in ('observed_impact', 'response_excerpt'):
                 row[2][field] = apply_evidence(row[2][field])
-        # Serialization/redaction failures are programming/representation
-        # failures, not expected filesystem failures to hide at the executor.
+        # Lỗi tuần tự hóa hoặc che dữ liệu là lỗi biểu diễn/lập trình; không che như lỗi hệ thống file dự kiến.
         data = json.dumps({"observations": rows, "results": results})
         temp = self.storage.with_suffix(".tmp")
-        # Raw lab proof needs the same private mode during the temporary write,
-        # not only after publication. Do not follow an incumbent temp symlink.
+        # Evidence thô của lab cần quyền file riêng tư ngay từ file tạm.
+        # Không đi theo liên kết tượng trưng có sẵn ở đường dẫn file tạm.
         created = False
         replacing = False
         try:
@@ -157,7 +150,7 @@ class ObservationStore:
                     os.fchmod(stream.fileno(), 0o600)
                 else:
                     temp.chmod(0o600)
-                # Opaque epochs/IDs/hashes must retain their resume identity.
+                # Giữ thế hệ, định danh và mã băm để khôi phục đúng dữ liệu cũ.
                 if stream.write(data) != len(data):
                     raise OSError("incomplete observation snapshot write")
                 stream.flush()
@@ -175,7 +168,7 @@ class ObservationStore:
             temp.replace(self.storage)
         except OSError as exc:
             if exc.errno == errno.ELOOP:
-                # O_NOFOLLOW is an integrity gate, not a storage outage.
+                # O_NOFOLLOW bảo vệ tính toàn vẹn, không phải dấu hiệu kho lưu trữ gián đoạn.
                 raise
             if replacing and self._snapshot_committed(data.encode()):
                 return
@@ -185,11 +178,11 @@ class ObservationStore:
                 try:
                     temp.unlink(missing_ok=True)
                 except OSError:
-                    # A leftover temp is never a published observation/receipt.
+                    # File tạm còn sót không phải Observation hoặc biên nhận đã được công bố.
                     pass
 
     def _snapshot_committed(self, expected: bytes) -> bool:
-        """Bounded verification of this exact snapshot after replace uncertainty."""
+        # Kiểm tra có giới hạn xem đúng bản chụp này đã được thay vào file sau lỗi chưa rõ kết quả hay chưa.
         assert self.storage is not None
         try:
             fd = os.open(self.storage, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
@@ -216,7 +209,7 @@ class ObservationStore:
                 redact_text: Callable[[str], str] | None = None, retain_body: bool = False) -> str:
         from src.redaction.redact import apply_evidence
         from src.workflow.assessment import digest, source_row
-        # Owner is snapshotted before execution, never assigned from proof prose.
+        # Chụp chủ sở hữu trước thực thi; không lấy chủ sở hữu từ lời mô tả bằng chứng.
         owner = self.owner_provider() if owner is _OWNER_UNSET else owner
         owner = owner or {}
         redact = redact_text or apply_evidence
@@ -232,8 +225,8 @@ class ObservationStore:
             source_details = {**(source_details or {}), "retention_input_bytes": len(retained_body)}
         retained = retained_body[:65536]
         if not retain_body:
-            # Redact the whole bounded envelope before byte capping. Avoid a
-            # dangling UTF-8 sequence in this textual retained representation.
+            # Che toàn bộ lớp bao có giới hạn trước khi giới hạn byte.
+            # Tránh để lại chuỗi UTF-8 bị cắt dở trong biểu diễn văn bản được giữ lại.
             retained = retained.decode("utf-8", errors="ignore").encode("utf-8")
         complete = complete and not retained_truncated
         item = Observation("obs_" + uuid.uuid4().hex, action.epoch, action.method,
@@ -272,7 +265,7 @@ class ObservationStore:
         return key
 
     def import_capture(self, capture, *, owner, runtime_store=None) -> str:
-        """Selected scoped bridge capture: import association, never native execution."""
+        # Nhập capture cầu nối đã chọn và đúng phạm vi; liên kết nguồn không phải thực thi gốc.
         from types import SimpleNamespace
         from src.browser.redacted_view import request_view
         from src.workflow.assessment import digest
@@ -306,7 +299,7 @@ class ObservationStore:
             source_details=details, retain_body=trusted)
 
     def register_verifier(self, candidate_class: str, verifier: Callable) -> None:
-        """Explicit legacy/diagnostic adapter use; never a new result admission gate."""
+        # Đăng ký bộ xác minh cho đường cũ hoặc chẩn đoán, không làm cổng nhận kết quả mới.
         self._verifiers[candidate_class] = verifier
 
     def verify(self, candidate, references: tuple[str, ...], observation_ids: list[str], epoch: str,
@@ -340,7 +333,7 @@ class ObservationStore:
         return None
 
     def invalidate_result(self, candidate_id: str) -> None:
-        """A new trusted attempt cannot reuse an earlier conclusion certificate."""
+        # Lượt xác minh tin cậy mới không được tái dùng chứng nhận kết luận của lượt trước.
         old_results, old_historical = self._results.copy(), self._historical.copy()
         self._results.pop(candidate_id, None)
         self._historical.discard(candidate_id)
@@ -361,7 +354,7 @@ class ObservationStore:
         return entry[2]
 
     def begin_review(self, candidate_id: str) -> str:
-        """Transient ticket: only the latest review may commit a conclusion."""
+        # Tạo vé rà soát tạm thời; chỉ lượt rà soát mới nhất được chốt kết luận.
         ticket = uuid.uuid4().hex
         self._reviews[candidate_id] = ticket
         return ticket

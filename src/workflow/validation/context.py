@@ -1,9 +1,6 @@
-"""Read-only handoff derived from canonical records and current runtime stores.
-
-This view is never stored in WorkflowState or SessionFile. Availability is an
-observation, not permission, proof, a proposal, or a promise of replayability.
-Executors must still validate the actual request through their existing gates.
-"""
+# Dựng ngữ cảnh chỉ đọc từ bản ghi chuẩn và các kho Runtime hiện tại.
+# Không lưu ngữ cảnh này vào phiên; dữ liệu còn đọc được không đồng nghĩa được cấp quyền hay có bằng chứng.
+# Bên thực thi vẫn phải kiểm tra yêu cầu thực tế qua các cổng hiện có.
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -38,16 +35,12 @@ class ValidationContext:
 
 
 def without_transient_validation_context(content: str, *, truncated: bool = False) -> str:
-    """Omit the view before retention/clipping, including response envelopes.
-
-    Malformed text carrying the transient key cannot be separated reliably:
-    omit that representation instead of retaining orphan availability claims.
-    Valid response metadata and non-transient text remain intact.
-    """
+    # Loại ngữ cảnh xác minh tạm thời trước khi lưu hoặc cắt ngắn phản hồi.
+    # Nếu biểu diễn lỗi không tách được phần tạm thời, bỏ biểu diễn đó để tránh giữ lời xác nhận thiếu căn cứ.
     omitted = "[Workflow response omitted: transient runtime context could not be separated safely. Retrieve canonical records and re-derive runtime availability.]"
 
     def carries_view(text: str) -> bool:
-        # Also recognize escaped keys in malformed/partly encoded responses.
+        # Nhận cả khóa bị mã hóa escape trong phản hồi lỗi hoặc mới giải mã một phần.
         decoded = re.sub(r"\\+u([0-9a-fA-F]{4})", lambda match: chr(int(match[1], 16)), text)
         return "validation_context" in decoded
 
@@ -60,9 +53,8 @@ def without_transient_validation_context(content: str, *, truncated: bool = Fals
             for key, child in value.items():
                 if key == "validation_context":
                     continue
-                # Canonical samples/templates/signals are untrusted data, not
-                # encoded tool-response envelopes. A real parameter can itself
-                # be named validation_context; keep that record metadata exact.
+                # Mẫu yêu cầu và tín hiệu là dữ liệu chưa tin cậy, không phải lớp bao phản hồi công cụ.
+                # Giữ nguyên tham số thật có tên validation_context trong các bản ghi này.
                 if canonical and (key in {"request_template", "sample_payload"} and isinstance(child, str)
                                   or key == "signals" and isinstance(child, list)
                                   and all(isinstance(item, str) for item in child)):
@@ -95,7 +87,7 @@ def without_transient_validation_context(content: str, *, truncated: bool = Fals
         except (TypeError, ValueError):
             if not carries_view(text):
                 return text
-            # Preserve ordinary text/fence wrappers around complete JSON.
+            # Giữ văn bản và dấu khối mã bao quanh JSON hoàn chỉnh.
             for match in re.finditer(r"[\[{]", text):
                 try:
                     payload, end = json.JSONDecoder().raw_decode(text, match.start())
@@ -113,9 +105,8 @@ def without_transient_validation_context(content: str, *, truncated: bool = Fals
 
     try:
         if not carries_view(content):
-            # A truncated workflow representation may have lost the owning
-            # key while retaining availability/sample fragments. Its original
-            # semantic boundaries cannot be recovered from text alone.
+            # Bản bị cắt có thể mất khóa sở hữu nhưng còn các mảnh dữ liệu khả dụng.
+            # Không thể phục hồi ranh giới ngữ nghĩa an toàn chỉ từ văn bản này.
             return omitted if truncated else content
         return strip(content, 0)
     except (ValueError, RecursionError):
@@ -132,11 +123,8 @@ def _url(origin: str | None, endpoint: str | None) -> str | None:
 
 
 def _enriched_content_type(known: set[str]) -> set[str]:
-    """Choose an existing full type only if all known parameters agree.
-
-    Base-only metadata may be enriched; conflicting charset/boundary values
-    remain ambiguous. Never synthesize a new executable Content-Type string.
-    """
+    # Chọn Content-Type đã có chỉ khi mọi tham số đã biết thống nhất.
+    # Không tự ghép một Content-Type mới có thể được dùng để thực thi.
     if len(known) < 2 or len({normalize_media_type(value) for value in known}) != 1:
         return known
     parsed: dict[str, dict[str, str]] = {}
@@ -157,12 +145,8 @@ def resolve_validation_context(
     state: WorkflowState, candidate_id: str, *, target: str | None = None,
     http_tool: HTTPTool | None = None,
 ) -> ValidationContext:
-    """Resolve compatible reverse links without selecting an arbitrary input.
-
-    Unknowns stay None. Conflicting known fields are withheld, even when a
-    candidate has a value, so callers cannot mistake ambiguity for exactness.
-    No marker, default method, body, selector, or controller intent is invented.
-    """
+    # Đối chiếu các liên kết ngược tương thích để dựng ngữ cảnh xác minh.
+    # Giữ thông tin chưa rõ là None và ẩn trường mâu thuẫn; không tự chọn Input hoặc bịa yêu cầu còn thiếu.
     candidate = state.candidates.get(candidate_id)
     if candidate is None:
         raise ValueError("unknown candidate")
@@ -209,8 +193,8 @@ def resolve_validation_context(
         try:
             state.validate_input_candidate(item.id, candidate)
         except ValueError:
-            # Never expose a foreign input's sample or refs. Keep the conflict
-            # explicit instead of silently falling back to candidate geometry.
+            # Không để lộ mẫu và tham chiếu từ Input không tương thích.
+            # Ghi rõ xung đột thay vì ngầm dùng lại thông tin hình dạng của Candidate.
             limitations.append("incompatible_linked_input")
             conflicts.update(values)
             continue
@@ -231,8 +215,7 @@ def resolve_validation_context(
     for name in ("method", "endpoint", "parameter", "location"):
         if resolved[name] is None:
             limitations.append(f"{name}_unknown")
-    # Full content types (including charset/boundary) must agree for an exact
-    # request. Phase 1 normalized media compatibility alone is insufficient.
+    # Yêu cầu chính xác cần thống nhất cả charset và boundary, không chỉ loại nội dung cơ sở.
     fields: dict[str, Any] = {
         "candidate_id": candidate.id,
         "objective_id": candidate.objective_id,
@@ -326,8 +309,7 @@ def _runtime_availability(
                         baseline = _availability("available")
         except (ValueError, OutOfScopeError, UserControlledRefusal):
             baseline = _availability("unavailable", reason="capture_access_denied")
-        # Availability describes retained capture bytes, not permission. The
-        # executor asks for bounded capture rights independently of HTTP/YOLO.
+        # Dữ liệu capture còn lưu không cấp quyền đọc; bên thực thi vẫn hỏi quyền capture riêng.
         if baseline["available"] and captured_headers is not None:
             if capture_has_credentials:
                 auth = _availability("available", reason="captured_credentials_require_permission")
@@ -337,8 +319,8 @@ def _runtime_availability(
     if identity and runtime_url:
         try:
             tool._require_scope(runtime_url)
-            # Only query credential presence; do not prepare an action or infer
-            # a missing method. Cookie path/secure/expiry rules remain active.
+            # Chỉ kiểm tra có thông tin xác thực; không chuẩn bị hành động hoặc suy phương thức thiếu.
+            # Quy tắc đường dẫn, secure và thời hạn cookie vẫn được áp dụng.
             request = httpx.Request(fields["method"] or "HEAD", runtime_url)
             cookie = tool.context_store.cookie_for(request, identity)
             authorization = tool.context_store.authorization_for(request, identity)

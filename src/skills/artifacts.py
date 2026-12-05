@@ -12,7 +12,7 @@ _SUPPORTED_FIELDS = {"target"}
 
 
 def target_identifier(target: str) -> str:
-    """Return the stable artifact identifier defined by the skill contract."""
+    # Tạo định danh hiện vật ổn định theo hợp đồng của Skill.
     value = _SCHEME_RE.sub("", target.strip()).lower()
     value = _UNSAFE_IDENTIFIER_RE.sub("-", value).strip("-")[:64]
     if not value:
@@ -21,7 +21,7 @@ def target_identifier(target: str) -> str:
 
 
 def validate_completion_artifact_template(template: str) -> str:
-    """Validate a project-relative completion artifact template."""
+    # Kiểm tra mẫu đường dẫn hiện vật hoàn tất phải nằm tương đối trong dự án.
     if not isinstance(template, str) or not template.strip():
         raise ValueError("completion artifact must be a non-empty string")
     normalized = template.strip().replace("\\", "/")
@@ -54,7 +54,7 @@ def resolve_project_artifact(root: Path, relative_path: str) -> Path:
 
 
 def resolve_canonical_artifact(root: Path, relative_path: str) -> Path:
-    """Resolve a new generated artifact under the dedicated artifact root."""
+    # Xác định hiện vật mới bên trong gốc hiện vật chuyên dụng.
     artifact = resolve_project_artifact(root, relative_path)
     try:
         artifact.relative_to(project_artifact_root(root))

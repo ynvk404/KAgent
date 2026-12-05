@@ -288,8 +288,7 @@ def _render_table(block: List[str], *, width: int | None = None, ui: UIPalette =
         rendered = _render_inline(value, normalize_table_breaks=True, ui=ui)
         return Text.from_ansi(rendered)
 
-    # Each horizontal cell needs content, two padding cells and a border. Rich
-    # can otherwise compress columns to zero, silently losing their contents.
+    # Mỗi cột cần nội dung, hai ô đệm và viền; Rich có thể ép cột về không rồi làm mất nội dung.
     if cols * 4 + 1 > available:
         table = Table.grid(padding=(0, 2), expand=True)
         table.add_column(ratio=2, overflow="fold")

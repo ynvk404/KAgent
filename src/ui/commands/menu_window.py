@@ -3,16 +3,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 
-# ==========================================================
-# Constants
-# ==========================================================
 
 MENU_VISIBLE_CAP = 5
 
 
-# ==========================================================
-# Menu Window
-# ==========================================================
 
 @dataclass(frozen=True, slots=True)
 class MenuWindow:
@@ -23,28 +17,13 @@ class MenuWindow:
 
 
 
-# ==========================================================
-# Compute window
-# ==========================================================
 
 def compute_menu_window(
     total: int,
     selected: int,
     cap: int = MENU_VISIBLE_CAP,
 ) -> MenuWindow:
-    """
-    Tính vùng item được hiển thị trong suggestion menu.
-
-    Ví dụ:
-
-    total = 20
-    selected = 10
-    cap = 5
-
-    => chỉ render khoảng:
-       item 8 -> 12
-
-    """
+    # Chọn vùng mục hiển thị quanh lựa chọn hiện tại trong giới hạn chiều cao menu.
 
     if total <= cap:
         return MenuWindow(

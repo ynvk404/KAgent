@@ -144,6 +144,13 @@ async def completed_discovery(runtime, tmp_path, outcome):
 @pytest.mark.parametrize("damage", ["missing", "empty"])
 async def test_discovery_artifact_loss_and_authorized_repair(runtime, tmp_path, phase, name, damage, outcome):
     agent, state, candidate, tool, paths = await completed_discovery(runtime, tmp_path, outcome)
+    expected_urls = [ORIGIN + "/fixture?q=fixture"]
+    if outcome == "not-confirmed":
+        expected_urls.append(ORIGIN + "/fixture?q=fixture-control")
+    requests_before = tuple((request.method, str(request.url), request.content) for request in runtime[4])
+    assert [(method, url) for method, url, _ in requests_before] == [
+        ("GET", url) for url in expected_urls
+    ]
     agent.resume_saved()
     assert agent._whole_target_state() == ("completed", (), ())
     history = deepcopy(state.to_dict())
@@ -183,7 +190,7 @@ async def test_discovery_artifact_loss_and_authorized_repair(runtime, tmp_path, 
     }, None, runtime[1])
     assert agent._whole_target_state() == ("completed", (), ())
     assert state.to_dict() == history
-    assert len(runtime[4]) == 1
+    assert tuple((request.method, str(request.url), request.content) for request in runtime[4]) == requests_before
     assert tool.coverage is not None
     assert len(await tool.coverage.list()) == 1
     assert not list(tmp_path.rglob("results.md"))

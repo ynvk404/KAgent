@@ -40,7 +40,7 @@ def build_startup_runtime(
     api_key_override: str | None = None,
     client_factory: ClientFactory | None = None,
 ) -> ProviderRuntime:
-    """Build startup runtime state without changing the persisted config."""
+    # Dựng Runtime lúc khởi động mà không sửa cấu hình đã lưu.
     make_client = client_factory or factory.new_from_config
     if custom_provider_id is None:
         runtime_config = copy.deepcopy(cfg)
@@ -84,7 +84,7 @@ def prepare_provider_switch(
     custom_provider_id: str | None = None,
     client_factory: ClientFactory | None = None,
 ) -> PreparedProviderSwitch:
-    """Resolve and build a provider switch while leaving ``cfg`` untouched."""
+    # Chuẩn bị cấu hình và client mới trên bản sao, chưa thay cấu hình hiện tại.
     make_client = client_factory or factory.new_from_config
     persisted = copy.deepcopy(cfg)
 
@@ -151,6 +151,7 @@ def prepare_provider_switch(
     )
 
 
+# ===== GIAO DỊCH ĐỔI PROVIDER VÀ MÔ HÌNH =====
 async def switch_provider_transactionally(
     cfg: Config,
     agent: Any,
@@ -165,7 +166,8 @@ async def switch_provider_transactionally(
     mutation_lock: asyncio.Lock | None = None,
     on_commit: RuntimeCommit | None = None,
 ) -> PreparedProviderSwitch:
-    """Serialize build, persistence, client activation, and live commit."""
+    # Tuần tự hóa toàn bộ giao dịch dựng, lưu, kích hoạt client và cập nhật trạng thái đang chạy.
+    # Giữ khóa từ lúc chuẩn bị cấu hình mới đến khi lưu và công bố trạng thái Runtime.
     async with mutation_lock or asyncio.Lock():
         prepared = prepare_provider_switch(
             cfg,
@@ -176,6 +178,7 @@ async def switch_provider_transactionally(
             custom_provider_id=custom_provider_id,
             client_factory=client_factory,
         )
+        # Lưu và kích hoạt client trước khi gọi callback cập nhật các trạng thái phía ứng dụng.
         await _persist_and_activate(cfg, agent, prepared, save_config)
         if on_commit is not None:
             on_commit(prepared)
@@ -191,7 +194,7 @@ async def edit_custom_provider_transactionally(
     save_config: ConfigSaver,
     client_factory: ClientFactory | None = None,
 ) -> PreparedProviderSwitch:
-    """Persist and activate edits to the currently active Custom profile."""
+    # Lưu và kích hoạt chỉnh sửa của đúng hồ sơ Custom Provider hiện đang dùng.
     if candidate_config.active_custom_provider_id != custom_provider_id:
         raise ValueError("active custom provider identity changed during edit")
     runtime_config, profile = resolve_custom_provider(
@@ -211,6 +214,7 @@ async def edit_custom_provider_transactionally(
     return prepared
 
 
+# Chốt cấu hình và client cùng nhau; nếu thất bại thì trả về client và cấu hình đĩa trước đó.
 async def _persist_and_activate(
     cfg: Config,
     agent: Any,
@@ -219,10 +223,11 @@ async def _persist_and_activate(
 ) -> None:
     previous_client = agent.client
     try:
-        # Keep the old client available to an agent turn while disk I/O is
-        # unresolved. There is no await between a successful save and switch.
+        # Giữ client cũ cho Agent khi việc ghi đĩa chưa ngã ngũ.
+        # Sau lưu thành công, đổi client ngay mà không có điểm chờ xen giữa.
         await save_config(prepared.persisted_config)
         agent.set_client(prepared.client)
+    # Khôi phục client cũ và chờ thao tác ghi bù; không bỏ dở khi giao dịch bị hủy.
     except BaseException:
         try:
             agent.set_client(previous_client)
@@ -231,6 +236,7 @@ async def _persist_and_activate(
         await _restore_disk(save_config, cfg)
         raise
 
+    # Chỉ sao cấu hình đã chốt về đối tượng đang dùng sau khi lưu và kích hoạt đều thành công.
     for config_field in fields(Config):
         setattr(
             cfg,
@@ -240,7 +246,7 @@ async def _persist_and_activate(
 
 
 async def _restore_disk(save_config: ConfigSaver, cfg: Config) -> None:
-    # A second cancellation must not abandon the compensating write.
+    # Lần hủy tiếp theo không được bỏ dở thao tác ghi bù để khôi phục cấu hình.
     restore = asyncio.create_task(save_config(copy.deepcopy(cfg)))
     while not restore.done():
         try:
@@ -252,6 +258,5 @@ async def _restore_disk(save_config: ConfigSaver, cfg: Config) -> None:
     try:
         restore.result()
     except Exception:
-        # The original failure is the useful error for the caller. Atomic
-        # save leaves the old file intact when it fails before replace.
+        # Giữ lỗi gốc hữu ích cho bên gọi; lỗi trước replace vẫn để file cũ nguyên vẹn.
         pass

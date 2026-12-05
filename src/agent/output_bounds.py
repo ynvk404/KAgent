@@ -1,10 +1,10 @@
-"""Deterministic transforms for bounding LLM-facing tool output."""
+# Các phép rút gọn kết quả công cụ trước khi đưa vào ngữ cảnh LLM.
 
 from collections.abc import Callable
 
 
 def _weighted_window_lengths(total: int, weights: tuple[int, ...]) -> list[int]:
-    """Split a source budget deterministically across the ordered windows."""
+    # Phân bổ dung lượng cho các vùng nội dung theo trọng số và thứ tự cố định.
     lengths = [total * weight // 100 for weight in weights]
     remainder = total - sum(lengths)
     for index in range(remainder):
@@ -98,7 +98,7 @@ def _render_distributed_omissions(
     elision_prefix: str,
     proportional_reductions: Callable[[list[int], int], list[int]],
 ) -> str:
-    """Render four ordered gaps between the five evidence anchor points."""
+    # Biểu diễn bốn khoảng bị bỏ giữa năm vùng đại diện của nội dung.
     source_length = len(content)
     anchors = [0, source_length // 4, source_length // 2, source_length * 3 // 4, source_length]
     capacities = [max(0, anchors[i + 1] - anchors[i] - 2) for i in range(4)]
@@ -136,12 +136,12 @@ def bound_recent_tool_result(
     render_windows: Callable[[str, int], str],
     render_omissions: Callable[[str, int], str],
 ) -> str:
-    """Bound one LLM-facing result with ordered windows including marker cost."""
+    # Giới hạn một kết quả công cụ, tính cả dung lượng dấu báo phần bị bỏ.
     target_length = max(
         minimum_retained_length,
         min(len(content), target_length),
     )
-    # Markers are presentation, never evidence that untrusted text was bounded.
+    # Dấu báo chỉ phục vụ trình bày, không chứng minh nội dung không tin cậy đã được giới hạn.
     if len(content) <= target_length:
         return content
 
@@ -158,10 +158,8 @@ def bound_recent_tool_result(
         else:
             high = source_budget - 1
 
-    # When weighted windows overlap under slight pressure, filling their gaps
-    # can otherwise produce a large representational cliff. A complementary
-    # four-gap search keeps almost all source while retaining the same five
-    # distributed evidence regions.
+    # Khi các vùng có trọng số chồng nhau, giảm bốn khoảng xen giữa
+    # để tránh mất quá nhiều nội dung chỉ vì áp lực dung lượng tăng nhẹ.
     low = 1
     high = len(content)
     while low <= high:
@@ -183,7 +181,7 @@ def bound_distributed_content(
     content: str, target_length: int, *, minimum_retained_length: int,
     elision_prefix: str, weights: tuple[int, ...] = (40, 15, 15, 15, 15),
 ) -> str:
-    """Shared distributed transform for structured compaction messages."""
+    # Dùng cùng phép giữ các vùng đại diện cho thông điệp chuẩn bị thu gọn.
     return bound_recent_tool_result(
         content, target_length,
         minimum_retained_length=minimum_retained_length,
@@ -199,7 +197,7 @@ def bound_distributed_content(
 
 
 def _proportional_reductions(capacities: list[int], required: int) -> list[int]:
-    """Allocate an integer reduction using stable largest remainders."""
+    # Phân chia số ký tự cần giảm theo dung lượng từng phần, giữ cách xử lý phần dư nhất quán.
     total_capacity = sum(capacities)
     amount = min(max(0, required), total_capacity)
     if amount == 0 or total_capacity == 0:

@@ -29,7 +29,7 @@ Severity = Literal[
 
 _SAFE_SLUG_RE = re.compile(r"^[a-z0-9-]+$")
 _REPORT_SECTIONS = frozenset({
-    "Impact",  # Legacy reports written before observed/potential were split.
+    "Impact",  # Báo cáo cũ được ghi trước khi tách tác động quan sát và tác động tiềm năng.
     "Observed impact",
     "Potential impact",
     "Payload",
@@ -38,8 +38,8 @@ _REPORT_SECTIONS = frozenset({
     "Remediation",
 })
 
-# Cooperating Store instances in one process/event loop share the full mutation
-# lock. This is deliberately not cross-process compare-and-swap.
+# Các Store cùng tiến trình/vòng lặp chia sẻ khóa cho toàn bộ giao dịch thay đổi.
+# Đây không phải cơ chế so sánh rồi thay thế giữa nhiều tiến trình.
 _STORE_LOCKS: weakref.WeakValueDictionary[str, asyncio.Lock] = weakref.WeakValueDictionary()
 MAX_REPORT_BYTES = 2_000_000
 
@@ -106,9 +106,8 @@ class Store:
         *,
         project_directory: str | Path | None = None,
     ) -> None:
-        # Explicit directories are supported for embedded callers and tests.
-        # Production passes the project directory, so evidence resolution does
-        # not depend on where reports happen to be stored.
+        # Hỗ trợ thư mục tường minh cho bên nhúng và kiểm thử.
+        # Khi vận hành, thư mục dự án được truyền riêng để giải Evidence không phụ thuộc vị trí báo cáo.
         self.project_dir = project_root(
             project_directory if project_directory is not None else
             (Path(directory).resolve().parent if directory is not None else None)
@@ -139,12 +138,9 @@ class Store:
         self, candidate_id: str, context: SummaryContext, artifacts: list[EvidenceArtifact],
         *, guard: Callable[[Finding], None],
     ) -> str:
-        """Regenerate one derivative under the canonical mutation lock.
-
-        Owned background work prepares and publishes the derivative. Cancellation
-        drains the worker before releasing the lock; publication rechecks ownership.
-        Canonical writes and CWE promotion cannot race this snapshot/publication.
-        """
+        # Tạo lại bản dẫn xuất dưới khóa thay đổi báo cáo chuẩn.
+        # Worker chuẩn bị và công bố trong quyền sở hữu; chờ worker khi hủy trước khi nhả khóa.
+        # Lưu chuẩn và bổ sung CWE không được chạy đua với bản chụp này.
         from src.findings.presentation import artifact_links, relative_link, render_summary
 
         def export():
@@ -181,13 +177,9 @@ class Store:
         cwe: str, provenance: dict[str, Any], guard: Callable[[], None],
         publish: Callable[[Finding, str], None],
     ) -> tuple[Finding, bool]:
-        """One narrow artifact update. The worker thread ONLY prepares a temp.
-
-        os.replace on the controller loop is the visibility/commit point. No
-        await lies between final guards, replacement, and snapshot publication.
-        Cancelled preparation is drained under the shared lock before cleanup.
-        Directory fsync uncertainty never rolls back an already visible report.
-        """
+        # Chỉ cập nhật phần phân loại; worker chuẩn bị file tạm.
+        # Thay file trên vòng lặp bộ điều khiển là điểm chốt, không có điểm chờ trước công bố bản chụp.
+        # Khi hủy phải chờ chuẩn bị xong dưới khóa; lỗi fsync thư mục không đảo ngược báo cáo đã hiện hữu.
         def update(raw: bytes, snapshot: Finding) -> bytes:
             if snapshot.cwe or snapshot.classification_revision != expected_revision:
                 raise ValueError("finding already classified or classification revision changed")
@@ -204,7 +196,7 @@ class Store:
         self, path: Path, *, expected_digest: str, review: dict[str, Any],
         guard: Callable[[], None], publish: Callable[[Finding, str], None],
     ) -> tuple[Finding, bool]:
-        """A bounded review annotation; never replace an existing CWE mapping."""
+        # Thêm ghi chú rà soát có giới hạn, không thay ánh xạ CWE hiện có.
         def update(raw: bytes, snapshot: Finding) -> bytes:
             annotation = _read_classification_review(json.dumps(review), snapshot)
             assert annotation is not None
@@ -252,7 +244,7 @@ class Store:
                 if task is not None and task.cancelling():
                     raise asyncio.CancelledError
                 os.replace(temporary, path)
-                temporary = None  # Commit: the new visible file is authoritative.
+                temporary = None  # File mới đã hiển thị là dữ liệu chuẩn kể từ thời điểm chốt này.
                 durable = True
                 try:
                     _fsync_directory(path.parent)
@@ -264,8 +256,8 @@ class Store:
                     raise ClassificationCommittedError(
                         "CWE replacement committed; persisted report refresh failed. Reload the visible report."
                     ) from exc
-                # Publication is best effort after commit; recovery always reads
-                # persisted data. Neither publish nor notifier can roll back.
+                # Công bố sau khi chốt là cố gắng tốt nhất; khôi phục luôn đọc dữ liệu đã lưu.
+                # Lỗi công bố hay thông báo không thể đảo ngược báo cáo.
                 try:
                     publish(committed, str(path))
                 except Exception:
@@ -275,7 +267,7 @@ class Store:
                 if temporary is not None:
                     temporary.unlink(missing_ok=True)
 
-
+    # Lưu Finding thành báo cáo Markdown
     async def save(
         self,
         finding: Finding,
@@ -311,8 +303,8 @@ class Store:
             try:
                 path, snapshot = await asyncio.shield(pending)
             except asyncio.CancelledError:
-                # Keep this store's lock until the reserved-file write finishes.
-                # A cancelled caller never publishes a proposed retry snapshot.
+                # Giữ khóa Store đến khi ghi file đã dành tên xong.
+                # Bên gọi bị hủy không công bố bản chụp thử lại đang dự kiến.
                 while not pending.done():
                     try:
                         await asyncio.shield(pending)
@@ -327,9 +319,8 @@ class Store:
     def _write_and_read_for_candidate(
         self, candidate_id: str | None, slug: str, content: str,
     ) -> tuple[str, Finding]:
-        # One joined worker owns write/reuse and canonical readback. Only the
-        # detached parsed snapshot returns to the controller; the caller's
-        # Finding and workflow finalization never enter this worker.
+        # Một worker được chờ đến cùng sở hữu cả ghi/tái dùng và đọc lại báo cáo chuẩn.
+        # Chỉ trả bản chụp đã phân tích tách biệt; không đưa Finding của bên gọi hay chốt Workflow vào worker.
         path = self._write_once_for_candidate(candidate_id, slug, content)
         return path, read_report(Path(path))
 
@@ -338,8 +329,8 @@ class Store:
     ) -> str:
         if candidate_id:
             marker = f"- **Candidate ID:** {candidate_id}"
-            # Canonical reports win. Legacy reports remain readable for
-            # idempotent session resume, but no new report is written there.
+            # Ưu tiên báo cáo chuẩn; báo cáo cũ vẫn đọc để khôi phục không tạo trùng.
+            # Không ghi báo cáo mới vào vị trí cũ.
             for directory in (self.dir, self.project_dir / "findings"):
                 if not directory.exists():
                     continue
@@ -384,12 +375,11 @@ class Store:
 
                 try:
                     f = os.fdopen(fd, "w", encoding="utf-8")
-                    fd = None  # The file object now owns the descriptor.
+                    fd = None  # Đối tượng file tiếp quản việc đóng descriptor.
                     with f:
                         f.write(content)
                 except BaseException:
-                    # The name was reserved before writing.  Never leave a
-                    # partial report behind if writing or closing fails.
+                    # Tên đã được dành trước khi ghi; dọn báo cáo dở nếu ghi hoặc đóng thất bại.
                     try:
                         if fd is not None:
                             os.close(fd)
@@ -430,7 +420,7 @@ def slugify(
 
     return text[:64]
 
-
+# Chuyển dữ liệu Finding thành nội dung báo cáo Markdown
 def render(
     f: Finding,
 ) -> str:
@@ -541,16 +531,13 @@ def render(
 
 
 def read_report(path: Path) -> Finding:
-    """Read the persisted snapshot, including legacy Markdown reports.
-
-    This never calls taxonomy: changing the catalog cannot reclassify a report.
-    Fenced evidence is not parsed as report metadata or section headings.
-    """
+    # Đọc bản chụp đã lưu, gồm báo cáo Markdown cũ.
+    # Không gọi lại taxonomy để phân loại quá khứ; Evidence trong khối mã không được hiểu là metadata.
     return read_report_bytes(path.read_bytes(), slug=path.stem)
 
 
 def read_report_bytes(raw: bytes, *, slug: str) -> Finding:
-    """Parse one caller-owned byte snapshot with canonical Markdown semantics."""
+    # Phân tích một bản chụp byte do bên gọi sở hữu theo ngữ nghĩa Markdown chuẩn.
     lines = raw.decode("utf-8").splitlines()
     if not lines or not lines[0].startswith("# "):
         raise ValueError("persisted finding report has no title")
@@ -661,7 +648,7 @@ def _read_revision(value: str | None) -> int:
 
 def _read_provenance(value: str | None) -> dict[str, Any] | None:
     if value is None:
-        return None  # Historical origin remains unknown; never infer taxonomy.
+        return None  # Không rõ nguồn lịch sử thì giữ chưa rõ, không tự suy taxonomy.
     parsed = json.loads(value)
     if not isinstance(parsed, dict) or parsed.get("origin") not in {"verified-local", "promoted-external", "legacy/unknown"}:
         raise ValueError("invalid persisted classification provenance")
@@ -679,7 +666,7 @@ def report_bytes(path: Path) -> bytes:
 
 
 def _report_header(raw: bytes):
-    """Require unambiguous historical bindings before retrieval or mutation."""
+    # Yêu cầu liên kết lịch sử rõ ràng trước khi lấy hoặc sửa báo cáo.
     lines = raw.decode("utf-8").splitlines(keepends=True)
     if not lines or not lines[0].startswith("# "):
         raise ValueError("ambiguous report structure")
@@ -710,7 +697,7 @@ def classification_header(raw: bytes):
 
 
 def classification_replacement(raw: bytes, cwe: str, provenance: dict[str, Any], revision: int) -> bytes:
-    """Edit only classification header rows, preserving every other byte."""
+    # Chỉ thay các dòng phân loại trong phần đầu; giữ mọi byte khác của báo cáo.
     lines, boundary, positions = classification_header(raw)
     newline = "\r\n" if lines[0].endswith("\r\n") else "\n"
     updated = {
@@ -792,12 +779,12 @@ def _fsync_directory(directory: Path) -> None:
 
 
 def _inline(value: str) -> str:
-    """Keep model-controlled metadata on its intended Markdown line."""
+    # Giữ metadata do LLM cung cấp trong đúng một dòng Markdown dự kiến.
     return " ".join(value.splitlines())
 
 
 def _fenced(value: str, language: str = "") -> list[str]:
-    """Use a fence that cannot be closed by backticks in evidence."""
+    # Chọn hàng rào khối mã dài hơn mọi dãy backtick trong Evidence để không bị đóng sớm.
     longest = max((len(run) for run in re.findall(r"`+", value)), default=0)
     fence = "`" * max(3, longest + 1)
     return [f"{fence}{language}", value, fence]

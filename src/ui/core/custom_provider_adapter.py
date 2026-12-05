@@ -30,15 +30,15 @@ class CustomProviderAdapter(Protocol):
     """UI-facing adapter boundary for managing custom provider profiles."""
 
     def list_custom_providers(self) -> list[CustomProviderProfile]:
-        """Return all saved custom provider profiles."""
+        # Liệt kê các hồ sơ Custom Provider đã lưu.
         ...
 
     def get_current_provider_id(self) -> str | None:
-        """Return the ID of the currently active custom provider, if any."""
+        # Lấy định danh Custom Provider đang hoạt động nếu có.
         ...
 
     def is_active(self, profile_id: str) -> bool:
-        """Return True if the specified custom provider is currently active."""
+        # Kiểm tra hồ sơ này có đang hoạt động hay không.
         ...
 
     async def discover_custom_models(
@@ -47,7 +47,7 @@ class CustomProviderAdapter(Protocol):
         base_url: str | None = None,
         api_key_override: str | None = None,
     ) -> list[str]:
-        """Discover models without returning a stored key to the UI."""
+        # Tìm mô hình mà không trả API key đã lưu về UI.
         ...
 
     def add_custom_provider(
@@ -57,7 +57,7 @@ class CustomProviderAdapter(Protocol):
         api_key: str = "",
         default_model: str = "",
     ) -> CustomProviderProfile | Awaitable[CustomProviderProfile]:
-        """Add a new custom provider profile and return its profile object."""
+        # Thêm hồ sơ Custom Provider và trả đối tượng hồ sơ.
         ...
 
     def edit_custom_provider(
@@ -68,18 +68,15 @@ class CustomProviderAdapter(Protocol):
         api_key: str | None = None,
         default_model: str = "",
     ) -> CustomProviderProfile | None | Awaitable[CustomProviderProfile | None]:
-        """Update an existing custom provider profile.
-
-        If api_key is None, existing key state is retained.
-        """
+        # Sửa hồ sơ hiện có; API key bằng None giữ khóa cũ.
         ...
 
     def delete_custom_provider(self, profile_id: str) -> bool | Awaitable[bool]:
-        """Delete a saved custom provider profile by ID."""
+        # Xóa hồ sơ đã lưu theo định danh.
         ...
 
     def activate_custom_provider(self, profile_id: str | None) -> bool:
-        """Set the active profile, or clear it after switching away."""
+        # Cập nhật hồ sơ hoạt động hoặc xóa dấu hoạt động khi đã chuyển khỏi chế độ Custom.
         ...
 
 
@@ -133,7 +130,6 @@ class InMemoryCustomProviderAdapter:
         api_key: str = "",
         default_model: str = "",
     ) -> CustomProviderProfile:
-        # Generate an ID from name
         import re
         base_slug = re.sub(r"[^a-zA-Z0-9_\-]+", "-", name.strip().lower()).strip("-")
         profile_id = base_slug or "custom"
@@ -336,7 +332,7 @@ class ConfigBackedCustomProviderAdapter:
             return True
 
     def activate_custom_provider(self, profile_id: str | None) -> bool:
-        # Runtime switching owns active state; this adapter only reports it.
+        # Giao dịch đổi Runtime sở hữu trạng thái hoạt động; bộ tiếp nhận này chỉ báo lại.
         return self._runtime_active_id() == profile_id
 
     def _profile(self, profile_id: str) -> CustomProviderProfile:
@@ -355,8 +351,7 @@ class ConfigBackedCustomProviderAdapter:
             if inspect.isawaitable(result):
                 await result
         except BaseException:
-            # A cancelled save may already have replaced the file. Keep the
-            # mutation lock until its compensating write has settled.
+            # Lần lưu bị hủy có thể đã thay file; giữ khóa đến khi thao tác ghi bù hoàn tất.
             async def restore() -> None:
                 result = self._save_config(copy.deepcopy(self._cfg))
                 if inspect.isawaitable(result):
@@ -387,11 +382,11 @@ _global_adapter: CustomProviderAdapter = InMemoryCustomProviderAdapter()
 
 
 def get_custom_provider_adapter() -> CustomProviderAdapter:
-    """Return the currently configured CustomProviderAdapter."""
+    # Lấy bộ tiếp nhận Custom Provider đang được cấu hình.
     return _global_adapter
 
 
 def set_custom_provider_adapter(adapter: CustomProviderAdapter) -> None:
-    """Set the CustomProviderAdapter to use."""
+    # Thiết lập bộ tiếp nhận Custom Provider dùng cho UI.
     global _global_adapter
     _global_adapter = adapter

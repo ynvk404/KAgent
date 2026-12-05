@@ -1,4 +1,4 @@
-"""Requested-goal records and deterministic vulnerability-class extraction."""
+# Bản ghi mục tiêu và nhận diện lớp lỗ hổng từ yêu cầu kiểm thử.
 
 from __future__ import annotations
 
@@ -150,13 +150,9 @@ def extract_requested_classes(
     *,
     registered_classes: tuple[str, ...] | list[str] = (),
 ) -> list[str]:
-    #Hàm extract_requested_classes() nằm trong workflow/planning/goals.py
-    #và có nhiệm vụ trích xuất các loại lỗ hổng mà người dùng thực sự yêu cầu kiểm thử từ promp
-    """Extract canonical classes mentioned in operational clauses.
-
-    Taxonomy aliases and registered validator class labels are inputs. Skill
-    triggers and prerequisite metadata are intentionally not considered.
-    """
+    # Trích các lớp lỗ hổng người dùng thực sự yêu cầu; không biến ví dụ hoặc lời phủ định thành mục tiêu.
+    # Lấy lớp chuẩn được nêu trong phần yêu cầu hành động.
+    # Dùng bí danh taxonomy và lớp của validator; không lấy trigger hoặc requires của Skill làm lớp được yêu cầu.
     if not isinstance(text, str) or not text.strip():
         return []
 
@@ -192,14 +188,13 @@ def extract_requested_classes(
                     if _is_negated(clause, match.start()):
                         continue
                     spans.append((match.start(), match.end(), canonical))
-        # Explicit structured labels remain usable without an action verb,
-        # and merge with text mentions by their original source offsets.
+        # Nhãn có cấu trúc vẫn dùng được khi thiếu động từ hành động;
+        # hợp nhất các lần nhắc theo đúng vị trí trong yêu cầu gốc.
         for match in _STRUCTURED_CLASS_RE.finditer(clause):
             canonical = normalize_candidate_class(match.group(1))
             if canonical and not _is_negated(clause, match.start()):
                 spans.append((match.start(), match.end(), canonical))
-        # Greedy left-to-right longest match prevents short aliases from
-        # creating a second class inside a longer class label.
+        # Ưu tiên cụm dài nhất từ trái sang phải để bí danh ngắn không tạo thêm lớp bên trong tên lớp dài.
         chosen: list[tuple[int, int, str]] = []
         for item in sorted(spans, key=lambda span: (span[0], -(span[1] - span[0]), span[2])):
             if any(item[0] < old[1] and old[0] < item[1] for old in chosen):

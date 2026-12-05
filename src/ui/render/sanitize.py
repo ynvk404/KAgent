@@ -1,4 +1,4 @@
-"""Sanitize presentation copies before previewing, rendering, or copying."""
+# Làm sạch bản sao trước khi xem trước, hiển thị hoặc sao chép.
 from __future__ import annotations
 
 import re
@@ -8,17 +8,15 @@ from src.tools.common.approval_display import redact_approval
 
 
 def sanitize_text(text: str) -> str:
-    # Escape every executable C0/C1 control, including incomplete ESC/CSI/OSC
-    # fragments, before trusted application formatting is applied. Visible
-    # escapes preserve the preview's content without interpreting terminal
-    # commands. Newlines, tabs, and ordinary Unicode remain readable.
+    # Escape ký tự điều khiển C0/C1 và mảnh ESC/CSI/OSC trước định dạng tin cậy.
+    # Hiển thị dạng ký tự thay vì thực thi lệnh terminal; giữ xuống dòng, tab và Unicode thường.
     text = text.replace("\r\n", "\n")
     text = re.sub(
         r"[\x00-\x08\x0b-\x1f\x7f-\x9f]",
         lambda match: f"\\x{ord(match.group()):02x}",
         text,
     )
-    # An interrupted stream may contain only the opening half of a key block.
+    # Luồng ngắt có thể chỉ chứa nửa đầu khối khóa riêng tư.
     text = re.sub(
         r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)",
         "[REDACTED PRIVATE KEY]", text,

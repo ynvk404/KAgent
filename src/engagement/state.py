@@ -101,7 +101,7 @@ class EngagementState:
         return origin, changed
 
     def initialize_target(self, url: str) -> bool:
-        """Set the default exact-origin scope; return whether the origin changed."""
+        # Thiết lập phạm vi mặc định đúng origin; trả về việc origin có thay đổi hay không.
         _, changed = self.reset_to_origin(url)
         return changed
 

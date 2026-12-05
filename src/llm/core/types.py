@@ -20,9 +20,7 @@ class FunctionCall:
     name: str
     arguments: str
 
-# ============================================================================
-# Provider Metadata
-# ============================================================================
+# ===== THÔNG TIN PROVIDER =====
 
 @dataclass(slots=True)
 class GeminiProvider:
@@ -32,9 +30,7 @@ class GeminiProvider:
 class ToolProvider:
     gemini: GeminiProvider | None = None
 
-# ============================================================================
-# Tool Call
-# ============================================================================
+# ===== YÊU CẦU GỌI CÔNG CỤ =====
 
 @dataclass(slots=True)
 class ToolCall:
@@ -43,48 +39,44 @@ class ToolCall:
     type: Literal["function"] = "function"
     provider: ToolProvider | None = None
 
-# ============================================================================
-# Message
-# ============================================================================
+# ===== THÔNG ĐIỆP HỘI THOẠI =====
 
 @dataclass(slots=True)
 class Message:
     role: Role
     content: str
-    # Provider state which must stay distinct from the user-visible answer.
-    # DeepSeek requires this to be replayed on tool-enabled follow-up calls.
+    # Trạng thái riêng của Provider tách khỏi câu trả lời hiển thị.
+    # DeepSeek cần gửi lại phần này khi tiếp tục lượt gọi có công cụ.
     reasoning_content: str | None = None
     tool_calls: list[ToolCall] | None = None
     tool_call_id: str | None = None
     name: str | None = None
-    # Internal tool outcome; providers serialize only the established fields.
+    # Kết quả công cụ nội bộ; Provider chỉ tuần tự hóa các trường giao thức đã định.
     tool_status: str | None = None
     tool_error_kind: str | None = None
     tool_http_status: int | None = None
     tool_truncated: bool = False
     tool_runtime: RuntimeMetadata | None = None
-    # Controller-only token-saving descriptors; never evidence or approval.
+    # Tham chiếu giúp bộ điều khiển tiết kiệm token; không phải Evidence hoặc quyền đã duyệt.
     tool_result_refs: list[dict[str, Any]] | None = None
     tool_result_scope: dict[str, str] | None = None
-    # Archival injection provenance only. Live skill admission is never restored.
+    # Chỉ lưu nguồn gốc lần chèn Skill; không khôi phục quyền dùng Skill đang hoạt động.
     skill_activation: dict[str, str] | None = None
-    # A persisted restriction survives compaction; this can never grant access.
+    # Ràng buộc còn hiệu lực sau thu gọn; trường này không cấp quyền truy cập.
     skill_admission_required: bool = False
-    # Archival HTTP content provenance; never an execution/evidence grant.
-    # Only Agent admission assigns it; private session serialization preserves it.
+    # Lưu nguồn nội dung HTTP do Agent tiếp nhận, không cấp quyền thực thi hoặc đọc Evidence.
+    # Quá trình lưu phiên riêng tư giữ lại thông tin nguồn này.
     http_response_sources: list[str] | None = None
-    # Transient freshness binding, deliberately absent from saved sessions.
+    # Dấu kiểm tra độ mới chỉ có trong Runtime, không lưu trong phiên.
     http_runtime_stamp: tuple | None = None
-    # Internal provenance prevents provider-private state from crossing adapters.
+    # Nguồn gốc nội bộ ngăn trạng thái riêng của Provider truyền sang bộ tiếp nhận khác.
     provider_state_provider: str | None = None
     provider_state_model: str | None = None
-    # Gemini REST parts in original order. Signed thought parts are retained
-    # only for exact provider replay and must never enter rendered artifacts.
+    # Giữ thứ tự các phần Gemini; phần suy nghĩ có chữ ký chỉ phục vụ phát lại chính xác.
+    # Không đưa chúng vào hiện vật hiển thị.
     gemini_parts: list[dict[str, Any]] | None = None
 
-# ============================================================================
-# Tool Definition
-# ============================================================================
+# ===== ĐỊNH NGHĨA CÔNG CỤ =====
 
 @dataclass(slots=True)
 class ToolFunction:
@@ -97,9 +89,7 @@ class ToolSpec:
     function: ToolFunction
     type: Literal["function"] = "function"
 
-# ============================================================================
-# Chat
-# ============================================================================
+# ===== YÊU CẦU VÀ KẾT QUẢ LLM =====
 
 @dataclass(slots=True)
 class ChatRequest:
@@ -107,11 +97,10 @@ class ChatRequest:
     messages: list[Message]
     tools: list[ToolSpec] | None = None
     stream: bool | None = None
-    # None leaves provider defaults intact; otherwise this is the user's
-    # explicit thinking-mode preference for providers that support it.
+    # None giữ mặc định Provider; giá trị khác là lựa chọn suy nghĩ tường minh nếu Provider hỗ trợ.
     thinking_enabled: bool | None = None
-    # Generic level: callers may request a level, or pass the level selected
-    # for an entire Agent turn. Adapters re-check model support before encoding.
+    # Mức chung do bên gọi yêu cầu hoặc đã chọn cho cả lượt Agent.
+    # Bộ tiếp nhận kiểm tra lại khả năng mô hình trước khi mã hóa.
     reasoning_level: ReasoningLevel | None = None
     requested_reasoning_level: ReasoningLevel | None = None
 
@@ -135,9 +124,7 @@ class ChatResponse:
     retry_count: int | None = None
     retry_wait_ms: float | None = None
 
-# ============================================================================
-# Helpers
-# ============================================================================
+# ===== ĐỌC THAM SỐ CÔNG CỤ =====
 
 def parsed_args(call: FunctionCall) -> dict[str, Any]:
     if not call.arguments:

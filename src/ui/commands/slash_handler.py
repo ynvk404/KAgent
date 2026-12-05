@@ -408,8 +408,7 @@ def handle_slash(app: "KAgent", raw: str) -> bool:
             if changing and agent.is_running():
                 dispatch(Append(entry=TranscriptEntry(kind="error", text="/burp: a turn is already running. Selection cannot change.")))
                 return True
-            # Synchronous selection makes a following prompt see exactly this
-            # snapshot; no scheduled task can select after that prompt starts.
+            # Chọn bản chụp đồng bộ để Prompt kế tiếp thấy đúng lựa chọn này, không bị tác vụ đến muộn đổi nguồn.
             if (sub in {"list", "all"} and len(rest) != 1) or (sub == "use" and len(rest) > 2):
                 if changing:
                     agent.cancel_capture_selection()
@@ -721,10 +720,7 @@ def handle_slash(app: "KAgent", raw: str) -> bool:
             return True
 
         if u.lower() == "clear":
-            # State + system prompt rebuild happen synchronously right here
-            # so the very next turn is guaranteed to see the cleared target
-            # in its context — this must not depend on the event loop
-            # scheduling an async task before the user's next message runs.
+            # Xóa đích và dựng Prompt đồng bộ ngay để lượt kế tiếp thấy trạng thái mới, không phụ thuộc lịch tác vụ.
             apply_clear = getattr(agent, "apply_target_clear", None)
             if callable(apply_clear):
                 apply_clear()
@@ -772,11 +768,8 @@ def handle_slash(app: "KAgent", raw: str) -> bool:
             )
             return True
 
-        # Same fix here: set_base_url + rebuild_system_prompt + history
-        # patch run synchronously, so agent.history[0] already contains
-        # the new target before this function returns. Only the disk
-        # write (agent.save()) is pushed to the background — it doesn't
-        # affect what the next turn sees.
+        # Đổi đích, dựng Prompt và sửa lịch sử đồng bộ trước khi trả về.
+        # Chỉ việc ghi đĩa chạy nền; ngữ cảnh lượt kế tiếp đã nhận đích mới.
         apply_target = getattr(agent, "apply_target_base_url", None)
         if callable(apply_target):
             apply_target(normalized)
@@ -1174,15 +1167,13 @@ async def _handle_model(app: "KAgent", rest: list[str], dispatch) -> None:
             ProviderChange(
                 backend=model_backend,
                 model=m,
-                # Resolve the active profile again inside the config
-                # transaction; discovery may have overlapped a profile edit.
+                # Phân giải lại hồ sơ trong giao dịch cấu hình vì tìm mô hình có thể trùng lúc sửa hồ sơ.
                 base_url=None,
                 api_key=None,
                 custom_provider_id=custom_provider_id,
             )
         )
-        # The banner contains the active model, so refresh it along with the
-        # successful switch while preserving the confirmation message.
+        # Làm mới banner chứa mô hình đang dùng sau đổi thành công, vẫn giữ lời xác nhận.
         dispatch(Clear())
         dispatch(Append(entry=TranscriptEntry(kind="system", text=f"model set to {m}")))
     except Exception as err:

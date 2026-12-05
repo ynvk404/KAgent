@@ -56,7 +56,7 @@ def _sensitive_action(req: BridgedPermissionRequest) -> tuple[str, str, str] | N
 
 
 def _framed_action(req: BridgedPermissionRequest) -> tuple[str, str, str] | None:
-    """Return the existing structured action and any explanatory remainder."""
+    # Lấy hành động có cấu trúc và phần giải thích còn lại từ yêu cầu quyền.
     detail = req.detail
     sensitive = _sensitive_action(req)
     if sensitive is not None:
@@ -94,7 +94,7 @@ class PermissionModal:
         self.req = req
 
     def _review_kind(self) -> str:
-        """Recognize internal reviews by their verified producer contract."""
+        # Nhận diện lượt rà soát nội bộ qua hợp đồng đã kiểm tra của bên tạo.
         req = self.req
         source, _, rest = req.detail.partition("\n")
         if (req.tool == "http_capture_credentials" and req.force_operator and req.no_session_cache
@@ -105,7 +105,7 @@ class PermissionModal:
         return ""
 
     def _capture_detail(self, detail: str) -> str:
-        # These are configured limits, not a countdown or a freshly renewed TTL.
+        # Đây là giới hạn cấu hình, không phải đếm ngược hoặc thời hạn vừa gia hạn.
         head, sep, tail = detail.partition("\nCurrent HTTP execution limits: ")
         limits, boundary, request = tail.partition("\n\n")
         lifetime, separator, rest = limits.partition("; ")
@@ -113,8 +113,7 @@ class PermissionModal:
                 and lifetime.endswith("s") and rest.startswith("requests <= ")):
             return (head + "\nReviewed HTTP limits: configured lifetime: "
                     + lifetime.removeprefix("expires in ") + "; " + rest + "\n\n" + request)
-        # Unrecognized/session formats retain all producer text; the heading
-        # clarifies that no remaining lifetime/quota has been calculated here.
+        # Dạng chưa nhận biết giữ toàn văn; tiêu đề làm rõ chưa tính hạn hoặc ngân sách còn lại.
         return detail.replace("\nCurrent HTTP execution limits: ",
                               "\nReviewed HTTP limits (configured, not remaining): ", 1)
 
@@ -157,7 +156,7 @@ class PermissionModal:
 
     def _other_presentation(self, detail: str, supports_reuse: bool) -> tuple[str, str, bool]:
         req = self.req
-        # Preserve Native HTTP's existing presentation, including its fallback.
+        # Giữ cách trình bày HTTP gốc và phương án dự phòng hiện có.
         if req.tool in {"http", "http_lab_grant"}:
             return req.summary, detail, False
         if req.tool in {"content_discovery", "service_discovery"}:
@@ -194,11 +193,8 @@ class PermissionModal:
         return req.summary, detail, req.summary == req.tool
 
     def _preview_detail(self) -> tuple[str, tuple[str, ...]]:
-        """Omit native HTTP presentation metadata without changing the request.
-
-        Only strip complete producer-owned suffixes. Unknown layouts and
-        metadata-like text inside command/payload content remain visible.
-        """
+        # Bỏ metadata trình bày HTTP gốc khỏi bản xem trước mà không đổi yêu cầu.
+        # Chỉ bỏ hậu tố đầy đủ do bên tạo sở hữu; giữ bố cục chưa biết và văn bản giống metadata trong payload.
         detail = self.req.detail
         if self.req.tool not in {"http", "http_lab_grant"}:
             return detail, ()
@@ -228,11 +224,10 @@ class PermissionModal:
                         method, url = request.split("\n", 1)[0].split(" ", 1)
                         origin = HTTPOrigin.from_url(url)
                     except ValueError:
-                        # Unknown action identity: retain supplied warnings.
+                        # Chưa nhận diện hành động thì giữ nguyên các cảnh báo đã cung cấp.
                         return preview, ()
                     notices: list[str] = []
-                    # Both facts come from the native execution preview. The
-                    # scheme only determines whether disabled TLS is relevant.
+                    # Cả hai sự kiện lấy từ xem trước thực thi gốc; scheme chỉ quyết định cảnh báo tắt TLS có liên quan.
                     if origin.scheme == "https":
                         notices.append("TLS verification: off")
                     redirects = metadata.group("redirects")
@@ -250,8 +245,7 @@ class PermissionModal:
         return detail, ()
 
     def _supports_reuse(self) -> bool:
-        # The bridge remains authoritative at decision time. Do not advertise
-        # a reusable decision for a review whose lifecycle has already ended.
+        # Cầu nối kiểm tra quyền tại lúc quyết định; không mời tái dùng lượt rà soát đã hết vòng đời.
         try:
             return self.req.supports_session and (
                 self.req.is_current is None or self.req.is_current()
@@ -282,7 +276,7 @@ class PermissionModal:
         if self.req.tool == "http":
             return "trust origin"
         if self.req.tool in {"file_write", "FileWriteTool", "file_edit", "FileEditTool"}:
-            # The authoritative scope row names the exact file or artifact root.
+            # Dòng phạm vi có thẩm quyền chỉ rõ file hoặc gốc hiện vật được tin cậy.
             return "trust artifact root" if (self.req.session_scope_display or "").startswith(("writes under ", "edits under ")) else "trust file scope"
         return "trust scope"
 
@@ -306,7 +300,7 @@ class PermissionModal:
         if kind == "capture":
             preview = self._capture_detail(preview)
         summary, preview, other_compact = self._other_presentation(preview, supports_reuse)
-        # Framing operates on the presentation copy, never the reviewed request.
+        # Đóng khung bản sao trình bày, không sửa yêu cầu đang được duyệt.
         action = _framed_action(replace(req, detail=preview))
         parts: list[RenderableType] = [] if action or kind or other_compact else [Text(f"Tool: {display_tool_name(req.tool)}")]
 

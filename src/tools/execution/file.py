@@ -36,7 +36,7 @@ WRITE_DIR_MODE = 0o755
 
 
 def _artifact_permission_hints(path: str, verb: str) -> PermissionHints:
-    """Keep broad trust limited to generated output inside this project."""
+    # Chỉ áp dụng tin cậy rộng hơn cho đầu ra được tạo trong gốc hiện vật của dự án này.
     resolved = Path(real_resolve(str(Path(path).expanduser().resolve())))
     artifact_root = project_artifact_root().resolve()
     canonical_project = project_root().resolve()

@@ -1,4 +1,4 @@
-"""Validate runtime dictionary and typed tool specs before provider encoding."""
+# Kiểm tra mô tả công cụ dạng từ điển và có kiểu trước khi mã hóa cho Provider.
 from __future__ import annotations
 
 from typing import Any

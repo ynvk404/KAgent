@@ -1,4 +1,4 @@
-"""Rich formatting for UI modal renderables."""
+# Định dạng các hộp thoại UI bằng Rich.
 
 from rich.console import RenderableType
 from rich.text import Text
@@ -142,7 +142,7 @@ def _modal_text(
             else:
                 text.append(line, style=f"bold {accent_style}")
             if ui.light:
-                # Selection is UI, but preserve the existing selected state marker.
+                # Giữ dấu trạng thái lựa chọn hiện có khi đổi hình thức trình bày.
                 for marker in ("[on]", "[off]", "[…]"):
                     if line[2:].startswith(marker):
                         start = line_start + 2

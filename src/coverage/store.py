@@ -44,7 +44,7 @@ class CoverageEntry:
     notes: str | None = None
     observationIds: list[str] | None = None
     context: CoverageContext | None = None
-    # Fingerprints are dedup aliases, not request/provenance data.
+    # Dấu vân tay chỉ là bí danh chống trùng, không chứa dữ liệu yêu cầu hoặc nguồn.
     resultIds: list[str] | None = None
 
 
@@ -66,7 +66,7 @@ class CoverageStore:
         self.path = Path(path).resolve()
         self.legacy_path = Path(legacy_path).resolve() if legacy_path else None
         self.diagnostics = diagnostics
-
+        # Lưu các bản ghi độ bao phủ trong bộ nhớ theo khóa tra cứu
         self.entries: dict[str, CoverageEntry] = {}
 
         self.loaded = False
@@ -160,7 +160,7 @@ class CoverageStore:
         return entries
 
     def _quarantine(self) -> None:
-        """Move an unusable store aside so the next save cannot destroy it."""
+        # Cất riêng kho không đọc được để lần lưu kế tiếp không phá dữ liệu cũ.
         suffix = secrets.token_hex(3)
         backup: Path | None = None
         for i in range(100):
@@ -239,8 +239,7 @@ class CoverageStore:
         previous_ids = list(prev.observationIds or []) if prev else []
         if prev and normalized_observation_id and normalized_observation_id in previous_ids:
             return prev
-        # A tuple managed by structured validation results must be retested
-        # through another ValidationResult, which supplies a stable identity.
+        # Mục đã do kết quả cấu trúc quản lý phải kiểm thử lại qua ValidationResult có định danh ổn định.
         if prev and previous_ids and not normalized_observation_id:
             return prev
         next_ids = previous_ids
@@ -269,17 +268,18 @@ class CoverageStore:
 
         return merged
 
+    # Lưu hoặc cập nhật kết quả xác minh trong Coverage
     async def ensure_validation_mark(
         self, *, endpoint: str, param: str, vulnClass: str,
         status: CoverageStatus, notes: str, observation_id: str,
         legacy_observation_ids: tuple[str, ...] = (),
         context: CoverageContext | None = None,
     ) -> CoverageEntry:
-        """Persist the current logical observation without counting retries."""
+        # Lưu quan sát logic hiện tại mà không đếm trùng các lần thử ghi lại.
         await self.load()
         endpoint = normalize_contextual_endpoint(endpoint, context) if context is not None else _normalize_endpoint(endpoint)
-        # An observation already bound to richer canonical context must not be
-        # downgraded by a sparse resumed record. Conflicts are separate variants.
+        # Không hạ quan sát đã có ngữ cảnh đầy đủ thành bản khôi phục thưa dữ liệu.
+        # Ngữ cảnh mâu thuẫn là biến thể riêng.
         if context is not None:
             compatible = [entry for entry in self.entries.values()
                           if entry.context is not None and observation_id in (entry.observationIds or [])
@@ -294,6 +294,7 @@ class CoverageStore:
                 context = compatible[0].context
                 assert context is not None
                 endpoint = normalize_contextual_endpoint(endpoint, context)
+        # Xác định đúng tổ hợp Coverage và quan sát logic, gồm các bí danh từ phiên bản cũ.
         key = _key_of(endpoint, param.strip(), normalize_candidate_class(vulnClass), context)
         existing = self.entries.get(key)
         existing_ids = list(existing.observationIds or []) if existing else []
@@ -304,8 +305,7 @@ class CoverageStore:
             retained_ids = [item for item in existing_ids if item not in legacy_ids]
             if observation_id not in retained_ids:
                 retained_ids.append(observation_id)
-            # Earlier versions counted unique result fingerprints. Collapse
-            # those known attempts for this candidate into one logical check.
+            # Phiên bản cũ đếm từng dấu vân tay; gộp các lượt đã biết thành một kiểm tra logic của Candidate.
             collapsed = max(0, len(matched_legacy_ids) - 1)
             existing.count = max(1, existing.count - min(collapsed, existing.count - 1))
             existing.observationIds = retained_ids[-20:]
@@ -313,14 +313,14 @@ class CoverageStore:
             existing.notes = notes
             existing.lastSeen = int(time.time() * 1000)
             self._queue_save()
+        # Quan sát đã có chỉ cập nhật kết quả; bản cũ phù hợp có thể được nhận để tránh đếm hai lần.
         elif existing and observation_id in existing_ids:
             existing.status = status
             existing.notes = notes
             existing.lastSeen = int(time.time() * 1000)
             self._queue_save()
         elif existing and not existing_ids and existing.status == status:
-            # Adopt a matching legacy/manual observation as this structured
-            # result instead of counting the two persistence paths twice.
+            # Nhận quan sát cũ hoặc thủ công tương ứng để tránh đếm hai lần qua hai đường lưu.
             existing.observationIds = [observation_id]
             existing.notes = notes
             existing.lastSeen = int(time.time() * 1000)
@@ -330,6 +330,7 @@ class CoverageStore:
                 endpoint=endpoint, param=param, vulnClass=vulnClass,
                 status=status, notes=notes, observation_id=observation_id, context=context,
             )
+        # Giữ các bí danh kết quả rồi chờ ghi xong; lỗi lưu phải báo cho Workflow biết chưa đồng bộ.
         if context is not None:
             existing.resultIds = sorted(set(existing.resultIds or []) | legacy_ids)[-20:] or None
             self._queue_save()
@@ -342,7 +343,7 @@ class CoverageStore:
         self, *, endpoint: str, param: str, vulnClass: str,
         context: CoverageContext | None = None,
     ) -> CoverageEntry | None:
-        """Exact identity only; omitted context selects a legacy/unspecified row."""
+        # Chỉ lấy đúng định danh; bỏ ngữ cảnh sẽ chọn bản ghi cũ hoặc chưa xác định.
         await self.load()
         return self.entries.get(
             _key_of(
@@ -357,11 +358,8 @@ class CoverageStore:
         self, *, endpoint: str, param: str, vulnClass: str, context: CoverageContext,
         expected_notes: str, previous: CoverageEntry | None,
     ) -> None:
-        """Undo only this failed revision's projection, preserving other rows.
-
-        A newer mark has different notes and must not be overwritten by a
-        delayed rollback. Callers serialize canonical workflow mutations.
-        """
+        # Hoàn tác riêng phần chiếu của phiên bản ghi thất bại, giữ các dòng khác.
+        # Không để hoàn tác đến muộn ghi đè mốc mới có ghi chú khác; bên gọi tuần tự hóa thay đổi Workflow chuẩn.
         await self.load()
         key = _key_of(normalize_contextual_endpoint(endpoint, context), param.strip(),
                       normalize_candidate_class(vulnClass), context)
@@ -378,6 +376,7 @@ class CoverageStore:
         if self.last_save_error is not None:
             raise OSError("coverage rollback could not be persisted") from self.last_save_error
 
+    # Liệt kê các bản ghi độ bao phủ theo bộ lọc
     async def list(
         self,
         *,
@@ -429,11 +428,11 @@ class CoverageStore:
 
         return result
 
-
+    # Tìm các tổ hợp kiểm thử chưa có bản ghi độ bao phủ
     async def untested(
         self, candidates: list[dict], vulnClasses: list[str],
     ) -> list[dict]:
-        """Unknown/legacy and explicit context queries never match siblings."""
+        # Truy vấn ngữ cảnh chưa rõ/cũ và ngữ cảnh tường minh không khớp lẫn các biến thể.
         await self.load()
         out: dict[str, dict] = {}
         for candidate in candidates:
@@ -455,7 +454,7 @@ class CoverageStore:
                         out[key]["context"] = asdict(context)
         return [out[key] for key in sorted(out)]
 
-
+    # Tổng hợp độ bao phủ theo trạng thái và lớp lỗ hổng
     async def summary(self) -> CoverageSummary:
 
         await self.load()
@@ -470,8 +469,8 @@ class CoverageStore:
 
         by_vuln: dict[str, int] = {}
 
-        # A legacy row can mirror the same results as a contextual row. Keep
-        # it intact on disk/list, but count its known observations only once.
+        # Bản ghi cũ có thể phản chiếu cùng kết quả của bản có ngữ cảnh.
+        # Vẫn giữ trên đĩa và danh sách nhưng chỉ đếm quan sát đã biết một lần.
         covered_ids = {identity for entry in self.entries.values() if entry.context is not None
                        for identity in [*(entry.observationIds or []), *(entry.resultIds or [])]}
         rows = [entry for entry in self.entries.values()
@@ -509,8 +508,7 @@ class CoverageStore:
         while self.saving is not None:
             saving = self.saving
             await saving
-            # A cancelled/failed save loop may exit before clearing its own
-            # reference. Never spin synchronously on an already-finished task.
+            # Tác vụ lưu bị hủy hoặc lỗi có thể chưa xóa tham chiếu; không quay vòng trên tác vụ đã xong.
             if self.saving is saving:
                 self.saving = None
 
@@ -543,10 +541,8 @@ class CoverageStore:
             self._run_save_loop()
         )
         self.saving = saving
-        # Textual installs asyncio.eager_task_factory on supported Python
-        # versions. The coroutine can therefore finish, clear self.saving,
-        # and return from create_task() before this assignment occurs. Avoid
-        # retaining that completed task, which would make flush() busy-loop.
+        # Textual có thể chạy coroutine ngay trong create_task, khiến lưu xong trước khi gán tham chiếu.
+        # Không giữ tác vụ đã xong vì flush có thể quay vòng liên tục.
         if saving.done():
             self.saving = None
 

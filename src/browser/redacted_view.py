@@ -1,4 +1,4 @@
-"""Model-facing capture views; complete request bytes stay runtime-only."""
+# Dựng góc nhìn capture cho LLM; toàn bộ byte yêu cầu chỉ nằm ở Runtime.
 from __future__ import annotations
 
 from dataclasses import asdict, is_dataclass
@@ -66,14 +66,13 @@ def request_view(value: Any) -> dict[str, Any]:
             row[key] = redact(redact_request_context(row[key], content_type))
         elif key in row:
             row[key] = redact_values(redact_payload(row[key]))
-    # Operator-selected response passthrough: preserve captured content,
-    # including credentials and malformed bodies. Request/URL/header guards
-    # above and below remain independent of the response body.
+    # Chế độ chuyển nguyên phản hồi do người vận hành chọn giữ cả thông tin xác thực hoặc phần thân lỗi.
+    # Các bảo vệ yêu cầu, URL và header hoạt động độc lập với phần thân phản hồi.
     if isinstance(row.get("url"), str):
         try:
             parsed = urlsplit(cast(str, row["url"]))
-            # Userinfo belongs only to the runtime baseline. Even a partially
-            # masked credential-bearing URL must not become model/UI context.
+            # Userinfo chỉ thuộc yêu cầu gốc ở Runtime.
+            # Không đưa URL mang thông tin xác thực, kể cả đã che một phần, vào ngữ cảnh LLM hoặc UI.
             safe_url = urlunsplit(parsed._replace(netloc=parsed.netloc.rsplit("@", 1)[-1]))
         except ValueError:
             safe_url = "[Invalid capture URL omitted]"
@@ -82,7 +81,7 @@ def request_view(value: Any) -> dict[str, Any]:
 
 
 def request_excerpt(value: Any, body_max_chars: Any = None) -> dict[str, Any]:
-    """Shared Native/MCP response excerpt; no response redaction or suffix."""
+    # Lấy đoạn phản hồi dùng chung Native/MCP, không che phản hồi hoặc thêm hậu tố.
     cap = (min(BODY_STRING_CAP, max(0, body_max_chars))
            if isinstance(body_max_chars, int) and not isinstance(body_max_chars, bool)
            else 4000)

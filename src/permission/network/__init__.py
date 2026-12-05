@@ -1,1 +1,1 @@
-"""HTTP grants and operator controls with scoped HTTP/socket transport."""
+# Quyền HTTP và điều khiển của người vận hành, cùng cơ chế gửi HTTP/socket trong phạm vi.

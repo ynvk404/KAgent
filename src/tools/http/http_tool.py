@@ -41,7 +41,7 @@ REQUEST_PREVIEW_CHARS = 4000
 
 
 class _NavigationParser(HTMLParser):
-    """Inspect only the bounded captured HTML, without retaining field values."""
+    # Phân tích phần HTML đã capture trong giới hạn, không giữ giá trị trường nhập.
 
     def __init__(self):
         super().__init__()
@@ -130,8 +130,7 @@ class HTTPTool(Tool):
         return True
 
     def _validate_input_types(self, args: dict) -> None:
-        # Direct adapter callers historically omit the workflow phase;
-        # Registry dispatch still enforces its required published field.
+        # Bên gọi trực tiếp cũ có thể bỏ giai đoạn Workflow; Registry vẫn bắt trường đã công bố.
         string_fields(args, optional=(
             'phase', 'url', 'candidate_id', 'method', 'body', 'mutation_value',
             'input_path', 'old_value', 'auth_context_ref', 'profile',
@@ -228,13 +227,13 @@ class HTTPTool(Tool):
                 headers.setdefault('Accept', 'text/html,application/xhtml+xml,*/*;q=0.8' if context == 'navigation' else 'application/json, */*;q=0.8')
             else:
                 headers['user-agent'] = NATIVE_USER_AGENT
-        # Prepare the actual HTTPX Request once, including Host/Content-Length.
-        # send(request) does not merge client defaults/cookies after approval.
+        # Chuẩn bị yêu cầu HTTPX thực tế một lần, gồm Host và Content-Length.
+        # send không gộp mặc định hoặc cookie của client thêm sau phê duyệt.
         request = httpx.Request(args.get('method', 'GET').upper(), resolved,
                                 headers=headers, content=arg_string(args, 'body').encode('utf-8'))
         if request.url.username or request.url.password:
-            # HTTPX otherwise derives BasicAuth during send(), after approval.
-            # Materialize it now and remove credentials from the displayed URL.
+            # HTTPX thường sinh BasicAuth lúc send; tạo trước để duyệt đúng nội dung.
+            # Đồng thời bỏ thông tin xác thực khỏi URL hiển thị.
             request = next(httpx.BasicAuth(request.url.username, request.url.password).auth_flow(request))
             request.url = request.url.copy_with(username=None, password=None)
         self.context_store.add_identity(request, arg_string(args, 'auth_context_ref') or None)
@@ -245,7 +244,7 @@ class HTTPTool(Tool):
         return action, request, None
 
     def captured_baseline(self, candidate):
-        """Shared expert/generic provenance checks; raw data stays in runtime."""
+        # Kiểm tra nguồn dùng chung cho chuyên gia và generic; dữ liệu thô vẫn chỉ ở Runtime.
         if self.workflow is None or self.capture_store is None:
             raise ValueError('captured replay is unavailable in this runtime')
         if candidate is None or not candidate.baseline_request_ref:
@@ -331,10 +330,8 @@ class HTTPTool(Tool):
         try:
             self._validate_input_types(args)
         except ValueError as exc:
-            # Standalone presentation callers historically tolerate malformed
-            # headers. Show an explicitly invalid proposal without preparing
-            # a request or modifying identity/context state. Registry never
-            # reaches this branch because it validates before review.
+            # Bên gọi trình bày trực tiếp vẫn được xem đề xuất lỗi header mà không chuẩn bị yêu cầu.
+            # Registry không tới nhánh này vì đã kiểm tra trước khi xin quyền.
             return {'summary': 'http: invalid arguments', 'detail': redact_approval(
                 f'invalid arguments: {exc}\n'
                 f'proposed request (not prepared): {arg_string(args, "method") or "GET"} '
@@ -364,11 +361,12 @@ class HTTPTool(Tool):
             invocation.cancel()
             await asyncio.gather(invocation, return_exceptions=True)
 
+    # Bao vòng đời gọi HTTP và phân biệt trạng thái chờ quyền, bị chặn hoặc bị hủy.
     async def _run_invocation(self, args, signal, prompter) -> ToolOutput:
         self._validate_input_types(args)
         policy = policy_for(prompter)
         boundary = policy.generic_validation if policy is not None else None
-        # A restored generic status cannot obtain compatibility-mode HTTP.
+        # Trạng thái generic khôi phục không được nhận quyền HTTP qua chế độ tương thích.
         if policy is None and self.workflow is not None:
             from src.workflow.validation.route import GENERIC_VALIDATOR, resolve_validation_route
             objective = self.workflow.objective
@@ -389,12 +387,11 @@ class HTTPTool(Tool):
         try:
             return await self._execute_invocation(args, signal, prompter, probe)
         except CaptureReplayPending as exc:
-            # A capture needing repair/review blocks only this request. Raising
-            # UserControlledRefusal would terminate the Agent's entire batch.
+            # Capture cần sửa hoặc rà soát chỉ chặn yêu cầu này.
+            # Không ném UserControlledRefusal làm dừng cả loạt công cụ của Agent.
             return ToolOutput(str(exc), status='pending', error_kind='permission_pending')
         except HTTPPending:
-            # Scheduler pressure has not sent a request and is not a
-            # terminal denial or vulnerability conclusion.
+            # Áp lực xếp lịch chưa gửi yêu cầu, chưa phải từ chối cuối hoặc kết luận lỗ hổng.
             raise
         except UserControlledRefusal as exc:
             failure = exc
@@ -405,6 +402,7 @@ class HTTPTool(Tool):
                 if failure is not None:
                     boundary.record_blocker(probe, failure)
 
+    # Chuẩn bị yêu cầu hiệu lực và điều phối từng bước gửi, kể cả chuyển hướng trong giới hạn.
     async def _execute_invocation(self, args, signal, prompter, generic_probe=None) -> ToolOutput:
         if isinstance(prompter, YoloPrompter):
             prompter.bind_http_permissions(self.permissions)
@@ -440,8 +438,7 @@ class HTTPTool(Tool):
             try:
                 result, location, cookie_updated = await self._dispatch(action, request, receipt, policy, signal, prompter, identity, generic_probe, args)
             except httpx.ConnectError as error:
-                # A later redirect hop cannot prove the original operation had
-                # no effects. Keep all multi-hop failures unmatched.
+                # Lỗi ở bước chuyển hướng sau không chứng minh thao tác đầu không có tác động; không gắn biên nhận khớp.
                 if max_redirects:
                     setattr(error, 'recovery_receipt', None)
                 raise
@@ -511,8 +508,9 @@ class HTTPTool(Tool):
             output.http_stamp = policy.stamp()
         return output
 
+    # Gửi một yêu cầu HTTP đã ràng buộc quyền, thu phản hồi có giới hạn và công bố Observation.
     async def _dispatch(self, action, request, receipt, policy, signal, prompter, identity=None, generic_probe=None, generic_args=None) -> tuple[ToolOutput, str | None, bool]:
-        # Independent gate: generic Registry approval cannot coalesce this gate.
+        # Cổng độc lập; phê duyệt Registry chung không gộp được lần rà soát này.
         active_check = policy.active_review_check() if policy is not None else lambda: True
         try:
             private_reason = await gate_private_request(
@@ -527,15 +525,13 @@ class HTTPTool(Tool):
         receipt = self.permissions.dispatch_receipt(receipt, action, signal, self.target.revision)
         evidence_store = policy.observations if policy else getattr(self, "evidence_store", None)
         def check_response_current(*, partial: bool = False) -> None:
-            # Admission authorizes this dispatch, not publication after an
-            # awaited send/body read has crossed a scope or ownership change.
+            # Quyền gửi lần này không cho công bố kết quả sau khi chờ mạng đã vượt thay đổi phạm vi hoặc chủ sở hữu.
             if not partial:
                 check_cancelled(signal)
             self.permissions.sync_target()
             if evidence_store is None:
-                # Legacy standalone callers can receive redacted historical
-                # traffic without publishing an observation. Cookie/context
-                # extraction separately checks the captured request generation.
+                # Bên gọi độc lập cũ có thể nhận lưu lượng lịch sử đã che mà không công bố Observation.
+                # Trích cookie/ngữ cảnh vẫn kiểm tra thế hệ yêu cầu riêng.
                 return
             if (action.epoch != self.permissions.epoch
                     or action.target_revision != self.target.revision
@@ -566,17 +562,16 @@ class HTTPTool(Tool):
                     assert policy is not None
                     policy.generic_validation.recheck_http(self, generic_args, action, generic_probe)
                 elif policy is not None:
-                    # A deferred generic boundary may become active while an
-                    # expert request awaits DNS/permission/scheduling. Admission
-                    # before those awaits cannot authorize that later send.
+                    # Ràng buộc generic có thể bật trong lúc yêu cầu chuyên gia chờ DNS, quyền hoặc lịch.
+                    # Kiểm tra trước khi chờ chưa đủ để cho lần gửi sau.
                     policy.validate(self, generic_args)
                 reservation.start()
-                # No suspension between reservation and starting send.
+                # Không có điểm chờ xen giữa giữ suất và bắt đầu gửi.
                 import time
                 source_owner = evidence_store.owner_provider() if evidence_store else None
                 sent_at = time.monotonic()
-                # This is the native transport handoff. Retries and followed
-                # redirects each enter here again; failed sends still count.
+                # Bàn giao vận chuyển gốc tại đây; mỗi lần thử lại hoặc chuyển hướng đều đi qua lại.
+                # Gửi thất bại vẫn tính lượt.
                 if dispatch_state is not None:
                     from src.workflow.assessment import begin_dispatch
                     from src.permission.runtime.execution import _active
@@ -585,8 +580,7 @@ class HTTPTool(Tool):
                                                 action.invocation_id or receipt.id, action.digest,
                                                 execution[1].id if execution and execution[0] is policy else None)
                 self.dispatch_attempts += 1
-                # Receipt covers the actual authorized request, including
-                # runtime auth/cookies, capture binding and current owner.
+                # Biên nhận gắn đúng yêu cầu đã duyệt, gồm cookie/xác thực Runtime, capture và chủ sở hữu hiện tại.
                 resource = hashlib.sha256(repr((action.digest, source_owner, identity,
                     policy.session_id if policy else None)).encode()).hexdigest()
                 try:
@@ -612,9 +606,8 @@ class HTTPTool(Tool):
                     and action.epoch == self.permissions.epoch
                     and action.target_revision == self.target.revision
                     and action.scope_revision == self.engagement.revision)
-                # Pinned HTTPX silently skips unsupported Content-Encoding entries.
-                # Match its actual decoder registry before describing retained bytes
-                # as decoded; decoding itself stays with HTTPX's aiter_bytes().
+                # HTTPX bỏ qua Content-Encoding không hỗ trợ.
+                # Chỉ mô tả là đã giải mã nếu khớp bộ giải mã thật; việc giải mã vẫn giao aiter_bytes.
                 content_decoded = all(
                     value.strip().lower() in SUPPORTED_DECODERS
                     for value in httpx.Headers(response.headers).get_list('content-encoding', split_commas=True)
@@ -624,8 +617,7 @@ class HTTPTool(Tool):
                         if action.capture_source else redact_evidence)
                 def capture_response(content, *, complete, execution_status, truncated):
                     assert response is not None and evidence_store is not None
-                    # The effective, authorized request includes replay/context
-                    # changes. Model arguments alone are not a capture of it.
+                    # Capture phải mô tả yêu cầu hiệu lực sau phát lại và bổ sung ngữ cảnh; tham số LLM chưa đủ.
                     request_text = redact(
                         f'{action.method} {action.url}\n'
                         + '\n'.join(f'{k.decode("ascii")}: {v.decode("latin1")}'
@@ -641,9 +633,7 @@ class HTTPTool(Tool):
                                     request_media = None
                     request_preview = request_text[:REQUEST_PREVIEW_CHARS]
                     request_details = {
-                        # Like Observation.body, encode retained bytes so JSON
-                        # handoffs cannot reinterpret escaped header lines as
-                        # live Cookie/Authorization headers during redaction.
+                        # Mã hóa byte như phần thân Observation để JSON không hiểu lại dòng header đã escape thành Cookie/Authorization thật.
                         'request_preview_hex': request_preview.encode().hex(),
                         'request_preview_complete': len(request_text) <= REQUEST_PREVIEW_CHARS,
                         'request_body_bytes': len(action.body),
@@ -683,8 +673,8 @@ class HTTPTool(Tool):
                         check_cancelled(signal)
                     check_response_current()
                 except (Exception, asyncio.CancelledError) as original:
-                    # Synchronous publication: no task can outlive rollback or
-                    # cancellation. Revoked/stale invocations publish nothing.
+                    # Công bố đồng bộ để không có tác vụ sống qua hoàn tác hoặc hủy.
+                    # Lượt bị thu hồi hoặc hết hiệu lực không công bố gì.
                     if total and evidence_store is not None:
                         try:
                             check_response_current(partial=True)
@@ -699,8 +689,7 @@ class HTTPTool(Tool):
                 version = getattr(response, 'http_version', None)
                 output = f'{version or "HTTP"} {response.status_code} {redact(response.reason_phrase)}\n'
                 for k, v in response.headers.items():
-                    # Header names supply the credential context; the body does
-                    # not pass through this header/request export guard.
+                    # Tên header giúp nhận thông tin xác thực; phần thân không qua bộ bảo vệ xuất header/yêu cầu này.
                     output += redact(f'{k}: {v}') + '\n'
                 output += (f'final URL: {redact(action.url)}\n'
                         f'{representation} body bytes retained before redaction: {len(content)}\n'
@@ -724,9 +713,8 @@ class HTTPTool(Tool):
                     captured_observation = observation
                     self._attest_phase_coverage(action, response, content, observation)
                     captured = evidence_store._items[observation]
-                    # Put identity/capture flags before body text so context
-                    # reduction retains the mapping. Use producer flags: the
-                    # redacted retained representation can truncate separately.
+                    # Đặt cờ danh tính và capture trước phần thân để còn liên kết sau thu gọn.
+                    # Dùng cờ bên tạo; bản đã che và lưu có thể bị cắt riêng.
                     envelope = {
                         'observation_id': observation,
                         'method': captured.method, 'url': captured.url,
@@ -759,7 +747,7 @@ class HTTPTool(Tool):
                     output = note + output
                     body_start += len(note)
                     body_end += len(note)
-                # Opaque observation IDs and producer metadata are not traffic.
+                # Mã Observation kín và metadata bên tạo không phải nội dung lưu lượng.
                 result = ToolOutput(output if trusted_http else redact_evidence(output),
                                     status='observation', http_status=response.status_code, truncated=truncated)
                 if trusted_http and evidence_store is not None:
@@ -795,13 +783,9 @@ class HTTPTool(Tool):
                     reservation.release()
 
     def _attest_phase_coverage(self, action, response, content: bytes, observation: str) -> None:
-        """Coverage describes executed operations, never inferred application behavior.
-
-        Even an HTTP error or a capped body attests reachability/metadata. HTML
-        navigation needs a parsed navigation reference within captured bytes.
-        Source novelty uses a bounded content ledger, so duplicate requests
-        cannot manufacture progress with fresh observation IDs.
-        """
+        # Ghi Coverage theo thao tác đã thực hiện, không suy hành vi ứng dụng.
+        # Lỗi HTTP hoặc phần thân bị giới hạn vẫn chứng thực đã nhận metadata; điều hướng cần tham chiếu HTML đã phân tích.
+        # Dấu vân tay nội dung có giới hạn ngăn yêu cầu trùng tạo tiến độ bằng mã Observation mới.
         from src.workflow.ownership import current
         if not current(self):
             return
@@ -838,8 +822,8 @@ class HTTPTool(Tool):
         else:
             return
         parsed_url = urlsplit(action.url)
-        # Stable request shape + observed response content. Fresh request IDs,
-        # query values, timestamps and reason wording cannot mint new facts.
+        # Dấu vân tay gồm hình dạng yêu cầu ổn định và nội dung phản hồi quan sát.
+        # Mã mới, giá trị truy vấn, thời gian hay cách viết lý do không tự tạo sự kiện mới.
         source_fingerprint = hashlib.sha256(json.dumps([
             action.method, parsed_url.path,
             sorted({name for name, _ in parse_qsl(parsed_url.query, keep_blank_values=True)}),

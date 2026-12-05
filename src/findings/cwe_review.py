@@ -1,4 +1,4 @@
-"""Operator CWE review of an already persisted confirmed Finding only."""
+# Người vận hành rà soát CWE chỉ cho Finding đã xác nhận và lưu báo cáo.
 from __future__ import annotations
 
 import hashlib
@@ -49,8 +49,8 @@ async def review_finding(
         if source is not None:
             source.unchanged()
 
-    # Controller availability check only. Protected evidence must already have
-    # a valid verified signature; this path never grants a file-read receipt.
+    # Chỉ kiểm tra khả dụng từ bộ điều khiển; Evidence bảo vệ phải có chữ ký đã kiểm chứng.
+    # Đường này không cấp biên nhận đọc file.
     guard()
     context = (f'Finding: {brief(finding.title)}\nCanonical class: {brief(finding.canonical_class or "unknown")}\n'
                f'Confirmed mechanism/impact: {brief(finding.observed_impact)}\n'
@@ -76,8 +76,8 @@ async def review_finding(
             confirmation_binding=finding.confirmation_binding, reviewer='operator', corpus=corpus,
             source_signature=source.signature if source is not None else None)
         if selected and not finding.cwe:
-            # Reuse the existing empty-mapping promotion contract, including its CAS,
-            # cancellation drain, immutable evidence and classification revision.
+            # Dùng lại hợp đồng bổ sung ánh xạ rỗng, gồm so sánh trước ghi và chờ worker khi hủy.
+            # Giữ Evidence bất biến và tăng phiên bản phân loại.
             provenance = dict(origin='promoted-external', selected_cwe=selected,
                 revision=finding.classification_revision + 1, reviewer='operator',
                 reason=review['reason'], evidence_refs=review['evidence_refs'],
@@ -86,7 +86,7 @@ async def review_finding(
                 expected_revision=finding.classification_revision, cwe=selected, provenance=provenance,
                 guard=guard, publish=lambda *_: None)
         else:
-            # Existing mappings are immutable: disagreement is an explicit annotation.
+            # Ánh xạ hiện có bất biến; bất đồng được lưu thành ghi chú tường minh.
             _, durable = await tool.store.annotate_classification(path, expected_digest=signature,
                 review=review, guard=guard, publish=lambda *_: None)
         notice = f'CWE enrichment: {selected} (operator reviewed).' if selected else 'CWE enrichment unresolved: ' + review['reason']
@@ -156,12 +156,9 @@ async def review_finding(
 
 
 async def enrich_missing(tool: ConfirmFindingTool, candidate_id: str, policy: Any):
-    """Conservative automatic enrichment after Finding persistence.
-
-    A bound confirmed canonical class is the mechanism identity, just as for
-    the existing taxonomy mapping. Search ranking or impact prose alone never
-    establishes a mechanism. Broad classes remain unresolved.
-    """
+    # Bổ sung CWE thận trọng sau khi Finding đã lưu.
+    # Lớp chuẩn đã xác nhận là căn cứ cơ chế; thứ hạng tìm kiếm hoặc mô tả tác động riêng chưa đủ.
+    # Lớp quá rộng vẫn để chưa xác định.
     from src.vulnerability import normalize_candidate_class
     candidate, result, artifacts, report_guard = tool.persisted_context(candidate_id)
     state = tool.workflow

@@ -239,9 +239,8 @@ async def run_with_capture(
 
     cancelled_during_spawn = False
     try:
-        # The child can run before this await returns its handle. Cancelling
-        # spawn directly can lose the group while stdlib kills only its leader.
-        # Acquire the handle first, then use the same owned cleanup as below.
+        # Tiến trình con có thể chạy trước khi lệnh chờ tạo trả handle.
+        # Lấy handle trước rồi dọn cả nhóm; hủy trực tiếp lúc tạo có thể chỉ giết tiến trình đầu nhóm.
         spawning = asyncio.create_task(asyncio.create_subprocess_exec(
             cmd,
             *argv,
@@ -258,8 +257,7 @@ async def run_with_capture(
         proc = spawning.result()
 
     except OSError as exc:
-        # Preserve the original exception type (including FileNotFoundError).
-        # This fact comes from the spawn boundary, never an error-text parser.
+        # Giữ kiểu lỗi gốc, gồm FileNotFoundError; trạng thái lấy từ ranh giới tạo tiến trình, không đọc lời lỗi.
         setattr(exc, "runtime_metadata", RuntimeMetadata(process="not_started", delivery="unavailable"))
         if cancelled_during_spawn:
             raise asyncio.CancelledError from exc
@@ -284,9 +282,8 @@ async def run_with_capture(
     timed_out = False
     abort_requested = False
 
-    # The command is finished only when its output pipes close too. A child
-    # can inherit them after the group leader exits; proc.wait() alone may
-    # already return while those readers still wait indefinitely.
+    # Chỉ coi lệnh xong khi các ống đầu ra cũng đóng.
+    # Tiến trình cháu có thể giữ ống sau khi tiến trình đầu nhóm thoát nên chỉ proc.wait chưa đủ.
     completion = asyncio.gather(proc.wait(), stdout_task, stderr_task)
     termination: asyncio.Task[None] | None = None
 
@@ -297,7 +294,7 @@ async def run_with_capture(
         except asyncio.TimeoutError:
             pass
         finally:
-            # The leader may have exited while a descendant ignored TERM.
+            # Tiến trình đầu nhóm có thể đã thoát nhưng tiến trình con vẫn bỏ qua TERM.
             kill_process_group(proc.pid, signal.SIGKILL)
         await completion
 
@@ -310,8 +307,7 @@ async def run_with_capture(
             try:
                 await asyncio.shield(termination)
             except asyncio.CancelledError:
-                # Repeated cancellation cannot release the command's receipt
-                # while its process group and pipe readers are still draining.
+                # Hủy nhiều lần vẫn không được nhả biên nhận khi nhóm tiến trình và bộ đọc ống chưa dừng hết.
                 cancelled = True
         termination.result()
         if cancelled:

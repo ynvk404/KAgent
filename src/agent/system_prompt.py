@@ -1,11 +1,5 @@
-"""
-System prompt builder. The prompt body hard-locks scope (it refuses
-general chatter) and reaches for the OWASP / Bugcrowd VRT / PortSwigger
-playbook by name.
-
-Tests in test_system_prompt.py pin the scope guard and playbook markers
-so a future trim can't silently widen behavior.
-"""
+# Xây dựng System Prompt và các bản trình bày dữ liệu phiên.
+# Chỉ dẫn về phạm vi và các playbook được kiểm tra bằng các marker trong bộ test hiện có.
 
 from __future__ import annotations
 from dataclasses import dataclass
@@ -338,7 +332,7 @@ class BuildOptions:
     # Target hiện tại của phiên pentest
     target: Optional["Target"]
 
-    # Loại prompt: base hoặc compact
+    # Chọn System Prompt đầy đủ hoặc rút gọn.
     prompt_profile: Optional[PromptProfile] = None
 
     # Bộ nhớ của phiên làm việc
@@ -350,10 +344,10 @@ class BuildOptions:
     # Bộ nhớ lâu dài (durable memory)
     curated_memory: Optional[str] = None
 
-    # Compact, typed pentest handoff state. This survives history compaction.
+    # Trạng thái kiểm thử có cấu trúc được giữ riêng khi lịch sử hội thoại thu gọn.
     workflow: Optional["WorkflowState"] = None
 
-    # Exact HTTP origins authorized for this session engagement.
+    # Phạm vi origin HTTP được khai báo cho phiên hiện tại.
     engagement_state: Optional["EngagementState"] = None
 
 
@@ -372,7 +366,7 @@ def build_system_prompt(opts: BuildOptions) -> str:
         "Narration only; preserve tool references.\n"
     )
 
-    # Target assessment guidance is irrelevant to an empty coding session.
+    # Chỉ bổ sung hướng dẫn đánh giá đích khi phiên đã có Target hoặc mục tiêu gắn đích.
     if (opts.target and not opts.target.empty()) or (
         opts.workflow and opts.workflow.objective and opts.workflow.objective.target_origin
     ):
@@ -480,9 +474,7 @@ def build_system_prompt(opts: BuildOptions) -> str:
 
 
 def render_engagement(engagement: Optional[str]) -> str:
-    """
-    Chèn ghi chú của cuộc pentest vào System Prompt.
-    """
+    # Bổ sung ghi chú engagement do người vận hành cung cấp vào chỉ dẫn hệ thống.
     text = engagement.strip() if engagement else None
 
     if not text:
@@ -514,9 +506,7 @@ def render_memory(memory: Optional["SessionMemory"]) -> str:
 
 
 def render_memory_observation(memory: Optional["SessionMemory"]) -> str:
-    """
-    Chèn session memory để duy trì ngữ cảnh sau compaction/restart.
-    """
+    # Trình bày Session Memory như dữ liệu để tiếp tục sau thu gọn hoặc khởi động lại.
     if not memory:
         return ""
 
@@ -563,7 +553,7 @@ def render_memory_observation(memory: Optional["SessionMemory"]) -> str:
 
 
 def render_workflow(workflow: Optional["WorkflowState"]) -> str:
-    """Render only actionable candidates and their latest compact outcomes."""
+    # Trình bày Candidate có công việc cần xử lý cùng kết quả gần nhất trong giới hạn ngữ cảnh.
     if workflow is None or not (
         workflow.candidates or workflow.objective or workflow.attack_surface_inputs
     ):

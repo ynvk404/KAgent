@@ -89,8 +89,7 @@ class AskUserTool(Tool):
 
         if isinstance(self.prompter, TCPScopePrompter):
             return await self.prompter.ask_tcp_scope(question, on_response, signal)
-        # Keep existing unavailable-input signaling. A string-only answer,
-        # including a synthetic first choice, cannot commit a scope decision.
+        # Giữ lỗi không có đầu vào tương tác; chuỗi trả lời đơn lẻ hay lựa chọn giả không chốt phạm vi TCP.
         await self.prompter.ask(question, signal)
         raise OperatorInputUnavailable("TCP scope requires an interactive operator review")
 
@@ -180,7 +179,7 @@ class AskUserTool(Tool):
         return False
 
     def context_reduction_policy(self) -> str:
-        # Answers carry user intent needed by the remainder of the same turn.
+        # Câu trả lời mang ý định người dùng cần cho phần còn lại của cùng lượt xử lý.
         return "preserve"
 
     def summarize(
@@ -252,9 +251,7 @@ class AskUserTool(Tool):
             raw_options = item.get("options")
             legacy_choices = raw_options is None and "choices" in item
 
-            # Earlier providers saw an underspecified schema and sometimes
-            # emitted `choices: ["Yes", "No"]`.  Keep that wire shape
-            # compatible while advertising and internally using `options`.
+            # Giữ tương thích choices do Provider cũ sinh ra, dù giao diện hiện tại công bố options.
             if legacy_choices:
                 raw_options = item.get("choices", [])
             if raw_options is None and ("options" in item or legacy_choices):
@@ -269,8 +266,7 @@ class AskUserTool(Tool):
             else:
                 if not isinstance(raw_options, list):
                     raise ValueError(f"questions[{i}] options must be an array")
-                # Bounds apply to submitted choices, before trusted UI
-                # augmentation can add the authorization-testing option.
+                # Kiểm tra số lựa chọn người gọi gửi trước khi UI tin cậy thêm lựa chọn xác nhận quyền kiểm thử.
                 if len(raw_options) < 2:
                     raise ValueError(f"questions[{i}] at least 2 options required")
                 if len(raw_options) > 4:
@@ -334,8 +330,8 @@ class AskUserTool(Tool):
         signal,
         prompter: Prompter,
     ) -> str:
-        # Parse the entire batch before presenting anything or recording a
-        # pending question. A bad later question must not partially ask it.
+        # Phân tích toàn bộ loạt câu hỏi trước khi hiển thị hoặc ghi câu đang chờ.
+        # Câu sau bị lỗi không được khiến loạt câu hỏi chỉ được gửi một phần.
         questions = self._questions(args)
         if questions[0].tcp_scope_request_id is not None:
             if self.tcp_scope_review is None:
@@ -343,8 +339,7 @@ class AskUserTool(Tool):
             return await self.tcp_scope_review(questions[0].tcp_scope_request_id, self, signal)
         from src.permission.runtime.execution import policy_for, ExecutionBlocked
         policy = policy_for(prompter)
-        # Validate the whole batch before showing its first question. Dependency
-        # identity binds an answer to existing inputs, never to an inferred scope.
+        # Kiểm tra toàn loạt trước khi hỏi câu đầu; liên kết câu trả lời với Input hiện có, không suy phạm vi.
         identities = []
         audit_texts = []
         for item, question in zip(args["questions"], questions):
@@ -381,17 +376,15 @@ class AskUserTool(Tool):
                     details.append(request_identity + '\nReason: '
                         + sanitize_text(row.disposition_reason or 'Dependency unspecified.')
                         + '\nProvenance: ' + sanitize_text(json.dumps(provenance, ensure_ascii=False)))
-                # Provenance describes where an input came from, not whether
-                # authentication is necessary. The Agent interprets evidence;
-                # the operator may clarify access even without a source link.
+                # Nguồn gốc chỉ cho biết đầu vào đến từ đâu, không chứng minh cần xác thực.
+                # Agent diễn giải Evidence; người vận hành vẫn có thể làm rõ quyền truy cập khi chưa có liên kết nguồn.
                 question.question = (sanitize_text(question.question) + '\n'
                     + 'Agent-reported dependency: ' + str(question.dependency_kind) + '\n'
                     + 'Affected inputs:\n' + '\n'.join(affected) + '\n'
                     + 'Input provenance does not establish access; authentication requirements are unknown to the runtime.\n'
                     + 'Exclude applies only to these IDs; they remain untested. Keep blocked preserves unresolved work. '
                     + 'The answer does not grant execution permission.')
-                # Keep full reasons/basis and per-input provenance in the existing
-                # answer history, independently of the compact operator display.
+                # Giữ lý do đầy đủ và nguồn từng Input trong lịch sử trả lời, độc lập màn hình rút gọn.
                 audit_text = (question.question + '\nAgent-reported basis for operator involvement: '
                     + sanitize_text(question.dependency_basis or '') + '\n' + '\n'.join(details))
             identities.append(identity)

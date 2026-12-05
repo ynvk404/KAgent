@@ -1,8 +1,5 @@
-"""Owned blocking calls: cancellation joins the worker before returning.
-
-Workers inherit the existing turn context. Publication checks use that owner,
-never a second generation or an authority cache.
-"""
+# Quản lý tác vụ chặn: bị hủy vẫn phải chờ worker trước khi trả về.
+# Worker kế thừa ngữ cảnh lượt hiện có; kiểm tra công bố dùng đúng chủ sở hữu, không tạo quyền đệm.
 from __future__ import annotations
 
 import asyncio

@@ -242,8 +242,8 @@ def build_decision_plan(
     
     # Nếu đã chọn Capture nhưng chưa có Candidate, ưu tiên đọc thông tin Capture trước khi lập kế hoạch tiếp.
     if context is not None and context.selected_capture_ids and not context.candidates:
-        # Selection resolves a request source, not an input or a hypothesis.
-        # Read it before routing to a validator or an earlier workflow phase.
+        # Lựa chọn capture mới chỉ xác định nguồn request;
+        # cần đọc nguồn trước khi chọn đầu vào, giả thuyết hoặc hướng xác minh.
         return DecisionPlan(None, "selected capture context awaits detail reads", "normal", [],
                             "Decision planner guidance for this turn:\n"
                             "Selected request context is resolved. Read the known IDs with browser_capture_get "
@@ -266,9 +266,8 @@ def build_decision_plan(
     if is_purely_informational(normalized):
         return None
 
-    # An explicit structured class is intent, not execution authority. Resolve
-    # its stored candidate through the full runtime registry before using broad
-    # prose keywords (e.g. an explanation of authorization) to select an expert.
+    # Lớp được nêu rõ thể hiện ý định, chưa cấp quyền.
+    # Ưu tiên giải quyết Candidate qua Registry trước khi suy từ từ khóa trong phần giải thích.
 
     # Ưu tiên lớp Candidate được chỉ định; nếu không có thì đề xuất Skill dựa trên metadata.
     requested_classes = frozenset(normalize_candidate_class(value) for value in
@@ -306,8 +305,8 @@ def build_decision_plan(
     if (selected is not None and context is not None
             and context.objective_mode == "candidate_validation"
             and selected.validation_action in {"preserve_result", "retry_declined"}):
-        # A named Candidate selects context, not permission to reopen it.
-        # Use the same current handoff as Runtime continuation guidance.
+        # Chọn Candidate có tên chưa cho phép mở lại xác minh;
+        # dùng cùng hồ sơ bàn giao hiện hành với hướng dẫn tiếp tục của runtime.
         preserved = selected.validation_action == "preserve_result"
         guidance = (
             "Preserve the terminal result. Finish pending coverage, finding persistence or authorized cleanup "
@@ -382,7 +381,7 @@ def build_decision_plan(
 
 
 def source_frontier_guidance(context: PlannerContext) -> str:
-    """One exact metadata reference; never select, fetch, or certify a source."""
+    # Nêu đúng tham chiếu metadata nguồn kế tiếp; chưa chọn, đọc hoặc xác nhận nguồn.
     if (context.objective_mode != "whole_target" or not context.next_source_id
             or not context.next_source_selected):
         return ""
@@ -416,7 +415,6 @@ def source_frontier_guidance(context: PlannerContext) -> str:
 def build_whole_target_plan(
     skills: List[Skill], context: PlannerContext
 ) -> DecisionPlan | None:
-    """Recommend one bounded next step from current structured workflow state."""
     # Ưu tiên tiếp tục Candidate đang xác minh hoặc khôi phục công việc xác minh còn dang dở.
     active = next((c for c in context.candidates if c.status == "validating"), None)
     repair_id = active.id if active else next(iter(context.repair_candidate_ids), None)
@@ -434,7 +432,7 @@ def build_whole_target_plan(
     if context.workflow_status in {"completed", "not_applicable"}:
         return None
 
-    # Ưu tiên xử lý lần lượt các việc còn chờ: đồng bộ Coverage, lưu Finding và cleanup..
+    # Ưu tiên lần lượt công việc còn chờ: đồng bộ Coverage, lưu Finding và dọn dẹp.
     if context.coverage_sync_candidate_ids:
         candidate_id = context.coverage_sync_candidate_ids[0]
         return DecisionPlan(
@@ -512,7 +510,7 @@ def build_whole_target_plan(
                 + " Other pending discovery/input obligations remain open; follow their existing contract.",
                 candidate_id=ready.id)
 
-    # Xử lý bước khám phá bổ sung của Candidate khi đáp ứng các điều kiện..
+    # Xử lý bước khám phá bổ sung của Candidate khi đáp ứng điều kiện.
     discovery = next(iter(sorted((c for c in context.candidates if c.discovery_next_step),
                                  key=lambda c: ({"high": 0, "medium": 1, "low": 2}.get(c.priority or "", 3), c.id))), None)
     if (discovery and not context.pending_input_count
@@ -548,7 +546,7 @@ def build_whole_target_plan(
         if phase != context.structured_phase:
             continue
         if phase in context.completed_phases and not context.phase_completion_readiness:
-            continue  # Late inputs do not reopen a historically completed phase.
+            continue  # Đầu vào đến muộn không tự mở lại pha đã hoàn tất.
         skill = next(
             (
                 item for item in skills
@@ -558,9 +556,8 @@ def build_whole_target_plan(
         )
         if skill is None:
             if phase in context.completed_phases:
-                # An unavailable artifact-repair playbook cannot suppress
-                # existing owned validation/recovery work. Runtime completion
-                # still requires the missing canonical artifact.
+                # Thiếu playbook sửa artifact không chặn công việc xác minh đang sở hữu;
+                # điều kiện hoàn tất vẫn yêu cầu artifact chuẩn được sửa hợp lệ.
                 continue
             return None
         reason = f"whole-target objective {context.objective_id} requires {phase}"
@@ -614,7 +611,7 @@ def build_whole_target_plan(
             ),
         )
 
-    # Xử lý Candidate cần xác minh lại do bằng chứng bị thiếu hoặc không còn hợp lệ..
+    # Xử lý Candidate cần xác minh lại do bằng chứng thiếu hoặc không còn hợp lệ.
     if context.revalidation_candidate_ids and any(
         c.id == context.revalidation_candidate_ids[0] and c.validation_ready is not False
         for c in context.candidates
@@ -791,12 +788,12 @@ def _requested_goal_plan(
     *,
     whole_target: bool = False,
 ) -> DecisionPlan | None:
-    """Choose the first open user goal in request order."""
+    # Xét mục tiêu còn mở đầu tiên theo thứ tự người dùng yêu cầu.
     if not context.requested_goals:
         return None
     for goal in context.requested_goals:
-        # Whole-target goals can stay open for cleanup after terminal validation.
-        # Their runtime handoff must not fall back to another validation run.
+        # Mục tiêu Whole-target có thể còn mở vì cleanup sau xác minh;
+        # bước bàn giao tiếp theo không được tự biến thành một lượt kiểm thử mới.
         candidates = [
             item for item in context.candidates
             if item.id in goal.candidate_ids
@@ -811,8 +808,7 @@ def _requested_goal_plan(
                 continue
         # Với Direct, ưu tiên hoàn tất Coverage, Finding hoặc cleanup còn tồn của Candidate.
         if not whole_target and context.objective_mode == "direct":
-            # Only the controller's current evaluator can distinguish a
-            # completed sibling from one awaiting local persistence/cleanup.
+            # Chỉ cơ chế đánh giá hiện tại của Agent phân biệt công việc đã xong với phần còn chờ lưu hoặc cleanup.
             candidates = [item for item in candidates if item.validation_complete is not True]
             for item in candidates:
                 action = item.completion_action
@@ -920,7 +916,7 @@ def _requested_goal_plan(
 
 
 def _startable_validation(candidate: PlannerCandidate, context: PlannerContext) -> bool:
-    """Use the runtime handoff; budget or status alone cannot allow recovery."""
+    # Dùng hồ sơ bàn giao hiện tại để xét bắt đầu; ngân sách hoặc trạng thái riêng lẻ chưa đủ.
     route = context.validation_routes.get(candidate.id)
     return bool(candidate.validation_action == "start_validation"
                 and not (candidate.retry_decision and candidate.retry_decision['decision'] == 'decline')
@@ -1078,12 +1074,8 @@ def recommend_skill(
 
 
 def is_purely_informational(normalized: str) -> bool:
-    """Return true for explanation requests with no testing action.
-
-    Candidate and skill names remain metadata-driven.  This only classifies
-    the requested mode of work, so future vulnerability classes need no
-    planner changes.
-    """
+    # Nhận diện yêu cầu chỉ để giải thích khi không có ý định thực hiện kiểm thử.
+    # Tên Skill và lớp Candidate vẫn lấy từ metadata, không gắn cứng vào phép phân loại này.
     informational = any(pattern.search(normalized) for pattern in INFORMATIONAL_PATTERNS)
     operational = any(
         contains_keyword(normalized, term)
@@ -1146,9 +1138,8 @@ def detect_intent(
             skill.candidate_classes,
             shadowing_phrases=shadowing_phrases,
         )
-        # A canonical candidate class and any of its unambiguous aliases are
-        # equally explicit references.  Avoid counting the canonical form a
-        # second time merely because it is also the skill name.
+        # Tên lớp chuẩn và bí danh rõ nghĩa có cùng giá trị nhận diện;
+        # tránh đếm tên chuẩn thêm một lần chỉ vì nó cũng là tên Skill.
         if candidate_hits and normalize_candidate_class(skill.name) in candidate_hits:
             explicit_skill_hits = []
         contextual_candidate_hits = sorted(
@@ -1267,7 +1258,7 @@ def detect_intent(
 
 # Chọn Skill đủ điểm và có tín hiệu mạnh; không chọn nếu các tiêu chí vẫn bằng nhau.
 def confidence_check(scores: List[IntentScore]) -> Optional[IntentScore]:
-    # Lọc các Skill có đủ điểm và có ít nhất một tín hiệu mạnh..
+    # Giữ Skill đạt ngưỡng điểm và có ít nhất một tín hiệu mạnh.
     candidates = [
         score
         for score in scores
@@ -1278,7 +1269,7 @@ def confidence_check(scores: List[IntentScore]) -> Optional[IntentScore]:
     if not candidates:
         return None
 
-    # Sắp xếp các Skill theo mức độ phù hợp, ưu tiên Skill có điểm cao hơn..
+    # Xếp Skill theo mức phù hợp để đối chiếu các lựa chọn đứng đầu.
     ordered = sorted(
         candidates,
         key=lambda item: (
@@ -1387,15 +1378,9 @@ def contains_unshadowed_keyword(
     keyword: str,
     shadowing_phrases: List[str],
 ) -> bool:
-    """Return true when a keyword has an occurrence outside longer phrases.
-
-    Normalization intentionally treats hyphens and spaces alike.  Without an
-    occurrence-aware specificity check, a canonical class such as
-    ``access-control`` can therefore steal a match from the more specific
-    ``access-control-allow-origin`` trigger.  Preserve explicit standalone
-    mentions while suppressing only occurrences fully contained by a longer
-    phrase that actually matched the same input.
-    """
+    # Chỉ tính lần nhắc từ khóa nằm ngoài cụm cụ thể hơn đã thực sự khớp.
+    # Chuẩn hóa dấu gạch nối và khoảng trắng không được khiến tên lớp ngắn chiếm tín hiệu của lớp dài;
+    # những lần nhắc độc lập vẫn được giữ.
     keyword_matches = keyword_spans(normalized, keyword)
     if not keyword_matches:
         return False

@@ -62,6 +62,7 @@ class CustomProviderConfig:
 
 
 @dataclass
+# Cấu hình chung, tách chế độ Official, hồ sơ Custom và Manual OpenAI-compatible.
 class Config:
     backend: Backend | str = Backend.EMPTY
     model: str = ""
@@ -236,12 +237,12 @@ def load() -> Config:
         return config_from_dict(_sanitize_custom_provider_data(raw))
 
 
+# Lưu bản chụp cấu hình và chờ worker ngã ngũ kể cả khi bên gọi bị hủy.
 async def save(
     cfg: Config,
 ) -> None:
-    # Cancelling the waiter does not stop a running to_thread write. Wait for
-    # the worker to settle before allowing a transaction to roll back or a
-    # later write to start.
+    # Hủy bên chờ không dừng worker to_thread.
+    # Phải chờ việc ghi ngã ngũ trước khi khôi phục giao dịch hoặc cho lần ghi sau bắt đầu.
     write = asyncio.create_task(asyncio.to_thread(_save_sync, copy.deepcopy(cfg)))
     cancelled = False
     while True:
@@ -259,6 +260,7 @@ async def save(
     write.result()
 
 
+# Ghi cấu hình qua file tạm riêng tư rồi thay thế nguyên tử.
 def _save_sync(cfg: Config) -> None:
     path = config_path()
     path.parent.mkdir(
@@ -295,8 +297,7 @@ def _save_sync(cfg: Config) -> None:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(body)
             f.flush()
-            # Apply final permissions and sync them while the file is still
-            # temporary; atomic replacement is the final commit operation.
+            # Đặt quyền và đồng bộ khi còn là file tạm; thay thế nguyên tử là bước chốt cuối.
             os.chmod(tmp, 0o600)
             os.fsync(f.fileno())
 
@@ -315,6 +316,7 @@ def default_config() -> Config:
     return Config()
 
 
+# ===== HỒ SƠ CUSTOM PROVIDER VÀ BÍ MẬT RIÊNG =====
 def add_custom_provider(
     cfg: Config,
     name: str,
@@ -322,7 +324,7 @@ def add_custom_provider(
     api_key: str = "",
     default_model: str = "",
 ) -> str:
-    """Add a profile with an opaque stable ID and return that ID."""
+    # Thêm hồ sơ Custom Provider với định danh ổn định riêng và trả định danh đó.
     normalized_name = name.strip()
     normalized_base_url = base_url.strip()
     if not normalized_name:
@@ -354,7 +356,7 @@ def edit_custom_provider(
     api_key: str | None = None,
     default_model: str = "",
 ) -> CustomProviderConfig | None:
-    """Edit profile metadata without changing its ID; ``None`` keeps its key."""
+    # Sửa metadata hồ sơ mà giữ định danh; None giữ API key hiện có.
     existing = cfg.custom_providers.get(profile_id)
     if existing is None:
         return None
@@ -383,7 +385,7 @@ def edit_custom_provider(
 
 
 def delete_custom_provider(cfg: Config, profile_id: str) -> bool:
-    """Delete an inactive profile and its associated secret."""
+    # Xóa hồ sơ chưa hoạt động cùng bí mật gắn riêng với hồ sơ đó.
     if profile_id not in cfg.custom_providers:
         return False
     if cfg.active_custom_provider_id == profile_id:
@@ -402,11 +404,8 @@ def resolve_custom_provider(
     base_url_override: str | None = None,
     api_key_override: str | None = None,
 ) -> tuple[Config, CustomProviderConfig]:
-    """Return an effective OpenAI-compatible config without mutating ``cfg``.
-
-    A missing profile key resolves to an empty key. It never falls back to the
-    Manual ``api_keys["openai-compat"]`` slot.
-    """
+    # Tạo cấu hình OpenAI-compatible hiệu lực từ hồ sơ mà không sửa cấu hình gốc.
+    # Hồ sơ thiếu API key nhận chuỗi rỗng, không mượn khóa của chế độ Manual.
     profile = cfg.custom_providers.get(profile_id)
     if profile is None:
         raise ValueError(f"custom provider profile not found: {profile_id}")
@@ -560,11 +559,8 @@ def _custom_providers_field(
 
 
 def _sanitize_custom_provider_data(data: dict[str, Any]) -> dict[str, Any]:
-    """Drop malformed Custom entries individually while retaining good data.
-
-    ``config_from_dict`` remains strict. This recovery path is used by ``load``
-    only after strict parsing has identified invalid Custom provider data.
-    """
+    # Khôi phục bằng cách bỏ riêng hồ sơ Custom sai, giữ các mục còn hợp lệ.
+    # Chỉ dùng sau khi phân tích nghiêm ngặt lúc load đã xác định lỗi dữ liệu Custom.
     recovered = dict(data)
     raw_profiles = data.get("custom_providers", {})
     profiles: dict[str, CustomProviderConfig] = {}

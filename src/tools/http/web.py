@@ -226,8 +226,7 @@ class WebFetchTool(Tool):
         return False
 
     async def run(self, args: dict[str, Any], signal: Any, prompter: Prompter) -> ToolOutput:
-        # Preserve this adapter's established direct-call abort exception;
-        # native HTTP keeps its separate CancelledError lifecycle.
+        # Giữ kiểu ngoại lệ hủy đã có của công cụ này; HTTP gốc có vòng đời CancelledError riêng.
         if _is_aborted(signal):
             raise _FetchAborted()
         guard_adapter(self, args, prompter)

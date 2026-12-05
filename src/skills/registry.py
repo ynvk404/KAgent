@@ -100,7 +100,7 @@ class Registry:
         ]
 
     def validators_for_class(self, candidate_class: str) -> list[Skill]:
-        """Return enabled validation playbooks that explicitly handle a class."""
+        # Tìm playbook xác minh đang bật và khai báo tường minh hỗ trợ lớp lỗ hổng này.
         canonical = normalize_candidate_class(candidate_class)
         return [
             skill for skill in self.list_enabled()
@@ -152,6 +152,7 @@ class Registry:
 
         return False
 
+    # Khám phá các thư mục Skill có SKILL.md; lỗi một Skill không làm mất các Skill còn lại.
     def load_dir(self, directory: str | Path):
         directory = Path(directory)
 
@@ -169,6 +170,7 @@ class Registry:
             )
             return
 
+        # Chỉ xét thư mục Skill công khai có file hướng dẫn; bỏ thư mục ẩn hoặc nội bộ.
         for item in entries:
             if item.name.startswith("."):
                 continue
@@ -184,6 +186,7 @@ class Registry:
             if not skill_file.exists():
                 continue
 
+            # Phân tích từng Skill rồi đăng ký; ghi nhận lỗi riêng thay vì công bố metadata dở.
             try:
                 skill = parse_skill(skill_file)
                 self.add(skill)
@@ -203,6 +206,7 @@ MAX_DESCRIPTION = 1024
 NAME_RE = re.compile(r"^[a-z0-9-]+$")
 
 
+# Tách metadata và playbook, chuẩn hóa các hợp đồng Skill trước khi tạo đối tượng.
 def parse_skill(path: str | Path) -> Skill:
     path = Path(path)
     raw = path.read_text(encoding="utf-8")
@@ -210,6 +214,7 @@ def parse_skill(path: str | Path) -> Skill:
     metadata: dict = {}
     body = raw
 
+    # Frontmatter phải là ánh xạ YAML; phần sau được giữ làm nội dung playbook.
     match = _FRONTMATTER_RE.match(raw)
 
     if match:
@@ -238,6 +243,7 @@ def parse_skill(path: str | Path) -> Skill:
     else:
         description = description_value.strip()
 
+    # Kiểm tra giai đoạn và chuẩn hóa các lớp Candidate cùng điều kiện kích hoạt.
     stage_value = metadata.get("stage")
     stage: SkillStage | None = None
     if stage_value is not None:
@@ -376,6 +382,7 @@ def is_optional_external_tool(name: str) -> bool:
     return name.startswith(OPTIONAL_TOOL_PREFIXES)
 
 
+# Rà hợp đồng Skill theo tên, mô tả, phụ thuộc và công cụ hiện có.
 def validate_skill(
     skill: Skill,
     known_tools: set[str] | None = None,
@@ -418,6 +425,7 @@ def validate_skill(
                 f'candidate class "{candidate_class}" must be lowercase-kebab'
             )
 
+    # Đối chiếu phụ thuộc và công cụ đã khai báo để phát hiện playbook không thể dùng trong Runtime.
     for requirement in skill.requires:
         if not NAME_RE.match(requirement):
             errors.append(

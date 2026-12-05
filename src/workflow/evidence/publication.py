@@ -1,9 +1,6 @@
-"""Publish complete immutable proofs without replacing an incumbent.
-
-Linux renameat2(RENAME_NOREPLACE) avoids both a partial final file and the
-transient extra hardlink that would violate the single-link proof contract.
-Unsupported filesystems/platforms fail closed, leaving incumbents untouched.
-"""
+# Công bố proof hoàn chỉnh và bất biến mà không ghi đè bản đã tồn tại.
+# renameat2 với RENAME_NOREPLACE tránh file cuối chưa ghi xong và liên kết cứng tạm.
+# Nền tảng không hỗ trợ sẽ từ chối để giữ nguyên dữ liệu cũ.
 from contextlib import contextmanager
 import ctypes
 import os
@@ -35,8 +32,8 @@ def _directory(path: Path):
         path_only = getattr(os, 'O_PATH', os.O_RDONLY)
         fds.append(os.open('/', path_only | os.O_DIRECTORY | os.O_NOFOLLOW))
         for index, name in enumerate(path.parts[1:], start=1):
-            # Only our private destination directory needs a readable fd for
-            # fsync; searchable ancestors need no listing permission.
+            # Chỉ thư mục đích cần descriptor đọc để fsync;
+            # thư mục cha chỉ cần quyền đi qua, không bắt buộc quyền liệt kê.
             access = os.O_RDONLY if index == len(path.parts) - 1 else path_only
             fds.append(os.open(name, access | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fds[-1]))
             names.append(name)
@@ -84,8 +81,8 @@ def publish(destination: Path, snapshot: bytes, *, check: Callable[[], None] | N
                 _rename_noreplace(directory, temporary, destination.name)
             os.fsync(directory)
         finally:
-            # Only remove this invocation's inode, including close/cancel/fault
-            # paths. A published or replaced name never grants unlink rights.
+            # Chỉ xóa inode tạm do lượt này tạo khi lỗi, đóng hoặc hủy;
+            # tên đã công bố hoặc bị thay thế không tự cấp quyền xóa.
             try:
                 info = os.stat(temporary, dir_fd=directory, follow_symlinks=False)
             except FileNotFoundError:

@@ -1,8 +1,5 @@
-"""Invocation ownership for asynchronous native workflow producers.
-
-This token controls state attribution only; registry and network permission
-checks remain authoritative for execution.
-"""
+# Gắn kết quả của tác vụ bất đồng bộ với đúng lượt gọi Workflow.
+# Dấu sở hữu chỉ dùng quy thuộc trạng thái; Registry và kiểm tra mạng vẫn quyết định quyền thực thi.
 from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import wraps

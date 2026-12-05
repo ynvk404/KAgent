@@ -54,7 +54,7 @@ class ConfirmFindingTool:
         self._export_summary = export_summary
 
     def persisted_context(self, candidate_id: str):
-        """Bind one existing report to its unchanged confirmed assessment."""
+        # Gắn báo cáo hiện có với đúng kết quả xác nhận chưa thay đổi.
         state = self.workflow
         if state is None or not state.finding_is_persisted(candidate_id):
             raise ValueError("persisted finding required for summary export")
@@ -99,7 +99,7 @@ class ConfirmFindingTool:
         return candidate, latest, artifacts, guard
 
     async def write_summary(self, candidate_id: str) -> str | None:
-        """Export only a persisted current Finding; retries regenerate the derivative."""
+        # Xuất bản tóm tắt từ Finding đã lưu và còn khớp kết quả; thử lại chỉ tạo lại bản dẫn xuất.
         if not self._export_summary:
             return None
         from src.findings.presentation import SummaryContext
@@ -202,7 +202,7 @@ class ConfirmFindingTool:
         return False
 
     def context_reduction_policy(self) -> str:
-        """Preserve persistence success/failure and the final report path."""
+        # Giữ kết quả lưu báo cáo và đường dẫn cuối cùng khi thu gọn kết quả công cụ.
         return "preserve"
 
     def summarize(self, args: dict) -> dict:
@@ -214,12 +214,14 @@ class ConfirmFindingTool:
             "detail": json.dumps(args, indent=2),
         }
 
+    # Tạo báo cáo Finding từ kết quả xác nhận được chấp nhận và Evidence còn nguyên vẹn.
     async def run(
         self,
         args: dict[str, Any],
         signal: Any,
         prompter: Prompter,
     ) -> str:
+        # Kiểm tra thông tin báo cáo bắt buộc và Candidate đã đủ điều kiện ghi nhận Finding.
         title = arg_string(args, "title")
         severity = arg_string(args, "severity").lower()
         url = arg_string(args, "url")
@@ -261,13 +263,14 @@ class ConfirmFindingTool:
             )
 
         latest = self.workflow.latest_result(candidate_id)
-        assert latest is not None  # eligibility above guarantees a result
+        assert latest is not None  # Điều kiện đủ ở trên bảo đảm đã có kết quả; chụp lại để phát hiện thay đổi trong lúc ghi.
         result_snapshot = review_snapshot(self.workflow, candidate_id)
         evidence_artifacts = [self.workflow.evidence[ref] for ref in latest.evidence_refs]
         evidence_read_approvals: set[str] = set()
         from src.permission.runtime.execution import policy_for
         policy = policy_for(prompter)
         generic = latest.skill_name == GENERIC_VALIDATOR
+        # Với kết quả generic, giữ ràng buộc ngữ cảnh hiện tại trong suốt quá trình chốt báo cáo.
         def check_generic():
             if generic:
                 if policy is None or policy.generic_validation is None:
@@ -288,6 +291,7 @@ class ConfirmFindingTool:
                 policy.generic_validation.unchanged(candidate_id, generic_snapshot)
                 if not accepted_result(self.workflow, candidate, latest, policy):
                     raise ValueError("generic finding assessment evidence changed")
+        # Lấy tác động và mức độ nghiêm trọng từ đánh giá đã chấp nhận, không nâng theo tham số mới.
         if not accepted_result(self.workflow, candidate, latest, policy):
             raise ValueError("current accepted confirmed assessment with intact primary evidence required")
         if latest.assessment_contract_version >= 2:
@@ -300,6 +304,7 @@ class ConfirmFindingTool:
                                                policy.engagement.http_permissions.epoch, candidate)
             assert legacy is not None
             observed_impact, severity, response_excerpt = legacy.observed_impact, legacy.severity, legacy.response_excerpt
+        # Hỏi quyền đọc Evidence và kiểm tra lại kết quả sau thời gian chờ.
         root = self.store.project_dir
         if not await verify_evidence_reads(
             evidence_artifacts, root, prompter, signal,
@@ -310,6 +315,7 @@ class ConfirmFindingTool:
             raise ValueError("candidate validation result changed during finalization")
         check_generic_snapshot()
 
+        # Đối chiếu lớp lỗ hổng, origin, endpoint, phương thức và tham số với Candidate.
         requested_class = arg_string(args, "vuln_class").strip()
         if requested_class and normalize_candidate_class(requested_class) != candidate.candidate_class:
             raise ValueError("finding class does not match candidate class")
@@ -348,6 +354,7 @@ class ConfirmFindingTool:
                 + ", ".join(SEVERITIES)
             )
 
+        # Chuẩn bị phân loại và báo cáo với nguồn đánh giá, liên kết xác nhận và dữ liệu đã che.
         classification = classify(candidate.candidate_class)
         redacted_title = redact(title)
         from src.workflow.assessment import assessment_provenance
@@ -355,9 +362,8 @@ class ConfirmFindingTool:
         source_label = latest.assessment_source if latest.assessment_contract_version >= 2 else provenance["source"]
 
         finding = Finding(
-            # Finding reports are durable evidence artifacts.  Preserve the
-            # minimum useful reproduction details, but never write credentials
-            # or session material supplied in tool arguments verbatim.
+            # Báo cáo Finding là Evidence lưu bền vững; giữ chi tiết tái hiện tối thiểu.
+            # Không ghi nguyên thông tin xác thực hoặc dữ liệu phiên từ tham số công cụ.
             title=redacted_title,
             severity=severity,
             url=redact(url),
@@ -389,6 +395,7 @@ class ConfirmFindingTool:
             classification_revision=(1 if classification and classification.cwe else 0),
         )
 
+        # Lưu báo cáo rồi đối chiếu bản đọc lại với đúng phiên bản kết quả.
         check_generic_snapshot()
         try:
             path = await self.store.save(finding)
@@ -404,9 +411,8 @@ class ConfirmFindingTool:
                 or finding.evidence_refs != latest.evidence_refs):
             raise ValueError('Historical report does not match the current assessment revision. Finding remains pending.')
 
-        # Store.save() may wait on disk while the workflow advances. A report
-        # may already have been written, but it must not be finalized or
-        # announced as matching a result that changed during that wait.
+        # Ghi đĩa có thể nhường quyền cho Workflow tiếp tục; báo cáo có thể đã được tạo.
+        # Chỉ công nhận báo cáo khớp kết quả nếu kết quả không đổi trong thời gian chờ.
         if review_snapshot(self.workflow, candidate_id) != result_snapshot:
             raise ValueError("candidate validation result changed during finalization")
         check_generic_snapshot()
@@ -421,20 +427,18 @@ class ConfirmFindingTool:
 
         if not accepted_result(self.workflow, candidate, latest, policy):
             raise ValueError("assessment evidence changed during Finding persistence")
-        # A confirmed ValidationResult and a persisted canonical report are
-        # separate workflow facts.  Record the latter only after the atomic
-        # store write (or idempotent candidate lookup) has succeeded so a
-        # malformed/missed tool call cannot make whole-target completion lie.
+        # Xác nhận lỗ hổng và lưu báo cáo là hai sự kiện riêng.
+        # Chỉ đánh dấu đã lưu sau khi ghi nguyên tử hoặc tìm được báo cáo cùng Candidate.
         self.workflow.mark_finding_persisted(candidate_id)
 
+        # Sau khi Finding đã được chốt, bổ sung CWE và bản tóm tắt; lỗi dẫn xuất được báo riêng.
         enrichment_notice = ''
         if not finding.cwe:
             from src.findings.cwe_review import enrich_missing
             try:
                 finding, enrichment_notice = await enrich_missing(self, candidate_id, policy)
             except Exception:
-                # Finding persistence is already committed. Enrichment failure
-                # never revokes evidence, creates another report or retests it.
+                # Finding đã được lưu; lỗi bổ sung CWE không hủy Evidence hoặc yêu cầu kiểm thử lại.
                 log.warning('automatic CWE enrichment unavailable after Finding persistence')
                 enrichment_notice = 'CWE enrichment review/persistence unavailable; inspect the saved report or use /cwe.'
             if not await verify_evidence_reads(
@@ -454,8 +458,7 @@ class ConfirmFindingTool:
             if summary_path:
                 summary_notice = f"\nCompact report written to {summary_path}"
         except Exception:
-            # Canonical persistence is already committed. A derivative failure
-            # must not revoke it or encourage retesting; retry the same Candidate.
+            # Lỗi bản tóm tắt không hủy báo cáo chuẩn; thử lại cùng Candidate để tạo lại phần dẫn xuất.
             summary_notice = (
                 "\nFinding persisted; compact report export failed. "
                 "Retry confirm_finding with the same candidate_id to regenerate the report."
@@ -466,8 +469,7 @@ class ConfirmFindingTool:
         try:
             self.notifier(finding, path)
         except Exception:
-            # Persistence succeeded.  Reporting a tool failure here invites a
-            # retry, which would create a duplicate numbered report.
+            # Lưu đã thành công; không báo công cụ thất bại chỉ vì thông báo lỗi, tránh tạo báo cáo trùng.
             log.warning("finding notifier failed after persistence", exc_info=True)
 
         if review_snapshot(self.workflow, candidate_id) != result_snapshot:

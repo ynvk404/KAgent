@@ -10,7 +10,7 @@ LOOPBACK_HOSTS: Final[frozenset[str]] = frozenset(
 
 
 def validate_base_url(base_url: str) -> str:
-    """Reject provider base URLs that would leak the API key in cleartext."""
+    # Kiểm tra URL Provider, từ chối đường truyền có thể để lộ API key dạng rõ.
     if not isinstance(base_url, str) or not base_url:
         raise ValueError("base_url must be an absolute http(s) URL")
     if any(char.isspace() for char in base_url):
@@ -66,7 +66,7 @@ def _is_loopback(hostname: str | None) -> bool:
         return False
 
 
-# Groq
+# Cấu hình mặc định Groq.
 
 GROQ_DEFAULT_BASE_URL: Final[str] = (
     "https://api.groq.com/openai/v1"
@@ -82,7 +82,7 @@ GROQ_MODELS: Final[tuple[str, ...]] = (
     "qwen/qwen3.6-27b",
 )
 
-# OpenRouter
+# Cấu hình mặc định OpenRouter.
 
 OPENROUTER_DEFAULT_BASE_URL: Final[str] = (
     "https://openrouter.ai/api/v1"
@@ -96,7 +96,7 @@ OPENROUTER_RECOMMENDED_MODELS: Final[tuple[str, ...]] = (
     "openrouter/auto",
 )
 
-# OpenAI
+# Cấu hình mặc định OpenAI.
 
 OPENAI_DEFAULT_BASE_URL: Final[str] = (
     "https://api.openai.com/v1"
@@ -112,7 +112,7 @@ OPENAI_RECOMMENDED_MODELS: Final[tuple[str, ...]] = (
     "gpt-6-sol",
 )
 
-# Kimi / Moonshot
+# Cấu hình mặc định Kimi/Moonshot.
 
 KIMI_DEFAULT_BASE_URL: Final[str] = (
     "https://api.moonshot.ai/v1"
@@ -179,7 +179,7 @@ def kimi_auto_compact_threshold(
 
     return window * 3 // 4
 
-# DeepSeek
+# Cấu hình mặc định DeepSeek.
 
 DEEPSEEK_DEFAULT_BASE_URL: Final[str] = (
     "https://api.deepseek.com"
@@ -194,15 +194,15 @@ DEEPSEEK_MODELS: Final[tuple[str, ...]] = (
     "deepseek-v4-pro",
 )
 
-# First-party API only: (combined context window, maximum output tokens).
-# Verified 2026-10-09 against https://api-docs.deepseek.com/api/list-models/
-# and https://api-docs.deepseek.com/api/create-chat-completion/ .
+# Chỉ áp dụng API chính thức: cặp giới hạn ngữ cảnh tổng và token đầu ra tối đa.
+# Nguồn ghi nhận trong mã ngày 2026-10-09: https://api-docs.deepseek.com/api/list-models/
+# và https://api-docs.deepseek.com/api/create-chat-completion/ .
 DEEPSEEK_CONTEXT_LIMITS: Final[dict[str, tuple[int, int]]] = {
     "deepseek-flash": (1_048_576, 393_216),
     "deepseek-v4-pro": (1_048_576, 393_216),
 }
 
-# Anthropic Claude
+# Cấu hình mặc định Anthropic Claude.
 
 ANTHROPIC_DEFAULT_BASE_URL: Final[str] = (
     "https://api.anthropic.com/v1"
@@ -241,7 +241,7 @@ def anthropic_accepts_temperature(
         or "mythos-5" in model
     )
 
-# Gemini
+# Cấu hình mặc định Gemini.
 
 GEMINI_DEFAULT_BASE_URL: Final[str] = (
     "https://generativelanguage.googleapis.com/v1beta"

@@ -1,4 +1,4 @@
-"""Structured Shell diagnostics; legacy text parsing is only a best-effort view."""
+# Hiển thị chẩn đoán Shell có cấu trúc; đọc văn bản cũ chỉ là hỗ trợ gần đúng.
 from __future__ import annotations
 
 import re
@@ -14,7 +14,7 @@ STDERR_LABEL = "stderr:"
 
 def shell_issues(metadata: RuntimeMetadata | None, *, status: str, error_kind: str | None,
                  reported_error: bool, search: bool = False) -> list[str]:
-    """No output/err text enters diagnostics, including for ambiguous history."""
+    # Không đưa văn bản đầu ra hoặc lỗi vào chẩn đoán, kể cả lịch sử chưa rõ cấu trúc.
     if type(metadata) is not RuntimeMetadata:
         if status in {"error", "cancelled", "pending"} or error_kind or reported_error:
             reason = ("cancelled" if status == "cancelled" else "operation pending" if status == "pending"
@@ -52,7 +52,7 @@ class ShellResultParts:
 
 
 def _parse_shell_result(body: str) -> Optional[ShellResultParts]:
-    """Archival display helper. Delimiters cannot establish exit/stream facts."""
+    # Chỉ hỗ trợ hiển thị lịch sử; dấu phân cách không chứng minh mã thoát hoặc trạng thái luồng.
     lines = [line.rstrip("\r") for line in body.split("\n")]
     first = lines[0] if lines else ""
     exit_match = EXIT_RE.match(first)

@@ -1,4 +1,4 @@
-"""Private staging and descriptor-relative atomic no-replace publication."""
+# Chuẩn bị file riêng tư và công bố nguyên tử không ghi đè qua descriptor thư mục.
 from __future__ import annotations
 
 import hashlib
@@ -28,7 +28,7 @@ def validate_filename(name: str) -> str:
 
 def default_filename(session: str, objective: str, exported_at: str) -> str:
     def prefix(value: str, missing: str):
-        # Presentation digest prefixes cannot leak operator-controlled IDs.
+        # Tiền tố băm để trình bày không làm lộ định danh do người vận hành cung cấp.
         return hashlib.sha256(value.encode("utf-8", "replace")).hexdigest()[:12] if value else missing
     stamp = datetime.fromisoformat(exported_at.replace("Z", "+00:00")).strftime("%Y%m%dT%H%M%SZ")
     return f"kagent-report-{prefix(session, 'untracked')}-{prefix(objective, 'target')}-{stamp}.pdf"
@@ -83,13 +83,13 @@ class StagedReport:
             self.closed = True
 
     def publish(self) -> Path:
-        """Called on controller only, after cancellation/assessment checks."""
+        # Chỉ gọi trên bộ điều khiển sau kiểm tra hủy và dữ liệu đánh giá.
         if self.closed:
             raise ReportError(OUTPUT_ERROR)
         final = None
         staged_fd = -1
         try:
-            # Reopen all components to detect directory replacement/rename.
+            # Mở lại từng thành phần để phát hiện thư mục bị đổi tên hoặc thay thế.
             current_fd = open_directory(self.directory)
             try:
                 current, pinned = os.fstat(current_fd), os.fstat(self.directory_fd)
@@ -111,9 +111,8 @@ class StagedReport:
                 if existing is not None and (not stat.S_ISREG(existing.st_mode)):
                     raise ReportError(OUTPUT_ERROR)
                 try:
-                    # Linux linkat follows this controller-authored proc fd
-                    # reference, binding the verified inode even if its stage
-                    # name is replaced. Unsupported primitives fail safely.
+                    # linkat trên Linux theo tham chiếu proc do bộ điều khiển tạo để gắn đúng inode đã kiểm tra.
+                    # Nền tảng thiếu cơ chế cần thiết sẽ từ chối an toàn.
                     os.link(f"/proc/self/fd/{staged_fd}", name,
                             dst_dir_fd=self.directory_fd, follow_symlinks=True)
                 except FileExistsError:

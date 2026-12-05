@@ -92,8 +92,8 @@ def http_request_from_curl(
             i += 1
             continue
 
-        # A raw HTTP request with a URL-encoded pseudo-body is misleading for
-        # multipart data. Let the caller use the saved finding URL instead.
+        # Yêu cầu HTTP giả phần thân URL-encoded sẽ mô tả sai multipart.
+        # Để bên gọi dùng URL Finding đã lưu thay thế.
         if arg in CURL_FORM_FLAGS or (
             arg.startswith("-F") and len(arg) > 2
         ) or arg.startswith("--form="):

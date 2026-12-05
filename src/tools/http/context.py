@@ -1,4 +1,4 @@
-"""Runtime-only, exact-origin and identity-scoped HTTP cookie context."""
+# Ngữ cảnh cookie chỉ trong Runtime, gắn đúng origin và danh tính.
 from __future__ import annotations
 
 import threading

@@ -1,4 +1,4 @@
-"""Local report controller; capture before scheduling, publish on this loop."""
+# Điều khiển xuất báo cáo cục bộ: chụp trước khi lên lịch, công bố trên vòng lặp này.
 from __future__ import annotations
 
 import asyncio
@@ -29,7 +29,7 @@ def _record(obj: Any, names: tuple[str, ...], **extra: Any) -> Record:
 
 
 def capture_workflow(state: WorkflowState, target: str, policy=None) -> dict[str, Any]:
-    """Capture allowlisted primitives and opaque joins; never copy specimens."""
+    # Chụp các trường nguyên thủy được phép và liên kết kín; không sao chép mẫu dữ liệu nhạy cảm.
     if len(state.candidates) + len(state.attack_surface_inputs) > MAX_RECORDS or len(state.validation_results) > MAX_RESULTS:
         raise ReportError("Assessment snapshot exceeds report record limits. Reduce recorded resources and retry.")
     obj = state.objective
@@ -129,7 +129,7 @@ def capture(app: Any, exported_at: str) -> tuple[SourceSnapshot, Resources, tupl
     provider = cfg.get("active_provider_name") or ""
     backend = cfg.get("backend") or ""
     backend = getattr(backend, "value", backend)
-    del cfg  # Secret-bearing container must not cross the async boundary.
+    del cfg  # Không đưa đối tượng chứa bí mật qua ranh giới bất đồng bộ.
     source = SourceSnapshot(target=target, target_name=agent.target.name(),
         scope=tuple(o.as_url() for o in sorted(agent.engagement_state.allowed_origins)),
         coverage=coverage, session=getattr(getattr(agent, "store", None), "id", ""),
@@ -145,7 +145,7 @@ def _notice(app: Any, text: str, *, error: bool = False) -> None:
 
 
 def start_report(app: Any, args: list[str]) -> asyncio.Task | None:
-    """Synchronous entry guarantees capture before the first async suspension."""
+    # Chụp đồng bộ trước điểm chờ đầu tiên để xuất đúng dữ liệu tại lúc gọi.
     key = id(app)
     if key in _IN_FLIGHT:
         _notice(app, "/report: a report export is already in progress.")
@@ -171,7 +171,7 @@ def start_report(app: Any, args: list[str]) -> asyncio.Task | None:
         if _IN_FLIGHT.get(key) is done:
             _IN_FLIGHT.pop(key, None)
         if not done.cancelled():
-            done.exception()  # Consume unexpected local failures without logging secrets.
+            done.exception()  # Thu hồi lỗi cục bộ bất ngờ mà không ghi bí mật ra log.
 
     task.add_done_callback(finished)
     return task
@@ -186,9 +186,8 @@ def _prepare(source: SourceSnapshot, resources: Resources, filename: str):
 
 
 async def _export(app: Any, source: SourceSnapshot, resources: Resources, identity: tuple[Any, ...], filename: str) -> None:
-    # Executor Futures are not Tasks cancelled by asyncio.run's shutdown sweep.
-    # Shield this Future so every cancellation path can still receive and clean
-    # the eventual stage. Preserve to_thread's context propagation.
+    # Future của executor không bị lượt tắt asyncio.run hủy như Task.
+    # Bảo vệ Future để mọi đường hủy vẫn chờ nhận và dọn file chuẩn bị; giữ truyền ngữ cảnh như to_thread.
     context = contextvars.copy_context()
     worker = asyncio.get_running_loop().run_in_executor(
         None, lambda: context.run(_prepare, source, resources, filename))
@@ -196,8 +195,7 @@ async def _export(app: Any, source: SourceSnapshot, resources: Resources, identi
     cancelled = False
     try:
         _notice(app, "Generating report…")
-        # A cancelled waiter cannot stop an offloaded writer. Drain it, even
-        # under repeated cancellation, and clean its stage without publication.
+        # Hủy bên chờ không dừng worker; vẫn chờ qua các lần hủy và dọn file chuẩn bị mà không công bố.
         while True:
             try:
                 doc, stage = await asyncio.shield(worker)

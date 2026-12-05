@@ -68,7 +68,7 @@ def _same_file(first: Path, second: Path) -> bool:
 
 
 def _truncate(personal: str, project: str) -> str:
-    """Keep authoritative project rules available within the fixed budget."""
+    # Giữ quy tắc dự án có thẩm quyền trong ngân sách cố định.
     if not project:
         return _with_marker(
             personal,

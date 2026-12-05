@@ -123,8 +123,7 @@ ACTION_INPUTS = {
     'set_source_disposition': ('discovery_source_id', 'retained_ref', 'source_disposition', 'source_reason',
                                'source_limitations', 'source_bounds', 'acknowledge_bounded_stop'),
     'get_input': ('input_id',),
-    # Legacy ownership fields are equality assertions; source is an ignored
-    # informational label retained for existing validation-feedback callers.
+    # Trường sở hữu cũ chỉ dùng kiểm tra khớp; source là nhãn thông tin tương thích và không được xét.
     'record_input': ('objective_id', 'target_origin', 'target', 'endpoint', 'method', 'parameter',
                      'location', 'input_type', 'content_type', 'sample_payload',
                      'baseline_request_ref', 'auth_context_ref', 'source_ref', 'source', 'source_attribution'),
@@ -152,7 +151,7 @@ ACTION_INPUTS = {
 
 
 def describe_action_contract(properties: dict[str, Any], actions: tuple[str, ...] = ACTIONS) -> None:
-    """Portable flat contract generated from the runtime action tables."""
+    # Sinh mô tả thao tác dạng phẳng từ cùng bảng hợp đồng mà Runtime sử dụng.
     properties['action']['description'] = (
         'Action fields (* required); omit others.\n' + '\n'.join(
             action + '(' + ','.join(
@@ -178,9 +177,10 @@ _STATUS_PRIORITY = {"validating": 0, "queued": 1, "new": 2}
 
 
 
+# ===== CÔNG CỤ ĐIỀU KHIỂN WORKFLOW =====
 # Cung cấp thao tác tra cứu và cập nhật trạng thái quy trình kiểm thử
 class WorkflowTool(Tool):
-    """Small runtime bridge between skill playbooks and structured state."""
+    # Nối playbook của Skill với trạng thái Workflow có cấu trúc.
 
     def __init__(
         self,
@@ -403,8 +403,8 @@ class WorkflowTool(Tool):
         }
         properties = {key: dict(field) for key, field in schema['properties'].items()}
         schema['properties'] = properties
-        # Flat descriptions are portable on the current DeepSeek Chat
-        # Completions path. No unverified union/conditional or strict mode.
+        # Mô tả phẳng phù hợp đường Chat Completions DeepSeek đang dùng.
+        # Không giả định hỗ trợ schema hợp, điều kiện hoặc chế độ strict chưa được xác minh.
         descriptions = {
             'disposition': 'analyzed requires analysis_complete=true for completed input triage. If a missing JWT/credential or another unmet prerequisite prevents analysis, use blocked with disposition_reason; unavailable credentials are not an operator exclusion. blocked inputs prevent phase completion. After resolving the dependency, set the same input pending and analyze it before closing it.',
             'analysis_complete': 'Required as true when disposition=analyzed: attest that this input analysis is complete and no unmet prerequisite prevents it. This is an agent declaration, not runtime verification or vulnerability validation. Do not attest true for an input whose handler/behavior could not be analyzed because required JWT/credentials are unavailable. Otherwise use disposition=blocked with the actual dependency; a credential-shaped field or HTTP 401 alone does not establish one.',
@@ -467,9 +467,10 @@ class WorkflowTool(Tool):
         return False
 
     def context_reduction_policy(self) -> str:
-        """Keep same-turn workflow mutations intact for the next LLM call."""
+        # Giữ nguyên thay đổi Workflow trong lượt hiện tại để LLM nhận được ở lần gọi kế tiếp.
         return "preserve"
 
+    # Thực hiện thao tác Workflow và ghi nhận thay đổi kể cả khi lượt gọi bị hủy.
     async def run(self, args, signal, prompter):
         generation = self.state.generation
         async with self.state.mutation_lock:
@@ -480,12 +481,12 @@ class WorkflowTool(Tool):
             try:
                 return await self._run(args, signal, prompter)
             finally:
-                # Also cover attempt/evidence/coverage metadata committed by
-                # actions that exit through cancellation rather than a receipt.
+                # Ghi nhận cả thay đổi lượt xác minh, Evidence và Coverage khi thao tác kết thúc do hủy.
                 if (self.state.generation == generation and self.state.committed_revision == revision
                         and self.state.to_dict() != before):
                     self.state.mark_committed()
 
+    # Kiểm tra hợp đồng từng thao tác rồi chuyển đến nhánh xử lý trạng thái tương ứng.
     async def _run(
         self,
         args: dict[str, Any],
@@ -508,8 +509,7 @@ class WorkflowTool(Tool):
                                  'Inspect list for current attempt, prerequisites and recovery; Continue cannot reset its budget.'
                                  if action == 'start_validation' and 'force' in unsupported else ''),
                               status='error', error_kind='invalid_args')
-        # record_input first resolves its existing objective/target context;
-        # missing fields must not mask an authoritative workflow-state error.
+        # record_input cần xác định mục tiêu hiện có trước; lỗi thiếu trường không được che lỗi trạng thái chuẩn.
         missing = _missing_action_fields(action, args) if action != 'record_input' else []
         if missing:
             if action == 'record_evidence' and 'evidence_path' in missing:
@@ -670,11 +670,10 @@ class WorkflowTool(Tool):
             next_action="Inspect existing phase coverage with list; use an exact allowed dimension and an honest status/reason. Do not repeat HTTP just to mark coverage.",
             phase=phase, allowed_dimensions=list(PHASE_COVERAGE_DIMENSIONS[phase]))
 
+    # ===== TIẾP NHẬN CANDIDATE VÀ ĐẦU VÀO =====
     def candidate_proposal(self, args: dict[str, Any]) -> Candidate:
-        """Read-only canonical proposal; ownership comes from the active runtime.
-
-        Used by dispatch and presentation recovery, never grants authority.
-        """
+        # Dựng đề xuất Candidate chỉ đọc trong ngữ cảnh định danh do Runtime sở hữu.
+        # Đề xuất phục vụ điều phối và phục hồi cách trình bày, không cấp quyền.
         candidate_class = arg_string(args, "candidate_class")
         if not candidate_class:
             raise ValueError("record_candidate requires candidate_class")
@@ -691,9 +690,8 @@ class WorkflowTool(Tool):
             if (candidate_origin(candidate_target) != objective.target_origin
                     or candidate_origin(assigned.target) != objective.target_origin):
                 raise ValueError("candidate target must match the assigned validation origin")
-            # Re-record in the controller-owned identity context. Omitted
-            # request fields retain the assigned context; explicit changes
-            # still face fingerprint and full binding checks below.
+            # Ghi lại trong định danh do bộ điều khiển sở hữu; trường bỏ trống giữ ngữ cảnh được giao.
+            # Thay đổi tường minh vẫn phải qua kiểm tra dấu vân tay và toàn bộ liên kết.
             objective_id = assigned.objective_id
             args = {**{key: getattr(assigned, key) for key in (
                 "endpoint", "method", "parameter", "location", "test_case",
@@ -765,8 +763,8 @@ class WorkflowTool(Tool):
                 if args.get("content_type") is not None
                 else input_item.content_type if input_item is not None else None
             ),
-            # A sanitized sample is descriptive context, not an explicit
-            # mutation template. Only the caller supplies that representation.
+            # Mẫu đã che dữ liệu chỉ mô tả ngữ cảnh; không tự biến thành mẫu thay đổi yêu cầu.
+            # Chỉ bên gọi mới cung cấp mẫu thực thi đó.
             request_template=args.get("request_template"),
             source_ref=(args.get("source_ref") if args.get("source_ref") is not None
                         else input_item.source_ref if input_item is not None else None),
@@ -780,13 +778,13 @@ class WorkflowTool(Tool):
         if assigned is not None:
             from dataclasses import replace
             try:
-                # The constructor validates legacy fingerprints too; no ID is
-                # forced onto a different request or baseline/auth identity.
+                # Kiểm tra cả dấu vân tay cũ; không ép định danh lên yêu cầu hoặc ngữ cảnh xác thực khác.
                 candidate = replace(candidate, id=assigned.id)
             except ValueError:
-                pass  # Keep the different fingerprint for the assigned gate.
+                pass  # Giữ dấu vân tay khác để cổng kiểm tra Candidate được giao nhận biết sai lệch.
         return candidate
 
+    # Nhận Candidate từ Agent, đối chiếu Input và cập nhật công việc khám phá hoặc phụ thuộc.
     def _record_candidate(self, args: dict[str, Any], policy=None) -> str:
         try:
             step = args.get("discovery_next_step")
@@ -819,9 +817,8 @@ class WorkflowTool(Tool):
                     and self.state.objective_inputs() and not arg_string(args, "input_id")
                     and not any(existing is not None and existing.id in row.candidate_ids
                                 for row in self.state.objective_inputs())):
-                # Legacy callers may supply the complete, exact request geometry
-                # instead. Reuse only a unique compatible input; never resolve a
-                # template, guess an ID, or discard its source/baseline bindings.
+                # Bên gọi cũ có thể gửi đầy đủ hình dạng yêu cầu; chỉ tái dùng Input tương thích duy nhất.
+                # Không tự giải mẫu, đoán định danh hoặc bỏ liên kết nguồn và yêu cầu gốc.
                 matches = []
                 if all(getattr(candidate, key) is not None for key in ("endpoint", "method", "parameter", "location")):
                     for row in self.state.objective_inputs():
@@ -874,8 +871,8 @@ class WorkflowTool(Tool):
                 and (existing.status == "validating" or self.state.latest_result(existing.id) is not None)):
             return self._workflow_error("registration cannot defer an active or assessed candidate", code="INVALID_DEFERRAL",
                 category="argument_error", next_action="Preserve the current attempt/result; record an honest unresolved result for an owned active attempt.")
-        # Only explicit planning updates change this work item. Input triage or
-        # candidate enrichment cannot silently close it, or reopen an assessment.
+        # Chỉ cập nhật kế hoạch tường minh mới đổi công việc này.
+        # Phân loại Input hoặc bổ sung Candidate không tự đóng việc khám phá hay mở lại kết quả xác minh.
         discovery_error = None
         if 'discovery_next_step' in args and (step is not None or existing is not None and existing.discovery_next_step):
             if objective is None or objective.mode != 'whole_target':
@@ -911,8 +908,7 @@ class WorkflowTool(Tool):
             elif route.kind != "expert" and self.skills is not None:
                 candidate.status = "deferred"
             elif route.kind == "expert" and candidate.status == "deferred" and not candidate.deferred_reason:
-                # Unstarted is queued. Intentional dependencies and recorded
-                # outcomes remain deferred; enrichment must obey the same rule.
+                # Candidate chưa chạy được xếp hàng; phụ thuộc có chủ ý và kết quả đã ghi vẫn giữ trạng thái hoãn.
                 candidate.status = "queued"
             stored, created = self.state.add_candidate(candidate, input_id=requested_input_id or None)
             if 'discovery_next_step' in args:
@@ -1015,11 +1011,11 @@ class WorkflowTool(Tool):
             return "error: input does not belong to the active target origin"
         if item.endpoint and candidate_origin(urljoin(item.target_origin + "/", item.endpoint)) != active_origin:
             return "error: input endpoint does not belong to the active target origin"
-        # Constructors enforce canonical redaction and the 4000-character
-        # sample bound. This opt-in read never hydrates runtime captures.
+        # Hàm dựng bảo đảm che dữ liệu và giới hạn mẫu 4.000 ký tự; đọc này không nạp capture Runtime.
         return json.dumps({"ok": True, "input": item.to_dict(),
                            'provenance': input_provenance(self.state, item)}, indent=2)
 
+    # Tiếp nhận Input của đúng mục tiêu, giữ định danh yêu cầu và xác thực nguồn HTTP nếu có.
     def _record_input(self, args: dict[str, Any], prompter=None) -> str:
         objective = self.state.objective
         if objective is None or objective.mode != "whole_target":
@@ -1047,8 +1043,7 @@ class WorkflowTool(Tool):
             return ToolOutput('error: record_input requires ' + ', '.join(missing),
                               status='error', error_kind='invalid_args')
         try:
-            # The shorthand parser must not strip unsafe raw identity text
-            # before the shared admission boundary can inspect it.
+            # Không để cú pháp rút gọn xóa dấu hiệu định danh không an toàn trước kiểm tra tiếp nhận chung.
             identity_text(args.get("endpoint"), "endpoint", required=True)
             identity_text(args.get("method"), "method")
         except ValueError as err:
@@ -1080,9 +1075,8 @@ class WorkflowTool(Tool):
             )
             existing = self.state.attack_surface_inputs.get(item.id)
             if existing is None and item.baseline_request_ref:
-                # Reuse the state's canonical identity for legacy IDs. This
-                # only recognizes unchanged historical context, never rekeys
-                # a row or resolves its stale reference to another capture.
+                # Nhận lại định danh chuẩn của ngữ cảnh lịch sử không đổi.
+                # Không đổi mã bản ghi hoặc trỏ tham chiếu cũ sang capture khác.
                 matches = []
                 for row in self.state.objective_inputs():
                     if row.baseline_request_ref != item.baseline_request_ref:
@@ -1112,11 +1106,8 @@ class WorkflowTool(Tool):
                                'attribution_kind': 'manual_declaration'} if attribution else {})}, indent=2)
 
     def _validate_replay_baseline(self, proposal, policy) -> None:
-        """New replay references resolve through the existing capture namespace.
-
-        Hydration deliberately does not call this boundary: stale history stays
-        intact and still cannot obtain replay rights from its persisted text.
-        """
+        # Kiểm tra tham chiếu phát lại mới trong không gian capture hiện có.
+        # Khôi phục lịch sử không đi qua bước này và không nhận quyền phát lại từ văn bản đã lưu.
         if not proposal.baseline_request_ref:
             return
         from types import SimpleNamespace
@@ -1137,21 +1128,16 @@ class WorkflowTool(Tool):
             context = proposal if isinstance(proposal, Candidate) else SimpleNamespace(
                 method=proposal.method, target=proposal.target_origin, endpoint=proposal.endpoint,
                 content_type=proposal.content_type)
-            # A current metadata reference can be handed off even when its raw
-            # bytes are incomplete. Existing validation-context/replay gates
-            # still require complete supported bytes before any replay.
+            # Metadata hiện tại có thể bàn giao dù thiếu byte gốc.
+            # Phát lại vẫn cần dữ liệu đầy đủ, được hỗ trợ và qua các cổng ngữ cảnh hiện có.
             validate_capture_binding(row, context)
         except (ValueError, PermissionError, UserControlledRefusal):
-            # No capture URL, credentials or exception prose crosses this gate.
+            # Không đưa URL capture, thông tin xác thực hay nội dung ngoại lệ qua ranh giới này.
             raise ValueError("baseline_request_ref replay capture unavailable or request/identity binding mismatch; use source_ref for observation provenance") from None
 
     def _validate_input_http_source(self, admitted: dict[str, Any], policy) -> None:
-        """Check admitted discovery metadata, never read/adopt terminal evidence.
-
-        Unowned Recon/capture sources are legitimate request context. They need
-        live provenance and scope, not a validation attempt or body-read right.
-        Other kinds of request-context reference retain their existing contract.
-        """
+        # Kiểm tra metadata nguồn HTTP đã tiếp nhận, không đọc hay nhận Evidence kết thúc.
+        # Nguồn Recon hoặc capture chưa gắn lượt xác minh cần đúng nguồn và phạm vi, chưa cần quyền đọc phần thân.
         ref = admitted.get("source_ref")
         if not ref:
             return
@@ -1162,8 +1148,7 @@ class WorkflowTool(Tool):
         sources = [source for source in self.state.discovery_sources.values()
                    if source.retained_ref == ref and source.kind in {"http", "capture"}]
         if item is None:
-            # Resolve producer metadata first; the reserved namespace only
-            # detects unavailable observations, never establishes their kind.
+            # Xác định từ metadata bên tạo trước; tiền tố dành riêng chỉ báo Observation không còn khả dụng.
             if sources or ref.startswith("obs_"):
                 raise ValueError("HTTP source_ref unavailable; cannot verify request identity")
             return
@@ -1193,9 +1178,8 @@ class WorkflowTool(Tool):
         if source is not None:
             self.state.discovery_source(source.id, generation=self.state.generation, retained_ref=ref)
         try:
-            # Only method/origin/path are request-context identity here. Query
-            # values may already be redacted and must neither be compared nor
-            # prevent verification of the retained non-secret geometry.
+            # Định danh ở đây xét phương thức, origin và đường dẫn.
+            # Giá trị truy vấn có thể đã che nên không dùng để bác bỏ hình dạng không chứa bí mật còn giữ lại.
             parts = urlsplit(item.url)
             if parts.fragment:
                 raise ValueError("HTTP source URL contains a fragment")
@@ -1210,9 +1194,8 @@ class WorkflowTool(Tool):
             raise ValueError("HTTP source_ref method does not match input")
         if urlsplit(source_url).path != urlsplit(admitted["endpoint"]).path:
             raise ValueError("HTTP source_ref path does not match input")
-        # New native captures retain the effective request media type separately
-        # from response headers. Older/imported observations may lack this fact;
-        # do not infer it from a response or a redacted body.
+        # Capture gốc mới lưu riêng loại nội dung của yêu cầu.
+        # Với dữ liệu cũ hoặc nhập ngoài, không suy trường thiếu từ phản hồi hay phần thân đã che.
         observed_media = normalize_media_type((item.source_details or {}).get("request_media_type"))
         declared_media = normalize_media_type(admitted.get("content_type"))
         if observed_media and declared_media and observed_media != declared_media:
@@ -1240,9 +1223,8 @@ class WorkflowTool(Tool):
         return match.group(2).strip(), prefixed_method, None
 
     def _set_input_disposition(self, args: dict[str, Any]) -> str:
-        # Require an explicit analysis decision, never infer credential needs
-        # from a status code, field name or free-form reason. Historical inputs
-        # remain readable; this only guards new tool mutations.
+        # Phải có quyết định phân tích tường minh; không suy nhu cầu xác thực từ mã HTTP hoặc tên trường.
+        # Chỉ kiểm tra thay đổi mới, vẫn cho đọc lịch sử.
         if 'analysis_complete' in args and type(args['analysis_complete']) is not bool:
             return ToolOutput('error: analysis_complete must be a boolean',
                               status='error', error_kind='invalid_args')
@@ -1273,12 +1255,8 @@ class WorkflowTool(Tool):
         return json.dumps({"ok": True, "input": item.to_dict()}, indent=2)
 
     def validation_admission_error(self, candidate_id: str, policy=None) -> str | None:
-        """Whole-target new-attempt prerequisites; no mutation or execution authority.
-
-        Historical completion markers retain their existing coverage contract.
-        Late source/input obligations do not reopen those phases or prevent a
-        bounded validation of an already analyzed, compatible linked input.
-        """
+        # Kiểm tra điều kiện bắt đầu xác minh cho mục tiêu toàn hệ thống, không thay đổi hay cấp quyền.
+        # Nghĩa vụ khám phá phát sinh muộn không tự mở lại giai đoạn cũ hoặc chặn Input độc lập đã phân tích.
         objective = self.state.objective
         if objective is None or objective.mode != "whole_target":
             return None
@@ -1301,21 +1279,18 @@ class WorkflowTool(Tool):
             row.get("status") == "active" and all(row.get(key) == value for key, value in ownership.items())
             for row in self.state.attempts.values()
         ):
-            return None  # Resume only the same owned active attempt; not a status-only bypass.
+            return None  # Chỉ tiếp tục đúng lượt đang hoạt động và thuộc quyền sở hữu; trạng thái đơn lẻ không đủ.
         for phase, name in (("recon", "recon"), ("enumeration", "web-enumeration")):
             marker = self.state.phase_completions.get(f"{objective.id}:{phase}")
             if marker is None or phase not in self.state.completed_phases(objective):
                 return f"{phase} must complete before a new Whole-target validation attempt"
             readiness = self.phase_completion_readiness(name, artifact_ref=marker.artifact_ref)
-            # All prerequisite markers are checked in order above. Historical
-            # readiness may be false (already completed, or late sources); only
-            # its canonical artifact check applies to this completed pass.
+            # Các mốc tiên quyết đã xét theo thứ tự; với lượt cũ chỉ kiểm tra hiện vật chuẩn.
+            # Không dùng trạng thái sẵn sàng tổng thể để buộc hoàn tất lại giai đoạn đã qua.
             if not readiness["artifact_valid"]:
                 return f"{phase} canonical artifact requires repair before new validation"
-        # Analysis is a per-input handoff, not a barrier on independent inputs.
-        # The global completion marker still requires every input to be closed.
-        # Preserve canonical artifacts and reject an invalid existing marker;
-        # absence of that marker is expected during a partial handoff.
+        # Bàn giao phân tích theo từng Input; không chặn Input độc lập.
+        # Hoàn tất toàn giai đoạn vẫn cần đóng mọi Input và giữ hiện vật chuẩn hợp lệ.
         marker = self.state.phase_completions.get(f"{objective.id}:input_analysis")
         if marker is not None and "input_analysis" not in self.state.completed_phases(objective):
             return "input_analysis completion marker does not match the current objective and target"
@@ -1341,7 +1316,7 @@ class WorkflowTool(Tool):
             next_action="Inspect current phase readiness and load its playbook. Complete Recon and Enumeration through Workflow; write the canonical analysis handoff, analyze and link this exact input before opening a new validation attempt. Independent pending/blocked inputs remain open; never drop them to admit this Candidate. Loading a skill or permission approval is not completion. Do not invent completion, source_skill or current_phase receipts. Historical completions do not reopen for late inputs/sources. An owned active Attempt keeps its existing recovery path; Direct and candidate-validation admission are unchanged.")
 
     def validation_handoff(self, candidate_id: str, policy=None) -> dict[str, Any] | None:
-        """Bounded lifecycle metadata, never observations, admission or authority."""
+        # Bàn giao metadata vòng đời có giới hạn; không thay Observation, kiểm tra đầu vào hay cấp quyền.
         from src.workflow.assessment import attempt_owner, attempt_effects
         from src.workflow.evidence.recovery import (
             current_budget, MAX_EVIDENCE_REJECTIONS, MAX_TERMINAL_REPAIR_TURNS,
@@ -1426,10 +1401,12 @@ class WorkflowTool(Tool):
             },
         }
 
-    # Kiểm tra điều kiện và khởi tạo lượt xác minh cho Candidate
+    # ===== BẮT ĐẦU XÁC MINH VÀ RÀNG BUỘC NGUỒN =====
+    # Mở lượt xác minh sau khi kiểm tra mục tiêu, phụ thuộc, tuyến và điều kiện kiểm thử lại.
     async def _start_validation(self, args: dict[str, Any], prompter: Prompter, signal: Any) -> str:
         candidate_id = arg_string(args, "candidate_id")
         try:
+            # Xác định Candidate thuộc mục tiêu hiện tại và chặn trường hợp hết ngân sách sửa Evidence.
             self._validate_current_objective_candidate(candidate_id)
             objective = self.state.objective
             candidate = self.state.candidates.get(candidate_id)
@@ -1447,6 +1424,7 @@ class WorkflowTool(Tool):
                         candidate_id=candidate_id)
             if candidate is None:
                 raise ValueError(f"unknown candidate: {candidate_id}")
+            # Giữ Candidate hoãn khi còn phụ thuộc; không cho hai lượt generic cùng hoạt động.
             if candidate.status == 'deferred' and candidate.deferred_reason:
                 return self._workflow_error("candidate dependency remains deferred", code="CANDIDATE_DEFERRED",
                     category="missing_prerequisite", next_action="Resolve the recorded dependency before starting. "
@@ -1457,7 +1435,7 @@ class WorkflowTool(Tool):
                 if any(c.id != candidate_id and c.status == "validating"
                        for c in policy.generic_validation.candidates()):
                     raise ValueError("another generic validation attempt is active")
-            # Preserve terminal retest/evidence-read refusals before the new gate.
+            # Giữ nguyên quyết định từ chối kiểm thử lại hoặc đọc Evidence trước khi xét cổng mới.
             latest = self.state.latest_result(candidate_id)
             if latest is None or latest.outcome not in {"confirmed", "not-confirmed"}:
                 if reason := self.validation_admission_error(candidate_id, policy):
@@ -1498,9 +1476,8 @@ class WorkflowTool(Tool):
                      or (objective.mode == "candidate_validation" and latest.objective_id == objective.id
                          and not (handoff and handoff["owned_active"])))
             ):
-                # An explicit operator retest creates a new objective. Requeueing
-                # the same result or selecting its ID cannot grant another run.
-                # Keep the existing missing/invalid-evidence revalidation path.
+                # Kiểm thử lại do người vận hành yêu cầu tạo mục tiêu mới; chọn lại cùng mã chưa cấp lượt chạy.
+                # Vẫn giữ đường xác minh lại khi Evidence thiếu hoặc không hợp lệ.
                 evidence_required = latest.outcome == "confirmed" or bool(
                     latest.evidence_refs
                 )
@@ -1508,9 +1485,8 @@ class WorkflowTool(Tool):
                     candidate_id, latest.evidence_refs,
                 )
                 if evidence_required and not evidence_invalid:
-                    # Evidence permission can yield. Do not commit against the
-                    # pre-await records if canonical state or runtime ownership
-                    # changed. Capture/auth availability is read only afterwards.
+                    # Hỏi quyền đọc Evidence có thể nhường quyền; sau đó phải kiểm tra lại trạng thái và chủ sở hữu.
+                    # Chỉ đọc tình trạng capture và xác thực sau bước này.
                     before = (self.state.generation, deepcopy(self.state.to_dict()))
                     policy_stamp = policy.stamp() if policy else None
                     target_revision = self.target.revision if self.target is not None else None
@@ -1536,9 +1512,8 @@ class WorkflowTool(Tool):
                         f"{'whole-target' if objective.mode == 'whole_target' else 'candidate-validation'} continuation; "
                         "request an explicit candidate retest or repair its missing/invalid evidence"
                     )
-            # No await from the final checks/observation through bookkeeping
-            # and response serialization. This is an event-loop boundary, not
-            # a turn-wide lock or a guarantee for the later HTTP invocation.
+            # Từ kiểm tra cuối đến ghi trạng thái và tạo phản hồi không có điểm chờ.
+            # Đây là ranh giới vòng lặp sự kiện, chưa bảo đảm điều kiện cho lần gọi HTTP sau đó.
             self._validate_current_objective_candidate(candidate_id)
             if policy is not None:
                 if not policy.validation_context_matches(self.state, self.skills, self.target):
@@ -1551,9 +1526,10 @@ class WorkflowTool(Tool):
             context = resolve_validation_context(
                 self.state, candidate_id, target=self._active_target() or None, http_tool=runtime_http,
             ).to_dict()
-            # Recheck current artifacts/linkage after any evidence-read await.
+            # Kiểm tra lại hiện vật và liên kết sau mọi lần chờ quyền đọc Evidence.
             if reason := self.validation_admission_error(candidate_id, policy):
                 return self._validation_prerequisite_error(reason)
+            # Tạo lượt và gắn bên thu Observation vào đúng chủ sở hữu, để nguồn sau này đối chiếu được.
             attempt = start_attempt(self.state, candidate, self.session_id,
                 policy.engagement.http_permissions.epoch if policy else self.evidence_epoch,
                 requests=args.get("related_requests"), criteria=args.get("assessment"), target_origin=self._active_target() or None, target_revision=self.target.revision if self.target else None)
@@ -1564,6 +1540,7 @@ class WorkflowTool(Tool):
             if policy is not None:
                 policy.generic_validation.durable_attempt = attempt["id"]
             context["attempt_id"] = attempt["id"]
+            # Với tuyến generic, gắn đề xuất đã nhận vào ràng buộc thực thi của lượt.
             if generic:
                 assert policy is not None
                 assert objective is not None
@@ -1580,12 +1557,12 @@ class WorkflowTool(Tool):
                 boundary.started_objective = objective.id
                 boundary.attempt = admitted
                 boundary.expert_attempt = None
+            # Chỉ chuyển Candidate sang đang xác minh sau khi hoàn tất các kiểm tra bắt đầu.
             candidate = self.state.set_candidate_status(candidate_id, "validating")
             if not generic and policy is not None and objective is not None:
                 policy.generic_validation.select_expert(candidate)
         except DuplicateRequestAssociation as err:
-            # Preserve the legacy text prefix/classification. The JSON is part
-            # of the tool text, so string consumers and the next LLM see it.
+            # Giữ tiền tố lỗi tương thích; JSON trong nội dung công cụ cũng được gửi cho LLM kế tiếp.
             envelope = {"ok": False, "error": {
                 "code": err.code, "action": "start_validation", "field": err.field,
                 "indices": list(err.indices), "message": str(err), "repair_hint": err.repair_hint,
@@ -1625,12 +1602,14 @@ class WorkflowTool(Tool):
                 if generic and policy is not None else None
             )}, indent=2)
 
-    # Kiểm tra và đăng ký bằng chứng cho lượt xác minh
+    # ===== ĐĂNG KÝ EVIDENCE VÀ GHI KẾT QUẢ =====
+    # Đăng ký bản chụp Evidence bất biến và các nguồn cha; chưa kết luận xác minh hoặc tạo Finding.
     async def _record_evidence(self, args: dict[str, Any], prompter: Prompter, signal: Any) -> str:
         candidate_id = arg_string(args, "candidate_id")
         if candidate_id not in self.state.candidates:
             return f"error: unknown candidate: {candidate_id}"
         try:
+            # Chụp Candidate, mục tiêu, tuyến và phiên bản chính sách để phát hiện thay đổi trong lúc chờ.
             self._validate_current_objective_candidate(candidate_id)
             policy = policy_for(prompter)
             candidate = self.state.candidates[candidate_id]
@@ -1652,6 +1631,7 @@ class WorkflowTool(Tool):
         if not path:
             return "error: record_evidence requires evidence_path"
         try:
+            # Giới hạn đường dẫn nguồn trong dự án; tuyến generic chỉ đọc file bằng chứng của Candidate.
             source = self.evidence_root.resolve() / path
             if not source.resolve().is_relative_to(self.evidence_root.resolve()):
                 raise ValueError("evidence path must stay inside the project")
@@ -1659,6 +1639,7 @@ class WorkflowTool(Tool):
                 assert policy is not None
                 if source.absolute() != policy.generic_validation.proof_path(candidate):
                     raise ValueError("generic evidence source restricted to candidate proof.md")
+            # Ràng buộc file và hỏi quyền đọc nhạy cảm trước khi chụp nội dung.
             async with bind_source(source, self.evidence_root) as source_binding:
                 real = await gate_sensitive_path(prompter, str(source), "read evidence source", signal)
                 def ensure_current():
@@ -1672,6 +1653,7 @@ class WorkflowTool(Tool):
                             or policy_for(prompter) is not policy or (policy and policy.stamp() != policy_stamp)):
                         raise ValueError("candidate/objective/route/policy changed during evidence read")
                 ensure_current()
+                # Tạo bản chụp bất biến; chỉ tiếp tục khi ngữ cảnh được giao vẫn còn nguyên.
                 artifact = await EvidenceArtifact.capture_immutable_snapshot_async(
                     candidate_id, real, self.evidence_root, sensitive_read_approved=True,
                     original_path=str(source), source_binding=source_binding, publication_check=ensure_current,
@@ -1682,6 +1664,7 @@ class WorkflowTool(Tool):
                     policy.generic_validation.unchanged(candidate_id, snapshot)
                 if "source_kind" in args or "assessment_source" in args:
                     raise ValueError("proof file provenance cannot be promoted by model labels")
+                # Đối chiếu Observation và tham chiếu trong bản chứng minh; không được đổi nguồn cha đã đăng ký.
                 ids = references(args.get("observation_ids", []), "observation_ids")
                 aid = policy.generic_validation.durable_attempt if policy else self.active_attempt
                 selected = resolve_sources(policy, self.state, candidate, self.state.attempts.get(aid) if aid is not None else None, ids,
@@ -1691,6 +1674,7 @@ class WorkflowTool(Tool):
                 if previous is not None and previous != ids:
                     raise EvidenceSubmissionError("IMMUTABLE_PARENT_CONFLICT", "immutable derived evidence source association changed",
                         offending_observation_ids=[ref for ref in ids if ref not in previous])
+                # Kiểm tra lại nguồn trước khi công bố Evidence và ghim các nguồn đã chọn trong giới hạn.
                 await run_sync(source_binding.validate)
                 ensure_current()
                 self.state.add_evidence(artifact)
@@ -1710,6 +1694,7 @@ class WorkflowTool(Tool):
                 next_action='First create the parent directory and write minimal redacted proof with file_write outside artifacts/findings. Then record_evidence with that existing evidence_path and the current Attempt owned observation_ids. Copy returned evidence.id (ev_...) into record_result.evidence_refs. Registration does not create the source file or a Finding.')
         except (OSError, ValueError) as err:
             return f"error: {err}"
+        # Phản hồi độ sẵn sàng của nguồn; đăng ký thành công chưa đồng nghĩa kết quả kết thúc được chấp nhận.
         unusable = [{'observation_id': row['source']['id'],
                      'reasons': source_usability(row['source'])['unusable_reasons']}
                     for row in selected if not source_usability(row['source'])['terminal_usable']]
@@ -1733,6 +1718,7 @@ class WorkflowTool(Tool):
                                    'Change proof and register a new snapshot only if its content or parents need correction.' if unusable else '')),
             }}, indent=2)
 
+    # Ghi khai báo tác động và dọn dẹp của lượt xác minh đang sở hữu các nguồn được chọn.
     def _record_attempt_state(self, args, policy):
         from src.workflow.assessment import attempt_owner, attempt_effects, require_idle_attempt, require_usable_source, require_cleanup_evidence
         cid = arg_string(args, "candidate_id")
@@ -1786,8 +1772,8 @@ class WorkflowTool(Tool):
                 "mutation_state": mutation, "effect_basis": apply_evidence(args["effect_basis"])[:MAX_EFFECT_BASIS_LENGTH],
                 "mutation_performed": flag, "cleanup_state": declaration.cleanup_state,
                 "cleanup_status": declaration.cleanup_status, "observation_ids": ids}
-            # Pin only selected, checked sources using the existing bounded
-            # evidence storage; eviction must not erase an acknowledged write.
+            # Ghim riêng nguồn đã chọn và kiểm tra trong kho Evidence có giới hạn.
+            # Loại dữ liệu cũ khỏi bộ nhớ không được làm mất dấu thao tác ghi đã xác nhận.
             for entry in sources:
                 self.state.selected_sources[entry["source"]["id"]] = entry
             while len(self.state.selected_sources) > 256 or len(json.dumps(self.state.selected_sources)) > 16 * 1024 * 1024:
@@ -1810,8 +1796,8 @@ class WorkflowTool(Tool):
                     and boundary.attempt is not None
                     and boundary.contexts.get(attempt["candidate_id"]) == boundary.attempt
                     and not any(row["tool"] != "http" for row in attempt["effects"]["admissions"])):
-                # The existing trusted controller bound these exact input-only
-                # values. This is not a GET/status/model-derived effect claim.
+                # Bộ điều khiển tin cậy đã ràng buộc đây là thăm dò chỉ trên đầu vào.
+                # Không suy tác động từ phương thức GET, mã HTTP hoặc lời LLM.
                 metadata = {"mutation_performed": False, "cleanup_state": "not-required",
                             "cleanup_status": "Controller-verified input-only probe context"}
         else:
@@ -1825,8 +1811,7 @@ class WorkflowTool(Tool):
             if args["mutation_performed"] is False and attempt and attempt.get("status") == "active" and any(
                     row["status"] != "completed" for row in attempt.get("effects", {}).get("dispatches", [])):
                 raise ValueError("failed dispatch effects remain unknown")
-            # Explicit legacy-compatible submissions are declarations, never
-            # effects inferred from GET/200 or from missing fields.
+            # Khai báo tương thích phải tường minh; không suy tác động từ GET, mã 200 hay trường bị thiếu.
             return {"mutation_performed": args["mutation_performed"],
                     "cleanup_state": args.get("cleanup_state"), "cleanup_status": args.get("cleanup_status")}
         return {k: args.get(k, v) for k, v in metadata.items()}
@@ -1842,9 +1827,10 @@ class WorkflowTool(Tool):
         if decision is not None:
             self.state.record_retry_decision(candidate_id, decision)
 
-    # Xử lý yêu cầu ghi nhận kết quả xác minh
+    # Nhận đánh giá của Agent, kiểm chứng hồ sơ bằng chứng rồi lưu kết quả và đồng bộ Coverage.
     async def _record_result(self, args: dict[str, Any], prompter: Prompter, signal: Any) -> str:
         try:
+            # Kiểm tra tham số và khai báo tác động; các trường định danh, nguồn và dấu niêm phong do bộ điều khiển đặt.
             retry_decision = self._result_retry_decision(args)
             for reserved in ("assessment_source", "assessment_contract_version", "result_id", "assessment_binding", "evidence_manifest", "candidate_binding", "source_kind", "session_id", "objective_id"):
                 if reserved in args:
@@ -1870,6 +1856,7 @@ class WorkflowTool(Tool):
             candidate = self.state.candidates.get(result.candidate_id)
             if candidate is None:
                 raise ValueError(f"unknown candidate: {result.candidate_id}")
+            # Xác định tuyến hiện tại và chụp trạng thái để phát hiện thay đổi khi chờ quyền đọc.
             self._validate_current_objective_candidate(result.candidate_id)
             generic = result.skill_name == GENERIC_VALIDATOR or self._is_generic(candidate)
             policy = policy_for(prompter)
@@ -1888,6 +1875,7 @@ class WorkflowTool(Tool):
                 if result.mutation_performed:
                     raise ValueError("generic mutation/impact validation unavailable")
                 snapshot = policy.generic_validation.snapshot(candidate.id)
+            # Kiểm tra Evidence đã đăng ký, quyền đọc và Skill có đúng lớp Candidate hay không.
             if not generic and result.outcome == "confirmed" and not result.evidence_refs:
                 raise EvidenceSubmissionError("MISSING_REGISTERED_EVIDENCE", "confirmed result requires an evidence reference")
             if result.evidence_refs and not self.state.evidence_matches(result.candidate_id, result.evidence_refs):
@@ -1907,11 +1895,12 @@ class WorkflowTool(Tool):
                     )
             elif skill and skill.candidate_classes and candidate.candidate_class not in skill.candidate_classes:
                 raise ValueError("result skill does not handle candidate class")
+            # Đối chiếu quyền sở hữu lượt, phiên, thế hệ HTTP và vị trí kết quả hiện tại.
             terminal = result.outcome in {"confirmed", "not-confirmed"}
             aid = policy.generic_validation.durable_attempt if policy is not None else self.active_attempt
             attempt = self.state.attempts.get(aid) if aid is not None else None
-            # A closed selector is retained for same-revision retries. It is
-            # not an execution owner for a different, unstarted Candidate.
+            # Bộ chọn đã đóng chỉ phục vụ thử ghi lại cùng phiên bản kết quả.
+            # Nó không sở hữu thực thi của Candidate khác chưa bắt đầu.
             if (attempt is not None and attempt.get("candidate_id") != candidate.id
                     and attempt.get("status") != "active"
                     and args.get("attempt_id") is None and not ids):
@@ -1929,8 +1918,8 @@ class WorkflowTool(Tool):
                 raise EvidenceSubmissionError("MISSING_VALIDATION_START" if missing_start else "ATTEMPT_IDENTITY_MISMATCH",
                     "stale/wrong attempt identity", validation_step=missing_start)
             latest = self.state.latest_result(candidate.id)
-            # A transport retry/cleanup update preserves the exact revision.
-            # An explicit new start has a different attempt and never dedups.
+            # Gửi lại do truyền tải hoặc cập nhật dọn dẹp giữ cùng phiên bản.
+            # Bắt đầu lượt mới tạo định danh khác và không được gộp trùng.
             retry_fields = ("outcome", "skill_name", "evidence_refs", "techniques", "repeatable",
                             "confirmation", "mutation_performed")
             if (latest is not None and latest.assessment_contract_version >= 2
@@ -1959,6 +1948,7 @@ class WorkflowTool(Tool):
                     "retry_decision": self.state.retry_decision(candidate.id),
                     "eligible_for_confirm_finding": self.state.eligible_for_finding(candidate.id),
                     "coverage_sync": "synced" if latest.coverage_synced else "not-pending"})
+            # Kết quả kết thúc cần lượt đang hoạt động và tiêu chí đầy đủ; SQLi âm còn cần oracle đã thiết lập.
             if terminal and (not attempt or attempt.get("status") != "active"):
                 raise EvidenceSubmissionError("MISSING_VALIDATION_START",
                     "terminal assessment requires successful start_validation", validation_step=True)
@@ -1988,6 +1978,7 @@ class WorkflowTool(Tool):
                         or not all(isinstance(attempt["criteria"].get(k), str) and attempt["criteria"][k].strip()
                                    for k in ("hypothesis", "criteria", "limitations"))):
                     raise ValueError('Generic fallback lacks declared criteria. Submit an unresolved result.')
+            # Kiểm chứng nguồn gốc, dọn dẹp và đoạn trích; lời đầu ra công cụ riêng lẻ chưa đủ làm bằng chứng HTTP.
             manifest = resolve_sources(policy, self.state, candidate, attempt, ids,
                 terminal=terminal, negative=result.outcome == "not-confirmed", store=self.observations)
             if result.cleanup_state == "succeeded":
@@ -1998,6 +1989,7 @@ class WorkflowTool(Tool):
                     and e["source"].get("complete") and not e["source"].get("truncated")
                     and e["source"].get("execution_status") == "completed" for e in manifest):
                 raise ValueError("tool output claims alone cannot establish target request/response evidence")
+            # Sau các lần chờ, đối chiếu lại ngữ cảnh và quan hệ nguồn cha để loại kết quả đã cũ.
             if ((self.state.generation, self.state.to_dict()) != before or self.state.candidates.get(candidate.id) is not candidate_object
                     or (self.target.revision if self.target else None) != target_revision
                     or resolve_validation_route(self.skills, candidate.candidate_class) != route_before
@@ -2009,7 +2001,7 @@ class WorkflowTool(Tool):
                 raise EvidenceSubmissionError("DERIVED_PARENT_MISMATCH", "derived evidence requires its declared primary source parents",
                     offending_observation_ids=list(dict.fromkeys(parent for ref in refs
                         for parent in self.state.evidence_sources.get(ref, []) if parent not in ids)))
-            # Sources are checked again after every evidence permission await.
+            # Kiểm tra lại các nguồn sau mỗi lần chờ quyền đọc Evidence.
             result.assessment_contract_version = 2
             result.assessment_source = "agent"
             result.result_id = "result_" + uuid.uuid4().hex
@@ -2019,6 +2011,7 @@ class WorkflowTool(Tool):
             result.assessment = {**cast(dict, redact_payload(assessment)), "artifacts": evidence_binding,
                                  "artifact_sources": {ref: list(self.state.evidence_sources.get(ref, [])) for ref in refs},
                                  "attempt": {k:v for k,v in attempt.items() if k != "status"} if attempt else None}
+            # Niêm phong kết quả với các nguồn đã kiểm tra và đánh dấu Coverage còn phải đồng bộ.
             result.assessment_binding = seal(result)
             coverage_status = self._coverage_status(result)
             if self.coverage is not None and coverage_status:
@@ -2033,6 +2026,7 @@ class WorkflowTool(Tool):
                 if any(not self.state.evidence[ref].is_available_for_resume(self.evidence_root)
                        for ref in result.evidence_refs):
                     raise ValueError("generic evidence integrity changed during result verification")
+            # Đóng lượt hoặc giữ chưa giải quyết, ghi ValidationResult rồi nhả lựa chọn thực thi của lượt.
             if attempt is not None:
                 attempt["status"] = "completed" if terminal else "unresolved"
             created = self.state.add_validation_result(
@@ -2054,6 +2048,7 @@ class WorkflowTool(Tool):
             return err.response("record_result")
         except (TypeError, ValueError) as err:
             return f"error: {err}"
+        # Đồng bộ Coverage sau khi nhận kết quả; nếu ghi chưa xong thì báo riêng để có thể tiếp tục.
         sync_error: str | None = None
         if stored.coverage_synced is False:
             try:
@@ -2086,7 +2081,7 @@ class WorkflowTool(Tool):
             return "passed"
         return None
 
-    # Đồng bộ kết quả xác minh sang Coverage và kiểm tra tính nhất quán
+    # Chiếu kết quả chuẩn sang Coverage và chỉ đánh dấu đồng bộ khi kết quả vẫn còn khớp.
     async def _sync_coverage(self, candidate: Candidate, result: ValidationResult) -> None:
         from src.permission.runtime.execution import current_policy
         policy = current_policy()
@@ -2127,8 +2122,8 @@ class WorkflowTool(Tool):
             legacy_observation_ids=legacy_observation_ids,
             context=context,
         )
-        # Loading/flushing the projection may yield. A durable historical row
-        # cannot mark a replaced or changed canonical outcome/context synced.
+        # Nạp hoặc ghi Coverage có thể nhường quyền; bản ghi lịch sử không chứng thực kết quả đã đổi.
+        # Chỉ đánh dấu đồng bộ khi trạng thái chuẩn và ngữ cảnh vẫn còn khớp.
         if (self.state.generation != generation or self.state.latest_result(candidate.id) is not result
                 or validation_result_fingerprint(result) != fingerprint
                 or project_candidate_coverage(self.state, candidate, result) != (endpoint, parameter, context)
@@ -2161,7 +2156,7 @@ class WorkflowTool(Tool):
         return json.dumps({"ok": True, "coverage_sync": "synced"})
 
     def validation_completion_error(self, candidate_id: str, policy=None) -> str | None:
-        """Resolve validator admission, then evaluate authoritative persisted work."""
+        # Kiểm tra bộ xác minh được chấp nhận rồi đánh giá công việc từ trạng thái lưu chuẩn.
         candidate = self.state.candidates.get(candidate_id)
         if candidate is None:
             return "unknown candidate"
@@ -2191,8 +2186,8 @@ class WorkflowTool(Tool):
         assert result is not None
         if result.skill_name == GENERIC_VALIDATOR:
             return None
-        # A custom validator may declare a genuine operational artifact. Shipped
-        # validators use immutable proof references and no presentation gate.
+        # Bộ xác minh tùy chỉnh có thể yêu cầu hiện vật vận hành thật.
+        # Bộ đi kèm dùng tham chiếu bằng chứng bất biến, không phụ thuộc phần trình bày.
         skill = self.skills.get(result.skill_name) if self.skills else None
         if skill and skill.completion_artifact:
             try:
@@ -2205,11 +2200,8 @@ class WorkflowTool(Tool):
         return None
 
     def completed_skills(self, policy=None) -> frozenset[str]:
-        """Derived validation projection plus historical operational receipts.
-
-        Never store synthetic completion flags: new assignments/retests immediately
-        invalidate this projection, while old session markers remain readable.
-        """
+        # Suy các Skill đã hoàn tất từ công việc xác minh và biên nhận vận hành lịch sử.
+        # Không lưu cờ hoàn tất giả; giao việc hoặc kiểm thử lại phải làm thay đổi góc nhìn ngay.
         validators = {
             skill.name: skill for skill in self.skills.list()
             if skill.stage == "validation" and skill.candidate_classes
@@ -2232,6 +2224,7 @@ class WorkflowTool(Tool):
             completed.add(name)
         return frozenset(completed)
 
+    # ===== HOÀN TẤT SKILL VÀ TỔNG HỢP TIẾN ĐỘ =====
     def _complete_skill(self, args: dict[str, Any], policy=None) -> str:
         skill_name = arg_string(args, "skill_name")
         if not skill_name:
@@ -2246,7 +2239,7 @@ class WorkflowTool(Tool):
                 return "error: vulnerability completion is runtime-managed; artifact_ref is not a completion receipt"
             if canonical not in self.completed_skills(policy):
                 return "error: vulnerability validation is runtime-managed; assigned work remains unresolved"
-            # Compatibility for old callers, with no mutation or artifact receipt.
+            # Tương thích bên gọi cũ; không sửa trạng thái hay tạo biên nhận hiện vật.
             return json.dumps({"ok": True, "skill_name": canonical,
                                "completion_source": "runtime", "phase": None, "artifact_ref": None})
         objective = self.state.objective
@@ -2375,7 +2368,7 @@ class WorkflowTool(Tool):
         self, skill_name: str, *, artifact_ref: str | None = None,
         no_inputs_discovered: bool = False,
     ) -> dict[str, Any]:
-        """Read-only version of the whole-target phase completion gate."""
+        # Kiểm tra điều kiện hoàn tất giai đoạn toàn hệ thống mà không thay đổi trạng thái.
         canonical = normalize_metadata_name(skill_name)[:80]
         skill = self.skills.get(canonical) if self.skills else None
         phase = self._phase_for_skill(canonical, skill)
@@ -2474,11 +2467,8 @@ class WorkflowTool(Tool):
         return result
 
     def discovery_artifact_errors(self) -> dict[str, str]:
-        """Current operational validity of historical whole-target phases.
-
-        Repair is a file operation through existing permission gates. Historical
-        phase/coverage markers are retained; their probes need not run again.
-        """
+        # Kiểm tra hiện vật chuẩn của các giai đoạn đã hoàn tất còn sử dụng được hay không.
+        # Sửa hiện vật vẫn qua quyền thao tác file; không buộc chạy lại bước thăm dò đã ghi nhận.
         objective = self.state.objective
         if objective is None or objective.mode != "whole_target":
             return {}
@@ -2494,7 +2484,7 @@ class WorkflowTool(Tool):
         return errors
 
     def next_phase_completion_readiness(self) -> dict[str, Any] | None:
-        """Current required phase/repair, shared by controller and presentation."""
+        # Xác định giai đoạn hoặc việc sửa hiện vật tiếp theo cho cả bộ điều khiển và giao diện.
         objective = self.state.objective
         if objective is None or objective.mode != "whole_target":
             return None
@@ -2745,7 +2735,7 @@ class WorkflowTool(Tool):
         )
 
     def _observation_inventory(self, policy, candidates):
-        """Read-only metadata from the current owner; never publish foreign handles."""
+        # Lấy metadata Observation của đúng chủ sở hữu hiện tại; không công bố tham chiếu của phiên khác.
         from src.workflow.assessment import digest, source_row
         if (policy is None or self.target is None or not policy.validation_context_matches(self.state, self.skills, self.target)
                 or "http" in policy.revoked or "*" in policy.revoked):

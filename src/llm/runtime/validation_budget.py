@@ -1,4 +1,4 @@
-"""Opt-in hard budget for a bounded live validation run; no default provider changes."""
+# Ngân sách cứng tùy chọn cho lượt xác minh trực tiếp có giới hạn; không đổi mặc định Provider.
 from contextvars import ContextVar
 from decimal import Decimal
 import json
@@ -16,8 +16,8 @@ active_validation_budget: ContextVar["ValidationBudget | None"] = ContextVar("va
 
 
 class ValidationBudget:
-    # Verified official deepseek-flash peak rates, 2026-10-02. Peak prices are
-    # conservative upper bounds regardless of time/holiday/cache eligibility.
+    # Mức giá cao điểm deepseek-flash ghi nhận trong mã ngày 2026-10-02.
+    # Dùng trần bảo thủ không phụ thuộc ưu đãi thời gian, ngày lễ hoặc cache.
     PRICE_SOURCE = "https://api-docs.deepseek.com/quick_start/pricing/"
     INPUT = Decimal("0.30") / 1_000_000
     CACHED = Decimal("0.006") / 1_000_000
@@ -30,7 +30,7 @@ class ValidationBudget:
         self.model = model
         self.host = host
         self.state = json.loads(path.read_text()) if path.exists() else {"attempts": [], "sessions": 0, "unknown_usage": False}
-        self.attempt_limit = 5  # Explicitly lifted only after the trial is reviewed.
+        self.attempt_limit = 5  # Chỉ gỡ giới hạn tường minh sau khi rà soát lượt thử.
 
     @property
     def cost(self):
@@ -65,9 +65,9 @@ class ValidationBudget:
         body = json.loads(request.content) if request.content else {}
         if body and body.get("model") != self.model:
             raise ValidationBudgetExceeded("model changed")
-        # UTF-8 byte count plus generous framing bound; count schemas too.
+        # Chặn trên đầu vào theo byte UTF-8 và phần bao dự phòng, gồm cả schema.
         input_bound = len(request.content) + 4096
-        # No configured cap: official maximum 384K, rounded up conservatively.
+        # Khi không cấu hình trần, lấy mức 384K được mã ghi nhận và làm tròn lên bảo thủ.
         output_bound = body.get("max_completion_tokens", body.get("max_tokens", 400000)) if body else 0
         if not isinstance(output_bound, int) or output_bound <= 0 and body:
             raise ValidationBudgetExceeded("unknown output bound")

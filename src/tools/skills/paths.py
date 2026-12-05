@@ -1,4 +1,4 @@
-"""Shared path resolution for tools that read files shipped inside a skill directory."""
+# Giải đường dẫn dùng chung cho công cụ đọc file được đóng gói trong thư mục Skill.
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ def resolve_skill_dir(
     skills: SkillRegistry,
     skill_name: str,
 ) -> tuple[Path | None, str | None]:
-    """Return the directory of a loaded skill, or an error message for the model."""
+    # Tìm thư mục Skill đã nạp hoặc trả thông báo lỗi cho LLM.
     if not skill_name:
         return None, "error: skill is required"
 
@@ -35,7 +35,7 @@ def resolve_skill_dir(
 
 
 def contained_in(base: Path, target: Path) -> bool:
-    """True when `target` stays inside `base` once both are fully resolved."""
+    # Kiểm tra đường dẫn thực sau resolve có còn nằm trong thư mục gốc hay không.
     try:
         target.resolve().relative_to(base.resolve())
         return True
@@ -54,15 +54,13 @@ def list_files(
     prefix: str = "",
     skip_root_names: Collection[str] = (),
 ) -> list[str]:
-    """Sorted relative paths of readable files under `directory`, skipping oversized ones.
-
-    `skip_root_names` entries are omitted only at the top level of the walk.
-    """
+    # Liệt kê đường dẫn tương đối đọc được theo thứ tự, bỏ file quá lớn.
+    # Các tên bỏ qua ở gốc chỉ áp dụng tầng đầu, không áp dụng mọi thư mục con.
     result: list[str] = []
 
     for entry in sorted(directory.iterdir()):
-        # Never enumerate external content or recurse through a directory
-        # symlink (including cycles); readers retain their own path checks.
+        # Không liệt kê nội dung ngoài gốc hoặc đi vào symlink thư mục, kể cả vòng lặp.
+        # Bên đọc vẫn phải kiểm tra đường dẫn riêng.
         if not contained_in(directory, entry) or entry.is_symlink() and entry.is_dir():
             continue
         if not prefix and entry.name in skip_root_names:
@@ -91,7 +89,7 @@ def render_file_preview(
     size: int,
     limit: int,
 ) -> str:
-    """Format `raw` as a line-capped, byte-capped preview under a `# heading` line."""
+    # Dựng bản xem trước có tiêu đề, giới hạn cả dòng và byte.
     lines = raw.split("\n")
     total = len(lines)
     body = ''.join(raw.splitlines(keepends=True)[:limit])
@@ -107,11 +105,8 @@ def render_file_preview(
 
 
 class SkillFilePages:
-    """Producer-owned continuations, bound to one adapter and immutable source.
-
-    These are auxiliary-file identifiers, never retained-result/evidence IDs.
-    A fresh read still resolves its path through the adapter's skill boundary.
-    """
+    # Quản lý phần đọc tiếp gắn đúng bộ tiếp nhận và nguồn bất biến.
+    # Mã file phụ không phải mã kết quả lưu hay Evidence; đọc mới vẫn kiểm tra ranh giới Skill.
     def __init__(self):
         self.sources: dict[str, tuple[str, str, str]] = {}
 
@@ -145,17 +140,14 @@ class SkillFilePages:
         raw = data.decode('utf-8')
         if start > len(raw):
             return ToolOutput('error: start_char exceeds this source', status='error', error_kind='invalid_args')
-        # Keep complete line separators in the character range so successive
-        # pages reconstruct the exact source, including long single lines.
+        # Giữ đầy đủ dấu xuống dòng trong vùng ký tự để các trang nối lại đúng nguồn, cả dòng đơn rất dài.
         selected = ''.join(raw[start:].splitlines(keepends=True)[:limit])
         body = selected.encode('utf-8')[:MAX_PREVIEW_BYTES].decode('utf-8', errors='ignore')
         end = start + len(body)
         clipped = end < len(raw)
         result = render_file_preview(heading, raw[start:], len(data), limit)
-        # render_file_preview preserves the legacy first-page appearance;
-        # range metadata accounts for the exact content before its notices.
-        # Even a complete first page publishes its identity and EOF. Otherwise
-        # a later smaller read looks like a different source to progress checks.
+        # Giữ cách hiển thị trang đầu cũ nhưng metadata tính đúng nội dung trước thông báo.
+        # Trang đầu đầy đủ vẫn công bố mã nguồn và EOF để lần đọc nhỏ hơn không bị coi là nguồn khác.
         if ref is None:
             ref = next((key for key, value in self.sources.items() if value == identity), None)
             if ref is None:
@@ -167,7 +159,7 @@ class SkillFilePages:
             next_call = {'tool': reader, 'arguments': {
                 **source_args, 'limit': limit, 'source_ref': ref, 'start_char': end,
             }}
-            # Keep actionable continuation before the body and in the footer.
+            # Đặt lời gọi đọc tiếp trước phần thân và ở chân trang để dễ tiếp tục khi nội dung bị thu gọn.
             title, separator, content = result.partition('\n')
             result = title + ' | Next page: ' + json.dumps(next_call) + separator + content
         result += '\nContinuation: ' + json.dumps({

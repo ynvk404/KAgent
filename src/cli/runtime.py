@@ -424,13 +424,13 @@ def parse_flags(argv: list[str]) -> ParsedFlags:
 
 
 def apply_startup_target(agent: Agent, target_url: str) -> None:
-    """Apply an explicit CLI target using the same scope transition as /target."""
+    # Áp dụng đích CLI tường minh qua cùng cơ chế đổi phạm vi của /target.
     if target_url:
         agent.apply_target_base_url(target_url)
 
 
 def apply_startup_http_grants(agent: Agent, flags: ParsedFlags) -> None:
-    """Only explicit invocation flags can activate rights; no authorization file."""
+    # Chỉ cờ của lần chạy hiện tại được kích hoạt quyền; không đọc quyền từ file.
     if flags.http_lab_grants and not flags.accept_unknown_http_effects:
         raise FlagParseError("operator must explicitly accept unknown HTTP effects")
     specs = [parse_lab_spec(spec) for spec in flags.http_lab_grants]
@@ -442,7 +442,7 @@ def apply_startup_http_grants(agent: Agent, flags: ParsedFlags) -> None:
 
 
 def require_existing_resume_session(session_id: str) -> session_store.Store:
-    """Reject an explicit resume before startup can present an empty session."""
+    # Từ chối yêu cầu khôi phục phiên không tồn tại trước khi khởi động hiển thị phiên rỗng.
     store = session_store.Store.new_with_id(session_store.dir_from_path(""), session_id)
     if not store.path.is_file():
         raise FileNotFoundError(f"session not found: {session_id}")
@@ -473,8 +473,7 @@ _background_tasks: set[asyncio.Task] = set()
 
 
 def _spawn_reporting(coro, label: str) -> asyncio.Task:
-    """Run a coroutine detached, keeping a reference so it is not garbage
-    collected mid-flight and its failure is logged instead of dropped."""
+    # Giữ tham chiếu tác vụ chạy tách rời và ghi lỗi để không mất tác vụ hoặc ngoại lệ.
     task = asyncio.create_task(coro)
     _background_tasks.add(task)
 
@@ -898,8 +897,7 @@ async def main() -> int:
 
             old_port = ingest_handle.port
             ingest_handle.close()
-            # A failed replacement bind must not retain the closed server as
-            # the active bridge or prevent a subsequent reconnect.
+            # Nếu bind thay thế thất bại, không giữ server đã đóng làm cầu nối đang dùng hoặc chặn kết nối lại.
             ingest_handle = None
             ingest_handle = create_bridge(port)
             return BurpBridgeResult(
@@ -1072,8 +1070,7 @@ async def main() -> int:
     if flags.headless:
         from src.cli.headless import run_headless
         assert headless_input is not None
-        # Controller-selected restrictions reuse the current policy; no tool can
-        # restore these permissions through an argument or prompt.
+        # Ràng buộc do bộ điều khiển chọn dùng chính sách hiện tại; công cụ không khôi phục quyền qua Prompt.
         for name in ("shell", "bash", "web_search"):
             prompter.execution_policy.revoke(name)
         output = (Path(flags.headless_output).expanduser().absolute() if flags.headless_output else
@@ -1098,8 +1095,7 @@ async def main() -> int:
     reload_timer: asyncio.TimerHandle | None = None
 
     def publish_skills(snapshot) -> None:
-        # Consumers retain this registry identity. Publish its complete maps in
-        # one non-suspending controller step, rebuilding the prompt atomically.
+        # Các bên dùng giữ cùng đối tượng Registry; công bố đủ bản đồ và dựng Prompt trong một bước không chờ.
         publish_snapshot(agent, snapshot)
         report_skill_validation()
         count = len(skills.list_enabled())
@@ -1268,8 +1264,8 @@ async def main() -> int:
         )
 
     async def apply_active_custom_edit(candidate: config.Config, profile_id: str) -> None:
-        # The adapter holds config_mutation_lock from snapshot through this
-        # callback. The application owns every runtime-facing state update.
+        # Bộ tiếp nhận giữ khóa cấu hình từ lúc chụp đến callback này.
+        # Ứng dụng sở hữu mọi cập nhật trạng thái Runtime liên quan.
         prepared = await edit_custom_provider_transactionally(
             cfg,
             candidate,
@@ -1484,8 +1480,7 @@ def build_resume_summary(
 def fs_watch(path: str, loop: asyncio.AbstractEventLoop, callback: Callable[[], None]) -> Any | None:
     class _Handler(FileSystemEventHandler):
         def on_any_event(self, event) -> None:
-            # Loading skills opens and reads the watched files. Reacting to
-            # those events would make each reload schedule another reload.
+            # Nạp Skill tự mở và đọc file theo dõi; phản ứng các sự kiện đọc sẽ gây vòng lặp nạp lại.
             if event.event_type not in {"created", "modified", "deleted", "moved"}:
                 return
             loop.call_soon_threadsafe(callback)
@@ -1520,8 +1515,8 @@ def effective_auto_compact_threshold(cfg: config.Config, client: Client | None =
             GROQ_AUTO_COMPACT_THRESHOLD,
         )
 
-    # Keep the established default-value sentinel and manual overrides.
-    # Capacity comes from the active backend/client, never a display name.
+    # Giữ dấu giá trị mặc định và lựa chọn thủ công.
+    # Dung lượng lấy từ backend/client thật, không từ tên hiển thị.
     if cfg.auto_compact_threshold == config.DEFAULT_AUTO_COMPACT_THRESHOLD:
         budget = (resolve_input_budget(client) if client is not None else
                   resolve_model_input_budget(str(cfg.backend), cfg.model or (
@@ -1529,8 +1524,7 @@ def effective_auto_compact_threshold(cfg: config.Config, client: Client | None =
                       DEEPSEEK_DEFAULT_MODEL if cfg.backend == "deepseek" else ""
                   ), cfg.max_tokens, base_url=cfg.base_url or None))
         if budget.input_limit is not None:
-            # Reuse the existing 75% policy on *input* capacity after output
-            # and safety reservations. Cap the proactive default at 32K.
+            # Dùng chính sách 75% trên dung lượng đầu vào sau dự phòng đầu ra và an toàn; mặc định chủ động tối đa 32K.
             return min(32_000, budget.input_limit * 3 // 4)
 
     return cfg.auto_compact_threshold
@@ -1551,7 +1545,7 @@ def effective_prompt_profile(
 def emit(event: dict) -> None:
     event_type = event.get("type")
     if event_type == "workflow-progress":
-        return  # Controller diagnostics are retained by structured sinks, not printed.
+        return  # Chẩn đoán bộ điều khiển được nơi nhận có cấu trúc giữ lại, không in trực tiếp.
 
     if event_type == "assistant-text":
         text = sanitize_text(str(event.get("text") or ""))

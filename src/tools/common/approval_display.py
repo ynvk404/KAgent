@@ -1,4 +1,4 @@
-"""Secret redaction for permission display only; never changes execution args."""
+# Che bí mật riêng cho màn hình xin quyền, không đổi tham số thực thi.
 from __future__ import annotations
 
 import re
@@ -17,7 +17,7 @@ _USER_PASSWORD = re.compile(r"(?i)((?:--user|-u)\s+)(" + _VALUE + ")")
 
 
 def redact_approval(text: str) -> str:
-    """Keep values of known credential arguments out of both preview modes."""
+    # Che giá trị của tham số xác thực đã biết trong cả hai chế độ xem trước.
     text = _SECRET_FLAGS.sub(lambda match: match.group(1) + "[REDACTED]", text)
     text = _SECRET_ASSIGNMENTS.sub(lambda match: match.group(1) + "[REDACTED]", text)
     text = _AUTH_HEADER.sub(lambda match: match.group(1) + "[REDACTED]", text)

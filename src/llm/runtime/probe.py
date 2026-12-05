@@ -129,7 +129,7 @@ async def _probe_chat(
     request: ChatRequest,
     parent_signal: asyncio.Event | None,
 ) -> ChatResponse:
-    """Bound a billable probe and stop it when KAgent is shutting down."""
+    # Giới hạn lần kiểm tra có tính phí và dừng nó khi KAgent đang tắt.
     chat_task = asyncio.create_task(client.chat(request))
     signal_task: asyncio.Task[bool] | None = None
 

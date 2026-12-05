@@ -1,4 +1,4 @@
-"""Operator-only HTTP control commands and explicit CLI grant specifications."""
+# Lệnh điều khiển HTTP dành cho người vận hành và khai báo quyền tường minh từ CLI.
 from __future__ import annotations
 
 from urllib.parse import urlsplit

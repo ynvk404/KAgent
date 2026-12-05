@@ -1,4 +1,4 @@
-"""Compact references to local validation evidence artifacts."""
+# Tham chiếu gọn tới các bản lưu bằng chứng xác minh cục bộ.
 
 from __future__ import annotations
 
@@ -22,21 +22,15 @@ from src.workflow.evidence.source import EvidenceSource
 
 MAX_EVIDENCE_BYTES = 2_000_000
 
-# A non-interactive status check may reuse a checksum only while the file's
-# stat signature is unchanged. This is not a permission cache and is not saved.
+# Kiểm tra trạng thái có thể dùng lại checksum khi dấu stat chưa đổi.
+# Đây không phải cache quyền và không được lưu vào phiên.
 _verified_sensitive: dict[tuple[str, str], tuple[int, int, int, int]] = {}
 
 
 def check_proof_references(content: bytes, candidate_id: str, parents: list[str]) -> None:
-    """Bind explicit source claims in an identifiable Markdown candidate entry.
-
-    This is deliberately a narrow source contract, not a narrative verifier.
-    Unscoped/ambiguous documents and binary artifacts still use structured
-    assessment.excerpts. Examples in fences, quotes and indented code are not
-    active claims. Full observation handles on their own line or in explicit
-    observation/source ID fields, request headings and table cells are claims;
-    incidental IDs in prose are not.
-    """
+    # Đối chiếu khai báo nguồn tường minh trong mục Candidate xác định được của tài liệu Markdown.
+    # Đây là kiểm tra hợp đồng nguồn hẹp, không xác minh toàn bộ lập luận trong proof.
+    # Bỏ ví dụ trong mã/trích dẫn; tài liệu mơ hồ hoặc nhị phân dùng trích dẫn có cấu trúc.
     try:
         lines = content.decode("utf-8").splitlines()
     except UnicodeDecodeError:
@@ -49,7 +43,7 @@ def check_proof_references(content: bytes, candidate_id: str, parents: list[str]
             quoted = True
             continue
         if quoted and line.strip() and not re.match(r"^ {0,3}(?:#{1,6}\s|[-*+]\s|`{3,}|~{3,})", line):
-            continue  # lazy continuation of a quoted example paragraph
+            continue  # Đoạn ví dụ được trích có thể tiếp tục ở dòng không có dấu >.
         quoted = False
         marker = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
         if fence:
@@ -76,15 +70,15 @@ def check_proof_references(content: bytes, candidate_id: str, parents: list[str]
             headings.append((position, level, heading[2]))
         field = metadata.fullmatch(line)
         if field:
-            # Canonical aggregates have Candidate headings; standalone proofs
-            # have one candidate_id under their document title (or no title).
+            # Báo cáo tổng hợp chia mục theo Candidate;
+            # proof riêng xác định Candidate ở mức tài liệu.
             boundary = next((h for h in reversed(headings)
                              if re.match(r"Candidate\b", h[2], re.IGNORECASE)), None)
             boundary = boundary or next((h for h in headings if h[1] == 1), None)
             entries.append((field[1], boundary))
     matches = [boundary for identity, boundary in entries if identity == candidate_id]
     if len(matches) != 1:
-        return  # no reliable selected entry; keep the structured excerpt contract
+        return  # Nếu không xác định duy nhất mục được chọn thì giữ hợp đồng trích dẫn có cấu trúc.
     boundary = matches[0]
     if sum(other == boundary for _, other in entries) != 1:
         return
@@ -96,8 +90,8 @@ def check_proof_references(content: bytes, candidate_id: str, parents: list[str]
             if position > start and heading and len(heading[1]) <= level:
                 end = position
                 break
-    # Do not infer that unlabelled Candidate sections elsewhere belong to a
-    # standalone document's root marker. Ambiguous scope stays structured.
+    # Không gán các mục Candidate chưa có nhãn cho marker ở đầu tài liệu;
+    # phạm vi mơ hồ phải được thể hiện bằng dữ liệu có cấu trúc.
     if (boundary is None or not re.match(r"Candidate\b", boundary[2], re.IGNORECASE)) and any(
             start < position < end and re.match(r"^ {0,3}#{1,6}\s+Candidate\b", line, re.IGNORECASE)
             for position, line in active):
@@ -106,7 +100,7 @@ def check_proof_references(content: bytes, candidate_id: str, parents: list[str]
     single = re.compile(rf"^ {{0,3}}(?:-\s+)?`?({observation})`?\s*$")
     field = re.compile(r"^ {0,3}(?:-\s+)?(?:\*\*)?(?:observation_ids?|observation(?: ids?)?|source_ids?):(?:\*\*)?\s*(.*)$",
                        re.IGNORECASE)
-    # Only a field made of handles/list punctuation/placeholders is unambiguous.
+    # Chỉ nhận trường có cấu trúc ID/danh sách/placeholder đủ rõ để tránh hiểu nhầm câu văn.
     values = re.compile(rf"(?:{observation}|\[REDACTED(?:[^\]]*)\]|[\s`,;\[\]])+")
     claimed: dict[str, list[int]] = {}
     for position, line in active:
@@ -142,8 +136,8 @@ def _stat_signature(value: os.stat_result) -> tuple[int, int, int, int]:
 
 
 def _read_captured_value(path: Path, *, source_binding: EvidenceSource | None = None) -> tuple[bytes, tuple[int, int, int, int]]:
-    """Read only the bound single-link inode while its namespace stays current."""
-    # Unbuffered reads prevent implicit read-ahead beyond the byte budget.
+    # Chỉ đọc inode một liên kết đã được ràng buộc khi vùng đường dẫn vẫn còn khớp.
+    # Đọc không đệm để tránh nạp ngầm vượt ngân sách byte.
     source = source_binding if source_binding is not None else EvidenceSource(path, path.parent)
     with (nullcontext(source) if source_binding is not None else source), source.open() as handle:
         before = os.fstat(handle.fileno())
@@ -183,8 +177,8 @@ def _content_id(candidate_id: str, relative: Path, digest: str) -> str:
 
 
 def _checked_capture_path(path: str, root: Path, approved: bool) -> tuple[Path, Path]:
-    # Preserve the original capture/readback guards independently of metadata
-    # construction. These pathname checks are not a namespace ownership lease.
+    # Giữ cổng kiểm tra capture/đọc lại trước khi dựng metadata;
+    # kiểm tra tên đường dẫn chưa bảo đảm quyền sở hữu vùng đường dẫn.
     base = root.resolve()
     artifact = (base / path).resolve()
     try:
@@ -231,6 +225,7 @@ class EvidenceArtifact:
                    relative.as_posix(), digest, len(raw))
 
     @classmethod
+    # Lưu bản chụp Evidence tách khỏi file nguồn để các chỉnh sửa sau không viết lại bằng chứng đã đăng ký.
     def capture_immutable_snapshot(
         cls, candidate_id: str, path: str, root: Path, *, sensitive_read_approved: bool = False,
         original_path: str | None = None,
@@ -238,6 +233,7 @@ class EvidenceArtifact:
         publication_check: Callable[[], None] | None = None,
     ) -> EvidenceArtifact:
         """Snapshot a project proof into content-addressed, read-only storage."""
+        # Kiểm tra nguồn nằm trong dự án, quyền đọc nhạy cảm và ràng buộc đường dẫn đã duyệt.
         check_worker()
         base = root.resolve()
         source = (base / path).resolve()
@@ -256,6 +252,7 @@ class EvidenceArtifact:
             raise ValueError("evidence artifact does not exist")
         if source_binding is not None and source_binding.path != source:
             raise ValueError('authorized evidence source path changed')
+        # Đọc qua liên kết nguồn đã kiểm tra, che văn bản và áp giới hạn kích thước.
         if source_binding is None:
             with EvidenceSource(source, base) as binding:
                 raw, _ = _read_captured_value(source, source_binding=binding)
@@ -264,12 +261,12 @@ class EvidenceArtifact:
         try:
             snapshot = redact(raw.decode("utf-8")).encode("utf-8")
         except UnicodeDecodeError:
-            # Preserve existing binary-proof support; text artifacts pass through
-            # the normal secret redactor before becoming durable evidence.
+            # Giữ hỗ trợ proof nhị phân; proof văn bản đi qua redactor trước khi lưu bền.
             snapshot = raw
         if not 0 < len(snapshot) <= MAX_EVIDENCE_BYTES:
             raise ValueError("redacted evidence must be nonempty and at most 2 MB")
 
+        # Định danh bản chụp theo nội dung và Candidate, chuẩn bị thư mục lưu riêng tư.
         digest = hashlib.sha256(snapshot).hexdigest()
         candidate_key = hashlib.sha256(candidate_id.encode("utf-8")).hexdigest()[:24]
         storage = base / ".kagent" / "evidence"
@@ -298,6 +295,7 @@ class EvidenceArtifact:
         relative = destination.relative_to(base)
         if destination.is_symlink():
             raise ValueError("evidence snapshot file cannot be a symbolic link")
+        # Công bố không ghi đè; nếu đã có cùng tên thì chỉ tái dùng khi byte và quyền file còn đúng.
         try:
             from .publication import publish
             publish(destination, snapshot, check=publication_check)
@@ -305,13 +303,13 @@ class EvidenceArtifact:
             try:
                 existing, _ = _read_captured_value(destination)
             except ValueError as exc:
-                # Preserve the existing conflict outcome for an empty, changed
-                # or oversized incumbent; it must never be reused or replaced.
+                # Bản có sẵn rỗng, đổi nội dung hoặc quá lớn phải bị từ chối, không tái dùng hoặc ghi đè.
                 raise ValueError("evidence snapshot hash collision") from exc
             if existing != snapshot:
                 raise ValueError("evidence snapshot hash collision")
             if destination.stat(follow_symlinks=False).st_mode & 0o777 != 0o400:
                 raise ValueError("evidence snapshot integrity conflict")
+        # Đọc kiểm tra lại bản đã lưu trước khi trả tham chiếu Evidence bất biến.
         verified, relative = _checked_capture_path(relative.as_posix(), base, sensitive_read_approved)
         if verified.stem != digest:
             raise ValueError("evidence snapshot integrity conflict")
@@ -320,8 +318,8 @@ class EvidenceArtifact:
             raise ValueError("evidence snapshot integrity conflict")
         if sensitive_read_approved and is_sensitive_path(str(verified)):
             _remember_sensitive(verified, digest, signature)
-        # Verification compares against the captured value; it cannot adopt a
-        # different value under the original content-addressed filename.
+        # Đối chiếu đúng giá trị đã chụp;
+        # tên file theo hash không cho phép nhận nội dung khác vào cùng bản lưu.
         return cls(_content_id(candidate_id, relative, digest), candidate_id,
                    relative.as_posix(), digest, len(snapshot), source_path=provenance_path)
 
@@ -376,8 +374,8 @@ class EvidenceArtifact:
             path = base / self.path
             if not path.resolve().is_relative_to(base.resolve()) or not path.is_file():
                 continue
-            # One approval covers the source restriction and all checksum reads
-            # for this immutable derivative in the current operation only.
+            # Một quyết định đọc chỉ bao phủ nguồn và các lần kiểm checksum
+            # của bản dẫn xuất bất biến trong chính thao tác này.
             policy = policy_for(prompter)
             managed = bool(policy and Path(self.path).parts[:2] == (".kagent", "evidence"))
             if managed:
@@ -396,7 +394,7 @@ class EvidenceArtifact:
         return False
 
     def is_available_for_resume(self, root: Path) -> bool:
-        """Non-interactive status: sensitive contents are verified by gated tools."""
+        # Kiểm tra trạng thái không tương tác; nội dung nhạy cảm được xác minh qua công cụ có cổng quyền.
         for base in self._resume_roots(root):
             if not self.requires_read_permission(base):
                 if self.is_resolvable(base):
@@ -414,7 +412,7 @@ class EvidenceArtifact:
         return False
 
     def is_resolvable_for_resume(self, project_root: Path) -> bool:
-        """Read old CWD-relative proof when resuming from that same CWD."""
+        # Cho phép tìm proof theo thư mục làm việc cũ khi tiếp tục từ đúng thư mục đó.
         if self.is_resolvable(project_root):
             return True
         parts = Path(self.path).parts
@@ -464,7 +462,7 @@ async def verify_evidence_reads(
     artifacts: list[EvidenceArtifact], root: Path, prompter: Prompter, signal: Any,
     *, approved_paths: set[str] | None = None,
 ) -> bool:
-    """Reuse exact read approvals only within this tool operation."""
+    # Chỉ dùng lại quyết định đọc đúng nguồn trong phạm vi một thao tác công cụ hiện tại.
     if approved_paths is None:
         approved_paths = set()
     for artifact in artifacts:

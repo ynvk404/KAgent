@@ -1,4 +1,4 @@
-"""Transient event ownership; scope fingerprints never confer authority."""
+# Nhận diện phạm vi tạm của sự kiện; dấu nhận diện này không cấp quyền thực thi.
 from __future__ import annotations
 
 import hashlib
@@ -9,7 +9,7 @@ from src.workflow.state import candidate_origin
 
 
 def runtime_scope(agent: Any) -> str:
-    """Read the canonical scope without synchronizing or mutating permissions."""
+    # Đọc phạm vi chuẩn hiện tại mà không đồng bộ hoặc thay đổi quyền.
     engagement = getattr(agent, 'engagement_state', None)
     policy = policy_for(getattr(agent, 'prompter', None))
     objective = getattr(getattr(agent, 'workflow', None), 'objective', None)

@@ -37,7 +37,7 @@ class InvalidToolArguments(ValueError):
 
 
 class _ExecutionPrompter(Prompter):
-    """Coalesce a nested gate with this invocation's exact registry approval."""
+    # Gộp cổng lồng với đúng phê duyệt Registry của một lượt gọi.
 
     def __init__(
         self,
@@ -59,8 +59,7 @@ class _ExecutionPrompter(Prompter):
             and request.tool == self._tool_name
             and request.cache_key == self._cache_key
         ):
-            # The wrapper is created only for the current tool invocation, so
-            # this is one-shot composition, not session authorization.
+            # Wrapper chỉ thuộc lần gọi hiện tại; gộp phê duyệt một lần không biến thành quyền của phiên.
             return Decision.ALLOW_ONCE
         return await self._inner.ask(request, signal)
 
@@ -70,12 +69,8 @@ class _ExecutionPrompter(Prompter):
             clear()
 
 class _ScopedTools(MutableMapping[str, Tool]):
-    """Share live adapters, but reserve one capability for this controller.
-
-    Ordinary registration/replacement still reaches the shared registry. The
-    reserved entry never falls through to another controller's binding, even
-    when that controller has no local capability.
-    """
+    # Chia sẻ công cụ đang hoạt động nhưng giữ một khả năng riêng cho bộ điều khiển này.
+    # Đăng ký thông thường vẫn dùng Registry chung; mục dành riêng không rơi sang ràng buộc của bộ điều khiển khác.
 
     def __init__(self, shared: MutableMapping[str, Tool], name: str, tool: Tool | None):
         self.shared = shared
@@ -105,7 +100,7 @@ class Registry:
         self.tools: MutableMapping[str, Tool] = {}
 
     def scoped_tool(self, name: str, tool: Tool | None) -> Registry:
-        """Return a live registry view with a controller-owned capability."""
+        # Tạo góc nhìn Registry trực tiếp với khả năng thuộc riêng bộ điều khiển.
         view = Registry()
         view.tools = _ScopedTools(self.tools, name, tool)
         return view
@@ -158,7 +153,7 @@ class Registry:
         ]
 
     def schema_metrics(self) -> dict[str, Any]:
-        """Return deterministic approximate schema costs for diagnostics/tests."""
+        # Ước lượng chi phí schema ổn định để chẩn đoán và kiểm thử.
         rows = []
         for spec in self.as_llm_tools():
             body = json.dumps(spec, ensure_ascii=False, separators=(",", ":"))
@@ -199,17 +194,16 @@ class Registry:
         policy = policy_for(prompter)
         if policy is not None and type(tool).__module__ == 'src.tools.common.browser_capture':
             tool = cast(Tool, getattr(tool, 'bind_execution_policy')(policy))
-        # Reject malformed inputs before policy preparation can create a
-        # receipt, occupy pending-review state, or derive resource identities.
+        # Từ chối đầu vào sai trước khi chuẩn bị chính sách tạo biên nhận, giữ chỗ hỏi quyền hoặc suy tài nguyên.
         if isinstance(tool, ArgumentValidatingTool):
             try:
                 tool.validate_args(args)
             except ResultUnavailable:
-                # An unavailable producer-issued reference is a retrieval
-                # failure, not a malformed call. Preserve the public contract.
+                # Mã tham chiếu do bên tạo cấp nhưng không còn khả dụng là lỗi lấy dữ liệu, không phải sai cú pháp gọi.
                 raise
             except (TypeError, ValueError) as err:
                 raise InvalidToolArguments(str(err)) from err
+        # Chuẩn bị biên nhận rà soát sau khi tham số hợp lệ; luôn kết thúc lượt rà soát trong khối finally.
         receipt = policy.prepare(tool, args, reviewing=True, signal=signal) if policy is not None else None
         try:
             return await self._execute(tool, args, signal, prompter, policy, receipt)
@@ -217,6 +211,7 @@ class Registry:
             if policy is not None and receipt is not None:
                 policy.finish_review(receipt)
 
+    # Áp dụng cổng quyền phù hợp rồi chạy công cụ trong biên nhận thực thi của đúng lần gọi.
     async def _execute(
         self,
         tool: Tool,
@@ -227,14 +222,12 @@ class Registry:
         receipt: ExecutionReceipt | None,
     ) -> str:
 
-        # Approval and dispatch use the same private snapshot, even if the
-        # caller changes nested arguments while the operator is reviewing.
+        # Phê duyệt và điều phối dùng cùng bản chụp riêng dù bên gọi sửa tham số lồng trong lúc chờ.
         args = deepcopy(args)
 
         if isinstance(tool, AuthorizedExecutionTool):
-            # Native HTTP uses operator grants/exact receipts rather than the
-            # generic phase hints and origin permission cache. Direct tool calls
-            # use the same gate; this is not an unguarded dispatch path.
+            # HTTP gốc dùng quyền người vận hành và biên nhận chính xác, không dùng gợi ý giai đoạn hoặc cache origin chung.
+            # Lời gọi trực tiếp vẫn qua cùng cổng này.
             token = policy.start(policy.dispatch_receipt(receipt, tool, args, signal), tool, args, signal) if policy and receipt else None
             try:
                 return await tool.run_authorized(args, signal, prompter)
@@ -242,6 +235,7 @@ class Registry:
                 if token is not None and policy is not None:
                     policy.stop(token)
 
+        # Công cụ thường xác định nhu cầu quyền từ hành động cụ thể nếu có hỗ trợ.
         requires_permission = (
             tool.requires_permission_for(args)
             if isinstance(tool, ActionPermissionTool)
@@ -264,6 +258,7 @@ class Registry:
                     args
                 )
 
+            # Dựng đề nghị đã che bí mật, kèm chính sách cache, mức rủi ro và quyền buộc rà soát thủ công.
             request = PermissionRequest(
                 tool=tool.name(),
                 summary=redact(summary["summary"]),
@@ -288,6 +283,7 @@ class Registry:
                 ),
                 force_operator=hints.get("forceOperator", False),
             )
+            # Gắn quyết định với vòng đời chính sách; sau khi chờ phải kiểm tra lại độ hiện hành.
             review_guard = capture_review(signal=signal)
             if policy is not None:
                 stamp = policy.stamp()
@@ -306,6 +302,7 @@ class Registry:
             if request.is_current is not None and not request.is_current():
                 raise (ExecutionBlocked if policy is not None else PermissionReviewStale)('blocked: stale permission review')
 
+            # Chỉ chấp nhận quyết định được hỗ trợ; wrapper chỉ gộp cổng lồng của lần gọi đã duyệt.
             if decision not in {Decision.ALLOW_ONCE, Decision.ALLOW_SESSION} or (
                     decision == Decision.ALLOW_SESSION and not request.supports_session):
                 if policy is not None and receipt is not None:
@@ -322,6 +319,7 @@ class Registry:
         else:
             run_prompter = prompter
 
+        # Đổi biên nhận rà soát sang quyền điều phối, chạy công cụ rồi giải phóng trạng thái đang hoạt động.
         token = policy.start(policy.dispatch_receipt(receipt, tool, args, signal), tool, args, signal) if policy and receipt else None
         try:
             return await tool.run(args, signal, run_prompter)

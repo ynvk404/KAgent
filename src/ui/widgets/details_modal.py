@@ -1,4 +1,4 @@
-"""Explicit local access to bridge credentials; never writes a transcript."""
+# Xem thông tin xác thực cầu nối cục bộ theo thao tác tường minh, không ghi hội thoại.
 from rich.text import Text
 from src.ui.render.sanitize import sanitize_text
 
@@ -14,7 +14,7 @@ class BridgeCredentialsModal:
         elif key == "v":
             self.revealed = not self.revealed
         elif key == "c":
-            # Explicit credential copy is confined to this operator-invoked view.
+            # Chỉ cho sao chép bí mật trong góc nhìn này do người vận hành mở.
             self.copy(self.state.token)
 
     def render(self):

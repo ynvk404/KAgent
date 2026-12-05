@@ -64,6 +64,7 @@ class AddMemoryInput:
     created_at: Optional[str] = None
 
 
+# ===== BỘ NHỚ BỀN VỮNG THEO PHẠM VI =====
 # Lưu và truy hồi thông tin từ bộ nhớ bền vững
 class MemoryStore:
     def __init__(
@@ -90,13 +91,16 @@ class MemoryStore:
             dirs.append(self.legacy_project_dir)
         return dirs
 
+    # Thêm mục ghi nhớ vào bộ nhớ bền vững
     def add(self, memory: AddMemoryInput) -> Optional[MemoryFact]:
+        # Che bí mật và loại lời cấp quyền thuộc phiên để không học thành quyền lâu dài.
         text = redact(memory.text.strip())
         if not text:
             return None
         if is_session_authorization_text(text):
             return None
 
+        # Chọn kho project hoặc personal, chuẩn bị metadata và tên ghi nhớ không trùng.
         scope = memory.scope
         folder = self._dir(scope)
         folder.mkdir(parents=True, exist_ok=True)
@@ -123,6 +127,7 @@ class MemoryStore:
         )
         content = f"---\n{front_matter}---\n\n{text}\n"
 
+        # Lưu nguyên tử rồi cập nhật cache, giới hạn lưu giữ và chỉ mục của cùng phạm vi.
         self._atomic_write(file, content)
 
         self.scope_cache.pop(scope, None)
@@ -184,6 +189,7 @@ class MemoryStore:
         except OSError:
             return ()
 
+    # Đọc một tệp ghi nhớ Markdown và khôi phục bản ghi MemoryFact
     def load_file(self, file: Path, scope: MemoryScope) -> Optional[MemoryFact]:
         try:
             raw = file.read_text(encoding="utf-8")
@@ -240,6 +246,7 @@ class MemoryStore:
             file=str(file),
         )
 
+    # Tìm mục ghi nhớ theo từ khóa và xếp hạng theo độ phù hợp và độ mới
     def search(
         self,
         query: str,
@@ -249,6 +256,7 @@ class MemoryStore:
         if not tokens:
             return []
 
+        # Lấy các mục nhớ và mốc thời gian tham chiếu để xếp hạng độ mới tương đối.
         facts = self.list()
         ref_ms = 0.0
         for fact in facts:
@@ -256,6 +264,7 @@ class MemoryStore:
             if t and t > ref_ms:
                 ref_ms = t
 
+        # Kết hợp mức khớp từ khóa với độ mới rồi chỉ trả các mục đứng đầu.
         scored: list[tuple[float, MemoryFact]] = []
         for fact in facts:
             base = self._score_fact(fact, tokens)

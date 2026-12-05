@@ -1,4 +1,4 @@
-"""Rollback manual skill mutations using the current workflow generation."""
+# Khôi phục thay đổi Skill thủ công theo đúng thế hệ Workflow hiện tại.
 from contextlib import asynccontextmanager
 import asyncio
 

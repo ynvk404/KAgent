@@ -1,11 +1,11 @@
-"""Terminal caret anchoring for KAgent's custom, Static-based text fields."""
+# Neo con trỏ terminal cho trường nhập tự dựng trên Static.
 from rich.style import Style
 from textual.geometry import Offset, Region
 from textual.strip import Strip
 from textual.widgets import Static
 
 
-# Nonvisual metadata survives Rich/Textual wrapping and cell-width conversion.
+# Metadata không hiển thị vẫn đi theo xuống dòng Rich/Textual và quy đổi chiều rộng ô.
 CARET_STYLE = Style(meta={"kagent_caret": True})
 
 
@@ -18,10 +18,8 @@ class CursorStatic(Static):
             x = 0
             for segment in strip:
                 if segment.style is not None and segment.style.meta.get("kagent_caret"):
-                    # Publish the visible caret through Textual. Its driver uses
-                    # this even with the hardware cursor hidden, to anchor OS
-                    # IME composition. Use the final CSS/cropped render so wrap,
-                    # Unicode widths, padding, scrolling and resize agree.
+                    # Công bố vị trí con trỏ cuối qua Textual để hệ điều hành neo bộ gõ IME dù ẩn con trỏ phần cứng.
+                    # Dùng kết quả đã áp CSS/cắt để khớp Unicode, đệm, cuộn và đổi kích thước.
                     self.app.cursor_position = self.region.offset + crop.offset + Offset(x, y)
                     return strips
                 x += segment.cell_length

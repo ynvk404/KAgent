@@ -1,4 +1,4 @@
-"""Event-loop stall diagnostics for explicitly enabled debug sessions."""
+# Chẩn đoán kẹt vòng lặp sự kiện khi chủ động bật gỡ lỗi.
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ DIAGNOSTIC_DIR_MODE = 0o700
 
 
 class HangDiagnostics:
-    """Dump all Python thread stacks when the asyncio loop stops ticking."""
+    # Ghi ngăn xếp các luồng khi vòng lặp asyncio ngừng cập nhật.
 
     def __init__(
         self,
@@ -124,6 +124,6 @@ class HangDiagnostics:
                 faulthandler.dump_traceback(file=output, all_threads=True)
                 output.write("=== end stall dump ===\n")
         except Exception:
-            # Diagnostics must never turn a suspected hang into a crash.
+            # Lỗi chẩn đoán không được làm ứng dụng đang nghi treo bị dừng hẳn.
             return
 

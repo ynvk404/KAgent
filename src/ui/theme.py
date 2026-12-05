@@ -1,4 +1,4 @@
-"""Small semantic palette for KAgent's live Textual UI."""
+# Bảng màu theo ý nghĩa dùng cho UI Textual của KAgent.
 
 from dataclasses import dataclass
 from typing import Literal
@@ -38,7 +38,7 @@ LIGHT_UI = UIPalette("#1F2937", "#52606D", "#075985", "#52606D", light=True)
 
 
 def light_theme() -> Theme:
-    """Create the startup-only light theme without modifying Textual's dark theme."""
+    # Tạo theme sáng khi khởi động mà không sửa theme tối của Textual.
     return Theme(
         name="kagent-light",
         primary=LIGHT_UI.accent,

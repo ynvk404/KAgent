@@ -1,4 +1,4 @@
-"""Local, operator-invoked CWE review; never a model tool or Finding creator."""
+# Rà CWE cục bộ do người vận hành gọi, không là công cụ LLM hoặc đường tạo Finding.
 from __future__ import annotations
 
 import asyncio

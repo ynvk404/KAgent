@@ -1,4 +1,4 @@
-"""Serialize hot reloads; only complete snapshots reach the live registry."""
+# Tuần tự hóa nạp lại Skill; chỉ công bố bản chụp đầy đủ cho Registry đang chạy.
 from __future__ import annotations
 
 import asyncio
@@ -20,7 +20,7 @@ def read_snapshot(directories: tuple[str, ...]) -> Registry:
 
 
 def publish_snapshot(agent, snapshot: Registry) -> None:
-    """Keep consumer identity and current manual settings across atomic reload."""
+    # Giữ định danh đối tượng mà các bên đang dùng và thiết lập thủ công khi thay bản chụp nguyên tử.
     registry = agent.skills
     agent._reconcile_skill_contracts()
     contracts = dict(agent._skill_contracts)

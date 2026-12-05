@@ -75,8 +75,8 @@ def list_models(
     elif api_key:
         headers["Authorization"] = f"Bearer {api_key}"
 
-    # Model discovery is provider control-plane traffic, just like chat and
-    # health probes.  Do not let pentest/Burp proxy variables capture it.
+    # Tìm mô hình cũng là lưu lượng điều khiển Provider như chat và kiểm tra kết nối.
+    # Không để proxy kiểm thử hoặc Burp của mục tiêu thu lưu lượng này.
     try:
         with new_provider_session() as session:
             response = session.get(
@@ -143,8 +143,7 @@ def _parse_models(backend: str, body: Any) -> list[str]:
     if backend == "openrouter":
         return _prefer_openrouter_models(ids)
     if backend == "deepseek":
-        # New DeepSeek models can appear before KAgent has a release.  Keep
-        # documented/recommended IDs first without hiding provider discoveries.
+        # Ưu tiên mã mô hình đã biết nhưng vẫn giữ mô hình mới Provider công bố trước bản phát hành KAgent.
         return _prefer_known_models(ids, DEEPSEEK_MODELS, append_unknown=True)
     if backend == "anthropic":
         return _prefer_known_models(ids, ANTHROPIC_RECOMMENDED_MODELS, append_unknown=True)

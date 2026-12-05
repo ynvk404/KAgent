@@ -1,4 +1,4 @@
-"""Read-only bounded projection of existing workflow inputs, not a second store."""
+# Góc nhìn chỉ đọc có giới hạn của đầu vào Workflow hiện có.
 from __future__ import annotations
 
 import base64
@@ -14,7 +14,7 @@ MAX_INPUT_LIMIT = 25
 
 
 def input_provenance(state: WorkflowState, item: AttackSurfaceInput) -> dict[str, Any]:
-    """Explicit uncertainty from existing references, without body reads or new authority."""
+    # Thể hiện phần chưa biết từ tham chiếu hiện có, không đọc body hoặc tạo thêm quyền.
     documents = [link.source_id for link in state.discovery_provenance.values()
                  if link.input_id == item.id and link.locator.startswith('manual:')]
     request_linked = bool(item.baseline_request_ref or item.source_ref and any(
@@ -35,7 +35,7 @@ def ordered_inputs(state: WorkflowState) -> list[AttackSurfaceInput]:
 
 
 def input_summary(item: AttackSurfaceInput) -> dict[str, Any]:
-    # Full samples, templates, transitions and link arrays belong to get_input.
+    # Mẫu đầy đủ, template và các liên kết chi tiết được đọc bằng get_input.
     return {"id": item.id, "method": item.method, "endpoint": (item.endpoint or "")[:200] or None,
             "parameter": (item.parameter or "")[:200] or None, "location": item.location,
             "input_type": item.input_type, "content_type": item.content_type,
@@ -52,8 +52,8 @@ def input_page(state: WorkflowState, args: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("input_limit must be an integer from 1 through 25")
     rows = ordered_inputs(state)
     objective = state.objective
-    # Disposition affects membership/order even when an explicit filter is used.
-    # Unrelated candidates, observations or committed revisions do not stale it.
+    # Disposition ảnh hưởng tập và thứ tự trang;
+    # Candidate, observation hoặc revision không liên quan không làm con trỏ trang hết hiệu lực.
     snapshot = [state.generation, objective.id if objective else None,
                 objective.target_origin if objective else None, disposition,
                 [(row.id, row.disposition) for row in rows]]

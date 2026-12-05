@@ -52,7 +52,7 @@ class SessionMemory:
     commands: list[str] = field(default_factory=list)
     credentials: list[str] = field(default_factory=list)
     todos: list[str] = field(default_factory=list)
-    # Controller-owned historical limitation flags; never model summary text.
+    # Cờ giới hạn lịch sử do bộ điều khiển quản lý, không lấy từ bản tóm tắt LLM.
     runtime_limitations: list[str] = field(default_factory=list)
 
 
@@ -96,7 +96,7 @@ def dir_from_path(path=None):
 
 FSYNC_EVERY = 5
 
-# Cooperating stores on the same loop serialize save, clear and context writes.
+# Các Store cùng vòng lặp dùng chung khóa cho lưu, xóa và ghi ngữ cảnh.
 _SESSION_LOCKS: weakref.WeakValueDictionary[str, asyncio.Lock] = weakref.WeakValueDictionary()
 
 
@@ -381,7 +381,10 @@ class Store:
         session_id = self.id or self.path.stem or "session"
         return self.path.parent.parent / "context" / f"{session_id}.md"
 
+    # ===== KHÔI PHỤC DỮ LIỆU PHIÊN =====
+    # Đọc trạng thái phiên từ tệp JSON và trả về đối tượng SessionFile
     def load(self) -> SessionFile:
+        # Phiên chưa có file trả trạng thái rỗng; lỗi đọc file hiện có phải báo rõ để tránh mất lịch sử.
         if not self.path.exists():
             return SessionFile(
                 updated_at="",
@@ -403,6 +406,7 @@ class Store:
         if not isinstance(raw, dict):
             raise SessionLoadError(f"session: {self.path}: not a JSON object")
 
+        # Khôi phục thông điệp qua bộ đọc kiểm tra cấu trúc rồi nạp Session Memory và Target.
         raw_messages = raw.get("messages", [])
         messages: list[Message] = []
         for item in raw_messages if isinstance(raw_messages, list) else []:
@@ -420,6 +424,7 @@ class Store:
         if isinstance(target_data, dict):
             target = Target.from_dict(target_data)
 
+        # Dựng Workflow theo hợp đồng phiên; lỗi mục tiêu được yêu cầu không bị bỏ qua âm thầm.
         workflow_data = raw.get("workflow")
         if workflow_data is not None and not isinstance(workflow_data, dict):
             log.warning("session: ignoring malformed workflow state")
@@ -429,6 +434,7 @@ class Store:
         except RequestedGoalsLoadError as err:
             raise SessionLoadError(f"session: {err}") from err
 
+        # Khôi phục phạm vi tương tác; phiên cũ thiếu phạm vi có thể suy origin từ Target đã lưu.
         engagement_data = raw.get("engagement_state")
         if engagement_data is not None and not isinstance(engagement_data, dict):
             log.warning("session: ignoring malformed engagement state")
@@ -451,6 +457,8 @@ class Store:
             engagement_state=engagement_state,
         )
 
+    # ===== CHỤP VÀ LƯU TRẠNG THÁI PHIÊN =====
+    # Ghi trạng thái phiên hiện tại ra tệp JSON
     async def save(
         self,
         messages: list[Message],
@@ -462,10 +470,9 @@ class Store:
         if not self.path or str(self.path) in ("", "."):
             return
 
-        # Snapshot before the first await: queued checkpoints own their inputs.
-        # Workflow/engagement projection stays on the controller loop. Workers
-        # serialize only these frozen payloads; a transient ownership fence is
-        # checked separately at the atomic filesystem commit.
+        # Chụp dữ liệu trước điểm chờ đầu tiên để mỗi mốc lưu sở hữu đầu vào riêng.
+        # Workflow và trạng thái tương tác được chiếu trên vòng lặp bộ điều khiển.
+        # Worker chỉ ghi bản chụp cố định; kiểm tra chủ sở hữu riêng tại thời điểm thay file nguyên tử.
         snapshot = (
             copy.deepcopy(messages),
             copy.deepcopy(target.to_dict()) if target and not target.is_empty() else None,
@@ -477,9 +484,10 @@ class Store:
         loop = asyncio.get_running_loop()
 
         def stage(value: str) -> None:
-            # Diagnostics belong to the controller, not the filesystem worker.
+            # Gửi chẩn đoán về vòng lặp bộ điều khiển, không xử lý trong worker ghi file.
             loop.call_soon_threadsafe(self._stage, value)
 
+        # Giữ khóa suốt tuần tự hóa và ghi; worker phải kết thúc trước khi nhả khóa.
         async with self._write_lock:
             try:
                 body = await _joined_thread(_serialize_session, session_id, snapshot, stage)
@@ -512,11 +520,9 @@ class Store:
 
 
 async def _joined_thread(fn: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
-    """Drain filesystem work under ownership, including repeated cancellation.
-
-    A worker failure during drain is retrieved; cancellation remains the caller's
-    outcome. No retry/clear/rollback can race a still-running background writer.
-    """
+    # Chờ công việc file kết thúc trong khi vẫn giữ quyền sở hữu, kể cả khi bị hủy nhiều lần.
+    # Thu hồi lỗi của worker nhưng vẫn trả kết quả hủy cho bên gọi.
+    # Không để thử lại, xóa hoặc khôi phục chạy đua với thao tác ghi nền còn hoạt động.
     pending = asyncio.create_task(asyncio.to_thread(fn, *args, **kwargs))
     cancelled = False
     while not pending.done():
@@ -533,6 +539,7 @@ async def _joined_thread(fn: Callable[..., Any], *args: Any, **kwargs: Any) -> A
     return pending.result()
 
 
+# Chuyển bản chụp phiên thành JSON, tách ngữ cảnh tạm thời và giữ đúng trạng thái riêng của Provider.
 def _serialize_session(session_id: str, snapshot: tuple, stage: Callable[[str], None]) -> str:
     messages, target, memory, workflow, engagement_state = snapshot
     stage("session.save.serialize_messages")
@@ -540,6 +547,7 @@ def _serialize_session(session_id: str, snapshot: tuple, stage: Callable[[str], 
     http_content: dict[int, str] = {}
     from src.llm.providers.gemini import safe_replay_part
     from src.workflow.validation.context import without_transient_validation_context
+    # Lưu hội thoại và liên kết công cụ, loại ngữ cảnh xác minh tạm thời khỏi phản hồi Workflow.
     for msg in messages:
         serialized: dict[str, Any] = {
             "role": msg.role,
@@ -588,12 +596,14 @@ def _serialize_session(session_id: str, snapshot: tuple, stage: Callable[[str], 
             serialized["tool_result_scope"] = msg.tool_result_scope
         if msg.http_response_sources:
             serialized["http_response_sources"] = msg.http_response_sources
+        # Tách nội dung HTTP đã được Agent tiếp nhận để giữ theo chính sách phiên lab riêng tư.
         if (msg.role == "tool" and msg.name in {"http", "browser_capture_get", "read_http_observation"}
                 and msg.http_response_sources):
             http_content[len(serialized_messages)] = msg.content
             serialized["content"] = "[bounded HTTP content retained in private lab session]"
         serialized_messages.append(serialized)
 
+    # Che dữ liệu phần còn lại của phiên trước khi lắp lại nội dung HTTP được phép giữ nguyên.
     data = redact_payload({
         "updated_at": datetime.now().isoformat(),
         "id": session_id if session_id else None,
@@ -603,9 +613,8 @@ def _serialize_session(session_id: str, snapshot: tuple, stage: Callable[[str], 
         "engagement_state": engagement_state,
         "messages": serialized_messages,
     })
-    # The operator-approved lab policy permits exact bounded target responses
-    # in private sessions. Other content/arguments/provider state still use the
-    # existing guards. Do not scan the admitted HTTP content a second time.
+    # Chính sách lab được người vận hành duyệt cho phép giữ phản hồi đích có giới hạn trong phiên riêng tư.
+    # Nội dung khác vẫn qua bảo vệ hiện có; không quét lại phần HTTP đã được tiếp nhận.
     for index, content in http_content.items():
         data["messages"][index]["content"] = content
 
@@ -614,10 +623,12 @@ def _serialize_session(session_id: str, snapshot: tuple, stage: Callable[[str], 
     return body
 
 
+# Ghi phiên qua file tạm riêng tư rồi thay thế tại mốc kiểm tra chủ sở hữu.
 def _write_session(path: Path, body: str, need_fsync: bool, stage: Callable[[str], None]) -> None:
     tmp = None
     created_tmp = False
     try:
+        # Chuẩn bị thư mục riêng tư và tên file tạm không trùng.
         stage("session.save.mkdir")
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         _restrict_directory_permissions(path.parent)
@@ -631,6 +642,7 @@ def _write_session(path: Path, body: str, need_fsync: bool, stage: Callable[[str
         except BaseException:
             os.close(fd)
             raise
+        # Ghi và xả file; đồng bộ xuống đĩa khi tới mốc fsync đã chọn.
         with handle as f:
             stage("session.save.write")
             f.write(body)
@@ -640,6 +652,7 @@ def _write_session(path: Path, body: str, need_fsync: bool, stage: Callable[[str
                 stage("session.save.fsync")
                 os.fsync(f.fileno())
 
+        # Chỉ thay file phiên nếu mốc lưu vẫn thuộc chủ sở hữu hiện tại; lỗi trước đó dọn file tạm.
         stage("session.save.replace")
         from src.agent.ownership import checkpoint
         with checkpoint(path):

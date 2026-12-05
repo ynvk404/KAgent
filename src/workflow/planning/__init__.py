@@ -1,1 +1,1 @@
-"""Requested goals and deterministic intent extraction."""
+# Mục tiêu được yêu cầu và nhận diện ý định theo quy tắc.

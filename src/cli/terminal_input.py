@@ -1,4 +1,4 @@
-"""POSIX terminal presentation for the existing permission/question bridges."""
+# Hiển thị hỏi quyền và câu hỏi trên terminal POSIX.
 from __future__ import annotations
 
 import asyncio
@@ -20,7 +20,7 @@ def has_terminal() -> bool:
 
 
 async def read_terminal_line(limit: int = 4096) -> str:
-    """No worker thread: cancellation removes the reader and restores echo."""
+    # Đọc không dùng worker; hủy sẽ gỡ bộ đọc và khôi phục echo.
     fd = sys.stdin.fileno()
     if not os.isatty(fd):
         raise EOFError("terminal unavailable")
@@ -47,7 +47,7 @@ async def read_terminal_line(limit: int = 4096) -> str:
             future.set_exception(error)
 
     try:
-        # Discard typeahead: a decision must be entered after its review appears.
+        # Bỏ phím gõ trước; quyết định phải được nhập sau khi nội dung rà soát xuất hiện.
         termios.tcflush(fd, termios.TCIFLUSH)
         termios.tcsetattr(fd, termios.TCSANOW, hidden)
         loop.add_reader(fd, ready)
@@ -64,11 +64,11 @@ async def read_terminal_line(limit: int = 4096) -> str:
         try:
             termios.tcsetattr(fd, termios.TCSANOW, original)
         except (OSError, termios.error):
-            pass  # The controlling terminal may already have disappeared.
+            pass  # Terminal điều khiển có thể đã biến mất lúc khôi phục.
 
 
 class TerminalInput(UnavailableInput):
-    """Presentation only; resolve/reject callbacks retain all authority checks."""
+    # Chỉ trình bày; callback giải quyết hoặc từ chối vẫn chịu toàn bộ kiểm tra quyền.
     def __init__(self, secrets: Callable[[], tuple[str, ...]]):
         super().__init__()
         self.secrets = secrets
@@ -81,7 +81,7 @@ class TerminalInput(UnavailableInput):
         for secret in sorted(filter(None, (*self.secrets(), *self.answers)), key=len, reverse=True):
             text = text.replace(secret, "[REDACTED]")
         text = redact_approval(text)
-        # Escape sequences and terminal controls must never reach the terminal.
+        # Không để chuỗi escape và ký tự điều khiển đi ra terminal.
         text = "".join(c for c in text if c in "\n\t" or (c.isprintable() and ord(c) != 127))
         if len(text.encode("utf-8")) > 16384:
             raise OperatorInputUnavailable("review exceeds terminal display limit")

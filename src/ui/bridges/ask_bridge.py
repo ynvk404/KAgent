@@ -57,7 +57,7 @@ class BridgedAskPrompter(AskPrompter):
     async def ask_tcp_scope(
         self, q: Question, on_response: Callable[[str], None], signal: Any = None,
     ) -> str:
-        """Only a live operator callback may commit a typed TCP-scope review."""
+        # Chỉ callback người vận hành còn hiệu lực được chốt quyết định phạm vi TCP có kiểu.
         return await self._ask(q, signal, on_response)
 
     async def _ask(

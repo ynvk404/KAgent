@@ -24,8 +24,8 @@ class TranscriptView(RichLog):
             self.follow_tail = follow_tail
 
     def on_resize(self) -> None:
-        # Resizing can increase max_scroll_y before the app redraws. Compare
-        # against the previous viewport so that a tail reader stays at the tail.
+        # Đổi kích thước có thể tăng vùng cuộn trước khi vẽ lại.
+        # So vùng nhìn cũ để người đang xem cuối vẫn theo cuối.
         follow_tail = self.auto_scroll and self.scroll_y >= max(0, len(self.lines) - self._viewport_height)
         self._viewport_height = self.size.height
         self.post_message(self.Reflow(follow_tail))
@@ -54,7 +54,7 @@ class TranscriptView(RichLog):
         self._line_changes: list[tuple[int, int, int]] = []
 
     def clear(self):
-        # Keep the previous strips available to the viewport owner during reflow.
+        # Giữ dòng cũ cho bên quản lý vùng nhìn trong lúc bố trí lại.
         self.lines = []
         return super().clear()
 
@@ -93,7 +93,7 @@ class TranscriptView(RichLog):
         old_lines = self.lines
         old_first = self.lines[0] if self.lines else None
         self._line_changes = []
-        # Batch writes must not schedule a scroll for every rendered line.
+        # Ghi theo loạt không lên lịch cuộn cho từng dòng.
         self.auto_scroll = False
         try:
             yield
@@ -104,8 +104,7 @@ class TranscriptView(RichLog):
             if changed:
                 if follow_tail:
                     self.scroll_end(animate=False, immediate=True, x_axis=False)
-                    # The live Assistant widget may change the viewport height
-                    # during the same dispatch. Follow its final layout as well.
+                    # Widget Assistant trực tiếp có thể đổi chiều cao trong cùng lần điều phối; theo cả bố cục cuối.
                     self.scroll_end(animate=False, immediate=False, x_axis=False)
                 else:
                     self._restore_viewport(offset, old_lines)
@@ -125,8 +124,7 @@ class TranscriptView(RichLog):
             self.scroll_to(x=offset.x, y=max(0, top + delta), animate=False, immediate=True, force=True)
             return
         if self.lines is old_lines:
-            # Appending leaves every previously visible strip in
-            # place; no text search or history concatenation needed.
+            # Nối nội dung giữ các dòng cũ tại chỗ, không cần tìm văn bản hay ghép toàn lịch sử.
             self.scroll_to(x=offset.x, y=offset.y, animate=False, immediate=True, force=True)
             return
         texts = [line.text for line in old_lines]
@@ -197,10 +195,8 @@ class TranscriptView(RichLog):
         start = selection.start
         end = selection.end
 
-        # Textual retains selections while an attached widget's content changes.
-        # Validate against the current RichLog lines. Textual's Selection.extract
-        # also drops trailing blank lines via splitlines(), so extract directly
-        # from this list after normalizing the offsets.
+        # Textual giữ vùng chọn qua thay đổi nội dung; kiểm tra lại với dòng RichLog hiện tại.
+        # Tự trích sau chuẩn hóa vị trí để không mất dòng trắng cuối như Selection.extract.
         if start is not None:
             if start.y >= line_count:
                 return None

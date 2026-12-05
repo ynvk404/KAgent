@@ -78,7 +78,7 @@ class TextInputModal:
             if self.cursor < len(self.value):
                 self.value = self.value[: self.cursor] + self.value[self.cursor + 1 :]
             elif self.cursor > 0:
-                # Fallback for platforms/terminals mapping backspace to 'delete'
+                # Hỗ trợ terminal ánh xạ phím xóa lùi thành delete.
                 self.value = self.value[: self.cursor - 1] + self.value[self.cursor :]
                 self.cursor -= 1
             return

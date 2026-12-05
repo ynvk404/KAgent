@@ -1,4 +1,4 @@
-"""Immutable, scoped presentation of runtime records; never advance Workflow."""
+# Trình bày bản ghi Runtime bất biến theo phạm vi, không làm tiến Workflow.
 from __future__ import annotations
 
 import json
@@ -49,7 +49,7 @@ class OutcomeFacts:
 
 
 def _evidence_summary(result) -> str:
-    """Only called for an accepted result; no traffic enters the UI copy."""
+    # Chỉ tóm tắt kết quả được chấp nhận; không đưa lưu lượng vào bản sao UI.
     sources = {row["source"]["id"]: row["source"] for row in result.evidence_manifest
                if isinstance(row.get("source"), dict) and row["source"].get("id")
                and row["source"].get("complete") is True
@@ -67,7 +67,7 @@ def _evidence_summary(result) -> str:
 
 
 def concise_text(value: str, limit: int = 240, *, shortened_marker: str = "…") -> str:
-    """Bound a sanitized presentation copy, without deriving a conclusion."""
+    # Giới hạn bản sao đã làm sạch mà không suy thêm kết luận.
     text = " ".join(sanitize_text(value).split())
     if len(text) <= limit:
         return text
@@ -76,7 +76,7 @@ def concise_text(value: str, limit: int = 240, *, shortened_marker: str = "…")
 
 
 def endpoint_label(method: str | None, endpoint: str | None, parameter: str | None = None) -> str:
-    # Query values, userinfo and fragments have no place in activity labels.
+    # Nhãn hoạt động không chứa giá trị truy vấn, userinfo hoặc fragment.
     try:
         parsed = urlsplit(endpoint or "")
         path = parsed.path or "/"
@@ -157,8 +157,7 @@ def runtime_facts(agent: Any, event: AgentEvent | None, calls: tuple[PendingCall
     for candidate in candidates:
         label = endpoint_label(candidate.method, candidate.endpoint, candidate.parameter)
         records.append(ProgressRecord("candidate", candidate.id, label + f" · {candidate.candidate_class}", candidate.status))
-        # Candidate geometry is a recorded input selection, not a discovery
-        # claim or a vulnerability conclusion.
+        # Hình dạng Candidate là lựa chọn đầu vào đã ghi, chưa phải tuyên bố khám phá hay kết luận lỗ hổng.
         if candidate.id not in selected_candidate_ids:
             records.append(ProgressRecord("selection", candidate.id, label,
                                           "captured" if candidate.baseline_request_ref else "direct"))
@@ -277,8 +276,8 @@ def runtime_facts(agent: Any, event: AgentEvent | None, calls: tuple[PendingCall
                 elif owned["recovery"]["rejections"] or owned["recovery"]["repair_turns"]:
                     work += " recovery"
         parts = (["Blocked", work] if blockers else [work])
-        # Progress summarizes current work; detailed dispositions/results stay
-        # in their records. Exclusions and accepted negatives are not findings.
+        # Tiến độ tóm tắt công việc hiện tại; quyết định chi tiết vẫn ở bản ghi.
+        # Loại trừ và kết quả âm được chấp nhận không phải Finding.
         findings = sum(workflow.finding_is_persisted(candidate.id) for candidate in candidates)
         parts.append(f"{findings} {'finding' if findings == 1 else 'findings'}")
         if parts:
@@ -298,7 +297,7 @@ def runtime_facts(agent: Any, event: AgentEvent | None, calls: tuple[PendingCall
                     activity += sanitize_text(f" · input {candidate.parameter}")
             elif call.operation:
                 activity = call.operation.replace("_", " ") + " · " + activity
-            # A class route identifies its expert; activation is checked by the reducer.
+            # Tuyến theo lớp chỉ xác định chuyên gia; reducer kiểm tra trạng thái kích hoạt.
             from src.workflow.validation.route import resolve_validation_route
             route = resolve_validation_route(getattr(tool, "skills", None), candidate.candidate_class)
             if route.kind == "expert":
@@ -342,8 +341,8 @@ def runtime_facts(agent: Any, event: AgentEvent | None, calls: tuple[PendingCall
     snapshot = projection() if objective and objective.mode == 'whole_target' and callable(projection) else None
     if isinstance(snapshot, tuple) and len(snapshot) == 3:
         assessment_status, actions, runtime_blockers = cast(tuple[str, tuple[str, ...], tuple[str, ...]], snapshot)
-        # Counting unit: one entry in the Runtime's action/blocker projection.
-        # Candidate validation, cleanup, phases and goals are distinct obligations.
+        # Đếm từng mục trong góc nhìn việc làm/điểm chặn của Runtime.
+        # Xác minh Candidate, dọn dẹp, giai đoạn và mục tiêu là nghĩa vụ riêng.
         unresolved_obligations = len(actions) + len(runtime_blockers)
         blockers = [sanitize_text(item) for item in runtime_blockers]
         completion_supported = assessment_status == 'completed'

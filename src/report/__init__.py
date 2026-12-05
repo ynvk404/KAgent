@@ -1,1 +1,1 @@
-"""Read-only assessment PDF projections; no runtime authority."""
+# Chiếu kết quả kiểm thử sang PDF theo cách chỉ đọc, không cấp quyền Runtime.

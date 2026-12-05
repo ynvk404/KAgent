@@ -62,8 +62,8 @@ class SkillsModal:
         self.error = None
         try:
             async with skill_changes(self.agent):
-                # Reopening the picker before the next prompt must not inject the
-                # same playbook again. Keep disabled/in-flight checks on the Agent.
+                # Mở lại bộ chọn trước Prompt kế tiếp không chèn playbook lần nữa.
+                # Agent vẫn kiểm tra Skill bị tắt hoặc đang xử lý.
                 already_pending = (
                     current.name in getattr(self.agent, "pending_skills", set())
                     and not self.agent.skills.is_disabled(current.name)
@@ -327,8 +327,7 @@ class SkillsModal:
 
             self.item_lines[len(lines)] = i
             label = f"{cursor}{state} {skill.name}"
-            # Description metadata may contain paragraphs (up to 1024 chars).
-            # Only presentation is shortened; the registry/body stay intact.
+            # Mô tả có thể nhiều đoạn; chỉ rút bản hiển thị, giữ nguyên metadata Registry và playbook.
             summary_width = min(64, self.width - cell_len(label) - 3)
             if summary_width > 3:
                 summary = truncate(" ".join(skill.description.split()), summary_width)

@@ -102,11 +102,10 @@ class AppState:
     milestones: tuple[str, ...] = field(default=(), repr=False)
     delivered_results: tuple[str, ...] = field(default=(), repr=False)
     outcome_written: bool = False
-    # One bounded correlation ledger, independent of visible activity. Keep
-    # tombstones through Clear/Done/SetBusy/scope changes. Evicted or unknown
-    # correlated results fail closed; they cannot acquire the current scope.
+    # Sổ liên kết có giới hạn độc lập hoạt động hiển thị, giữ dấu đã kết thúc qua xóa/đổi phạm vi.
+    # Kết quả đến muộn có mã không còn biết bị từ chối, không nhận phạm vi hiện tại.
     call_history: tuple[PendingCall, ...] = field(default=(), repr=False)
-    # Buffer incomplete credentials until a complete message/event boundary.
+    # Đệm phần thông tin xác thực chưa đầy đủ đến ranh giới thông điệp hoặc sự kiện hoàn chỉnh.
     stream_chunks: tuple[str, ...] = field(default=(), repr=False)
     baseline: OutcomeFacts | None = field(default=None, repr=False)
     latest_facts: OutcomeFacts | None = field(default=None, repr=False)
@@ -134,8 +133,8 @@ def _remember_call(state: AppState, call: PendingCall) -> tuple[PendingCall, ...
     history = (*state.call_history, call)
     if len(history) <= 256:
         return history
-    # Prefer retiring old tombstones over losing a live sibling. If all slots
-    # are live, evict the oldest; its late result will fail closed as unknown.
+    # Ưu tiên loại dấu kết thúc trước mục đang chạy; nếu đầy mục sống thì mục cũ nhất bị loại.
+    # Kết quả đến muộn của mục bị loại bị từ chối như chưa biết.
     index = next((i for i, item in enumerate(history) if item.retired or item.resolved), 0)
     return history[:index] + history[index + 1:]
 
@@ -145,8 +144,8 @@ def initial_state(banner: str, banner_data: BannerData) -> AppState:
 
 
 def _phase_with_pending_request(state: AppState, fallback: UiPhase) -> UiPhase:
-    """Keep the status phase aligned with the request currently shown by the app."""
-    # _get_active_modal presents user questions before permission requests.
+    # Đồng bộ trạng thái chờ với yêu cầu thực đang hiển thị.
+    # UI ưu tiên câu hỏi người dùng trước yêu cầu quyền.
     if state.pending_ask is not None:
         return "waiting-user"
     if state.pending_perm is not None:
@@ -332,7 +331,7 @@ def reducer(state: AppState, action: Action) -> AppState:
 
         case AgentEventAction(event=event, facts=facts):
             if isinstance(event, WorkflowProgressEvent):
-                return state  # Diagnostics must not flush streams or change presentation state.
+                return state  # Chẩn đoán không được xả luồng hoặc đổi trạng thái trình bày.
             if isinstance(event, SkillActiveEvent) and event.call_id:
                 known = invocation_call(state.call_history, event)
                 if (known is not None and known.retired) or (known is None and event.invocation is not None):
@@ -532,8 +531,7 @@ def _apply_agent_event(state: AppState, ev: AgentEvent, facts: OutcomeFacts | No
                 state = replace(state, delivered_results=(*state.delivered_results[-255:], delivery))
             issues = result_issues(ev, call)
             context = facts.activity if facts and facts.activity else call.activity if call else ""
-            # Feedback stays in the raw event/model history. Only current
-            # intervention, session and preservation failures enter the view.
+            # Phản hồi đầy đủ ở lịch sử thô/LLM; chỉ lỗi cần can thiệp, phiên hoặc lưu giữ hiện tại vào góc nhìn.
             exports = [notice for notice in issues if issue_category(notice, ev) == "export"]
             if ev.presentation_impact in {"intervention", "session", "persistence"}:
                 notices = exports or issues or ["Result preservation unavailable" if ev.presentation_impact == "persistence"
@@ -617,8 +615,8 @@ def _apply_agent_event(state: AppState, ev: AgentEvent, facts: OutcomeFacts | No
         case CompactEvent():
             if not state.pending_calls and not state.pending_perm and not state.pending_ask:
                 state = replace(state, phase="planning")
-            # Current runtime supplies both estimates only after successful
-            # compaction. Trigger/skip events never carry an after estimate.
+            # Chỉ thu gọn thành công mới có cả ước lượng trước và sau.
+            # Sự kiện kích hoạt hoặc bỏ qua không có ước lượng sau.
             if (isinstance(ev.tokens_before, int) and not isinstance(ev.tokens_before, bool)
                     and isinstance(ev.tokens_after, int) and not isinstance(ev.tokens_after, bool)
                     and ev.tokens_before >= 0 and ev.tokens_after >= 0):
@@ -672,7 +670,7 @@ def _finish_outcome(state: AppState, reason: str | None, facts: OutcomeFacts | N
         "invalid_response": "Invalid response",
     }.get(reason or "", f"Turn ended ({reason})" if reason else "Turn ended (runtime outcome unavailable)")
     pending = list(facts.pending if facts else ())
-    # Only authoritative workflow facts establish remaining assessment work.
+    # Chỉ sự kiện chuẩn của Workflow xác định công việc kiểm thử còn lại.
     workflow_residual = bool(pending or (facts and (facts.incomplete or facts.goals or facts.blockers)))
     state = _flush_progress(state)
     if state.pending_perm is not None:
@@ -694,8 +692,7 @@ def _finish_outcome(state: AppState, reason: str | None, facts: OutcomeFacts | N
             pending.insert(0, f"{_quantity(negative, 'validation')} not confirmed")
         if facts.blockers:
             pending.append(_quantity(len(facts.blockers), "active workflow blocker"))
-    # Preserve the redactor's field boundary. A form-like password/token at
-    # the end of a blocker must not consume the following outcome counters.
+    # Giữ ranh giới trường để mật khẩu/token cuối lời chặn không nuốt các bộ đếm kết quả phía sau.
     suffix = "; " + "; ".join(pending) if pending else ""
     operations = _new_records(state, "operation")
     operation_counts: dict[str, int] = {}
@@ -713,7 +710,7 @@ def _finish_outcome(state: AppState, reason: str | None, facts: OutcomeFacts | N
         summary = label + " · " + _quantity(saved, "finding saved", "findings saved")
         if facts.unresolved_obligations:
             summary += " · " + _quantity(facts.unresolved_obligations, "unresolved obligation")
-        # Interruption causes are short; candidate identities/reasons stay in details.
+        # Lý do ngắt được rút gọn; định danh Candidate và giải thích nằm ở phần chi tiết.
         if reason in {"cancelled", "max_steps", "runtime_error", "client_error", "context_capacity", "invalid_response"}:
             summary += " · " + {
                 "cancelled": "cancelled", "max_steps": "step limit", "runtime_error": "runtime failure",

@@ -1,4 +1,4 @@
-"""Selective admission and continuation for token-saving tool text only."""
+# Lưu riêng một số kết quả công cụ để giảm ngữ cảnh và hỗ trợ đọc tiếp.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, replace
@@ -32,12 +32,9 @@ class PendingResult:
 
 
 def source_provenance(agent: Agent, name: str, args: dict[str, Any]) -> dict[str, Any] | None:
-    """Exact reviewed adapters, not names supplied by a plugin/model.
-
-    Search spans an unknown set of separately gated files, and arbitrary MCP
-    tools may return semantic receipts. Neither is eligible without a trusted
-    per-result source contract. No command, credential, or full URL is saved.
-    """
+    # Chỉ nhận nguồn từ đúng công cụ đã được runtime kiểm tra, không suy từ tên hoặc văn bản kết quả.
+    # Kết quả tìm kiếm và MCP thiếu hợp đồng nguồn riêng không được lưu theo cơ chế này.
+    # Không lưu lệnh, thông tin xác thực hoặc URL đầy đủ trong metadata nguồn.
     tool = agent.tools.get(name)
     if tool is None or agent.tools.context_reduction_policy(name) == "preserve":
         return None
@@ -45,8 +42,8 @@ def source_provenance(agent: Agent, name: str, args: dict[str, Any]) -> dict[str
                               "policy_required": policy_for(agent.prompter) is not None}
     if type(tool) in (ShellTool, BashTool):
         if 'scanner' in args:
-            # Scanner shards are admitted only by the concrete producer hook,
-            # including useful observations of failed jobs. Text is no proof.
+            # Kết quả khảo sát native chỉ được nhận qua điểm công bố của công cụ cụ thể,
+            # kể cả quan sát hữu ích của lượt lỗi; văn bản tự mô tả chưa đủ.
             return None
         source.update(kind="shell", adapter=digest_text(str(cast(ShellTool, tool).shell_path)))
         policy = policy_for(agent.prompter)
@@ -58,9 +55,8 @@ def source_provenance(agent: Agent, name: str, args: dict[str, Any]) -> dict[str
             return None
         resolved = Path(path).expanduser().resolve()
         root = agent.result_retention.store.project if agent.result_retention.store else project_root()
-        # Do not turn reads of managed state, findings or known proof sources
-        # into generic token-saving results. This is retention exclusion only;
-        # it neither opens nor changes the underlying file-read permission gate.
+        # Giữ dữ liệu trạng thái, Finding và nguồn proof ngoài cache rút gọn thông thường.
+        # Việc loại khỏi cache không thay đổi cổng quyền đọc file gốc.
         if any(resolved.is_relative_to(root / directory) for directory in (
             ".kagent", "artifacts/findings", "artifacts/generic-validation", "findings",
         )):
@@ -72,8 +68,8 @@ def source_provenance(agent: Agent, name: str, args: dict[str, Any]) -> dict[str
                 return None
         source.update(kind="file", path=str(resolved))
     elif type(tool) is HTTPTool:
-        # Workflow/validation HTTP receipts remain inline. Bounded recon text
-        # may be retained; capture/observations are untouched by this branch.
+        # Kết quả HTTP của Workflow/xác minh giữ cơ chế riêng;
+        # chỉ xét văn bản recon có giới hạn, không thay capture hoặc observation.
         if args.get("phase") != "recon" or args.get("candidate_id"):
             return None
         from src.target.origin import HTTPOrigin
@@ -89,14 +85,14 @@ def source_provenance(agent: Agent, name: str, args: dict[str, Any]) -> dict[str
 
 
 def shell_profile(policy: Any) -> str:
-    # Stable resource restrictions, not an approval or a process identity.
+    # Nhận diện các giới hạn tài nguyên ổn định, không biểu diễn quyết định duyệt hay một tiến trình.
     return digest_text(json.dumps([str(policy.root), [str(path) for path in policy.protected],
         "direct-shell-v1",
         str(policy.cwe_mcp_deployment_path or "")], separators=(",", ":")))
 
 
 def reference_header(ref: ResultReference) -> str:
-    # This controller envelope is distinct from untrusted output markers.
+    # Khuôn tham chiếu do Agent tạo khác với marker trong nội dung công cụ không tin cậy.
     return ("Retained tool result (preview; not evidence or authorization): "
             + json.dumps(asdict(ref), ensure_ascii=False, separators=(",", ":"))
             + "\nUse read_tool_result for an omitted character range. If unavailable/denied, "
@@ -171,7 +167,7 @@ class ResultRetention:
         return self.render_continuation()
 
     def render_continuation(self) -> str:
-        """Pure snapshot rendering; estimation must not rotate session state."""
+        # Dựng chỉ mục tiếp tục từ bản chụp hiện có; ước lượng không được xoay trạng thái phiên.
         if not self.references:
             return ""
         rows = [f"{ref.tool_name}: {ref.result_ref}; retained characters={ref.char_length}"
@@ -185,7 +181,7 @@ class ResultRetention:
         self.refresh_scope()
         if self.store is None or message.tool_status not in {"success", "observation"}:
             return
-        # Raw HTTP evidence retains its separate ObservationStore contract.
+        # Bằng chứng HTTP gốc tiếp tục do ObservationStore quản lý.
         if message.http_response_sources:
             return
         try:
@@ -197,7 +193,7 @@ class ResultRetention:
             return
 
     def retain_native_discovery(self, output, call_id: str, generation: str):
-        """Synchronous producer publication; no detached writer or new store."""
+        # Công bố đồng bộ dữ liệu do công cụ khám phá tạo, không mở worker hoặc kho lưu khác.
         from src.tools.discovery.content import ContentDiscoveryTool, NativeDiscoveryResult
         from src.tools.common.outcome import ToolOutput
         from src.agent import ownership
@@ -228,8 +224,7 @@ class ResultRetention:
         try:
             if self.store is not None:
                 with publication(check):
-                    # The cache holds an observation of a failed/partial run.
-                    # Its JSON and original ToolOutput keep execution status.
+                    # Giữ trạng thái lỗi hoặc một phần của lần chạy trong cả JSON và kết quả công cụ gốc.
                     ref = self.store.put(produced.full_text, generation=generation, provenance=provenance,
                         tool_name="content_discovery", tool_call_id=call_id, status="observation",
                         error_kind=None, http_status=None, truncated=False, check_cancelled=check)
@@ -241,9 +236,8 @@ class ResultRetention:
             return ToolOutput("Native discovery result withheld: publication owner changed.",
                               status="error", error_kind="reference_unavailable")
         except Exception:
-            # Retention is optional; even an unexpected store failure must
-            # preserve the already collected sanitized rows inline. Authority
-            # changes are handled separately above and checked again below.
+            # Lưu riêng là tối ưu tùy chọn; khi lỗi vẫn giữ dữ liệu đã thu nhận trong kết quả trực tiếp.
+            # Thay đổi quyền được kiểm tra độc lập trước và sau bước này.
             pass
         try:
             check()
@@ -251,7 +245,7 @@ class ResultRetention:
             return ToolOutput("Native discovery result withheld: publication owner changed.",
                               status="error", error_kind="reference_unavailable")
         if ref is None:
-            # The hard-bounded native dataset stays inline, including failures.
+            # Dữ liệu native đã có giới hạn cứng vẫn được giữ trực tiếp khi không lưu riêng được.
             payload["retention"] = {"status": "inline", "limitation":
                 "Full sanitized data kept inline: result store unavailable, quota reached, or publication failed. Do not rerun for a missing ref."}
             preview = ToolOutput(json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
@@ -270,9 +264,8 @@ class ResultRetention:
                 if len(text.encode()) <= 16 * 1024:
                     break
                 if count == 0:
-                    # Full metadata is already retained. Unbounded fields such
-                    # as base_path/reason/baselines must not defeat the envelope
-                    # budget even after all preview rows have been omitted.
+                    # Giới hạn cả metadata để đường dẫn, lý do và baseline quá dài
+                    # không làm vượt ngân sách sau khi đã bỏ hết dòng xem trước.
                     payload = {key: payload[key] for key in (
                         "status", "complete", "requested_requests", "completed_requests",
                         "completed_request_count_exact", "requested_paths", "scanned_paths",
@@ -292,7 +285,7 @@ class ResultRetention:
             check()
             native_handoff(self.agent.workflow, produced, call_id)
         except ValueError:
-            # Metadata bounds/admission cannot destroy retained raw observations.
+            # Lỗi metadata hoặc kiểm tra ngữ cảnh không được làm mất quan sát gốc đã giữ.
             payload['inventory_limitation'] = 'Discovery metadata unavailable; use the retained/inline source.'
             encoded = json.dumps(payload, ensure_ascii=False, separators=(',', ':'))
             if ref is not None and len(encoded.encode()) > 16 * 1024:
@@ -331,8 +324,8 @@ class ResultRetention:
             pending = self.pending.get(id(msg))
             if pending is None or msg.tool_result_refs or reduction <= 0:
                 continue
-            # Estimate the exact envelope using a fixed-width ID/hash before
-            # publication. Admission pays for both reference and schema cost.
+            # Ước lượng khuôn tham chiếu bằng ID/hash có độ dài cố định trước khi công bố,
+            # tính cả chi phí tham chiếu và schema công cụ.
             prototype = ResultReference("tr_" + "0" * 32, "0" * 64,
                 len(pending.original.encode("utf-8")), len(pending.original), msg.name or "",
                 msg.tool_call_id or "", msg.tool_status or "success", msg.tool_error_kind,
@@ -355,9 +348,8 @@ class ResultRetention:
                     error_kind=prototype.error_kind, http_status=prototype.http_status,
                     truncated=prototype.truncated)
             except ResultUnavailable:
-                # Security checks still reject this cache write. Checkpoints
-                # save the original sanitized message inline instead; only the
-                # working LLM view may be bounded by the existing context guard.
+                # Khi cache bị từ chối vì kiểm tra an toàn, checkpoint giữ bản đã làm sạch trong lịch sử;
+                # chỉ bản đưa vào LLM có thể được rút gọn theo cơ chế ngữ cảnh.
                 storage_notice = ('Private tool-result cache is unavailable. Full sanitized output is kept uncached in session history. LLM context may use bounded excerpts.')
                 continue
             except Exception:
@@ -401,8 +393,8 @@ class ResultRetention:
         return ref
 
     def validate_capability(self, ref: ResultReference) -> None:
-        # Check the owning controller's live skill/generic boundary directly on
-        # the original capability, never recursively on the derivative reader.
+        # Kiểm tra quyền Skill/generic hiện tại của công cụ tạo nguồn,
+        # tránh kiểm tra đệ quy theo công cụ đọc kết quả dẫn xuất.
         if ref.tool_name == "read_tool_result" or not self.agent.is_tool_allowed(ref.tool_name).ok:
             raise ExecutionBlocked("blocked: tool result source capability unavailable")
 

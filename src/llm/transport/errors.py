@@ -32,7 +32,7 @@ ProviderControlCategory = Literal[
 
 
 class ProviderControlError(Exception):
-    """Safe, typed failure from provider validation or model discovery."""
+    # Lỗi có kiểu và nội dung an toàn khi kiểm tra Provider hoặc tìm mô hình.
 
     def __init__(
         self,
@@ -46,7 +46,7 @@ class ProviderControlError(Exception):
 
 
 def provider_http_error(status_code: int) -> ProviderControlError:
-    """Return a credential-safe error for a provider HTTP status."""
+    # Quy mã HTTP Provider thành lỗi không làm lộ thông tin xác thực.
     if status_code == 400:
         category: ProviderControlCategory = "incompatible-request"
         message = "provider rejected the OpenAI-compatible request (HTTP 400)"
@@ -92,7 +92,7 @@ def provider_transport_error(
 
 
 def exception_chain(error: BaseException) -> Iterator[BaseException]:
-    """Yield nested exception objects without inspecting potentially secret text."""
+    # Duyệt chuỗi ngoại lệ bằng đối tượng, không đọc văn bản có thể chứa bí mật.
     pending: list[BaseException] = [error]
     seen: set[int] = set()
     while pending:

@@ -1,9 +1,6 @@
-"""Caller-declared document attribution, without reading or interpreting bytes.
-
-The reserved ``manual:`` locator namespace distinguishes these declarations
-from historical extractor locators without changing persisted IDs or schema.
-Neither kind supplies request context, execution authority or test evidence.
-"""
+# Ghi liên kết tài liệu do bên gọi khai báo mà không đọc hay diễn giải nội dung.
+# Vùng manual: phân biệt liên kết thủ công với nguồn trích xuất lịch sử;
+# cả hai chưa cung cấp ngữ cảnh phát lại request, quyền thực thi hoặc bằng chứng kiểm thử.
 from __future__ import annotations
 
 from copy import deepcopy
@@ -17,12 +14,9 @@ if TYPE_CHECKING:
 
 def record_attributed_input(state: WorkflowState, item: AttackSurfaceInput, attribution: Any,
                             *, generation: str) -> tuple[AttackSurfaceInput, bool, ProvenanceRecord]:
-    """Stage input and graph admission, then publish synchronously under the caller's lock.
-
-    Bind exact admitted metadata, including historical references. Availability
-    of bytes is deliberately not inferred from metadata; no reader is invoked.
-    Any invalid attribution rejects the entire proposal, including enrichments.
-    """
+    # Chuẩn bị đầu vào và các liên kết, rồi công bố đồng bộ dưới khóa bên gọi đang giữ.
+    # Chỉ dùng metadata chính xác; không suy dữ liệu còn đọc được hoặc tự gọi công cụ đọc.
+    # Liên kết không hợp lệ làm từ chối toàn bộ đề xuất, kể cả phần bổ sung.
     keys = {'discovery_source_id', 'retained_ref', 'retained_hash', 'document_location'}
     if not isinstance(attribution, dict) or set(attribution) != keys:
         raise ValueError('source_attribution requires exact source ID, retained_ref, retained_hash and document_location')
@@ -38,13 +32,13 @@ def record_attributed_input(state: WorkflowState, item: AttackSurfaceInput, attr
         raise ValueError('discovery restore integrity failed; attribution unavailable')
     trial = deepcopy(state)
     stored, created = trial.add_attack_surface_input(item)
-    assert stored.endpoint is not None  # shared input admission requires an endpoint
+    assert stored.endpoint is not None  # Đầu vào được tiếp nhận phải liên kết với một endpoint cụ thể.
     endpoint = EndpointRecord(stored.objective_id, stored.target_origin, stored.endpoint, stored.method)
     link = ProvenanceRecord(source.id, endpoint.id, stored.id,
                             'manual:' + attribution['document_location'], media_type=stored.content_type)
     trial.admit_discovery(source, (endpoint,), (link,))
-    # Preserve historical object identities when unchanged and never replace
-    # live ownership, locks, generation, phases or evidence stores.
+    # Giữ đối tượng cũ khi nội dung không đổi;
+    # không thay thế chủ sở hữu, khóa, thế hệ trạng thái, pha hoặc kho bằng chứng đang sống.
     inputs = {key: state.attack_surface_inputs[key] if key in state.attack_surface_inputs
               and state.attack_surface_inputs[key] == row else row
               for key, row in trial.attack_surface_inputs.items()}

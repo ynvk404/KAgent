@@ -273,7 +273,7 @@ def _input_selection_text(value: str, selection: Selection) -> str:
 
 
 def _clean_permission_selection(text: str) -> str:
-    """Drop Rich Panel framing from copied permission-overlay content."""
+    # Bỏ khung Rich Panel khỏi nội dung hộp thoại quyền được sao chép.
     cleaned: list[str] = []
     for line in text.splitlines():
         line = line.rstrip()
@@ -358,14 +358,11 @@ class _PermissionStatic(CursorStatic):
                             line.crop(end, line.cell_length),
                         )
                     )
-        # Textual's screen selection lifecycle needs offset metadata on the
-        # rendered segments to translate mouse cells into content offsets.
+        # Textual cần metadata vị trí trên đoạn đã dựng để đổi ô chuột sang vị trí nội dung.
         return line.apply_offsets(0, y)
 
     def get_selection(self, selection: Selection) -> tuple[str, str] | None:
-        # Static's default implementation only supports Text/Content. Use its
-        # already-rendered lines so mouse offsets still match the visual Group
-        # / Panel layout, then omit framing characters from copied text.
+        # Dùng các dòng đã dựng để vị trí chuột khớp Group/Panel; bỏ ký tự khung khi sao chép.
         if self._dirty_regions:
             self._render_content()
         lines = getattr(self._render_cache, "lines", [])
@@ -488,7 +485,7 @@ class KAgent(App):
     }}
     """
 
-    # Load these overrides only for Light; Dark parses the legacy CSS alone.
+    # Chỉ Light nạp phần ghi đè này; Dark dùng CSS cũ.
     LIGHT_CSS = """
     .kagent-light Screen > .screen--selection {
         background: $ui-selection-background;
@@ -697,10 +694,8 @@ class KAgent(App):
         if isinstance(action, AgentEventAction) and isinstance(action.event, AssistantDeltaEvent) and action.facts is None:
             previous = self.state
             self.state = reducer(self.state, action)
-            # Chunks only extend the credential-safe buffer. The visible live
-            # row is a constant placeholder until the sanitized final message.
-            # All semantic events and explicit status refreshes still rebuild
-            # fresh state, including in-place schema/configuration mutations.
+            # Luồng chỉ nối vào bộ đệm an toàn; dòng trực tiếp là nhãn cố định đến khi có lời cuối đã làm sạch.
+            # Sự kiện ngữ nghĩa vẫn dựng trạng thái mới, kể cả schema/cấu hình được sửa tại chỗ.
             if hasattr(self, "live_entry_static") and self.state.transcript is not previous.transcript:
                 live = self.state.transcript[-1]
                 self.live_entry_static.display = True
@@ -786,8 +781,7 @@ class KAgent(App):
             self.refresh()
             return await future
         finally:
-            # A cancelled/stale classification review cannot strand an overlay
-            # or clear another caller's newer operator input.
+            # Hủy hoặc hết hạn rà phân loại không được để kẹt lớp phủ hay xóa đầu vào mới của bên khác.
             if self.text_input_future is future:
                 self.text_input_future = None
                 self.text_input = None
@@ -957,8 +951,7 @@ class KAgent(App):
                 rel_y = event.screen_y - region.y
                 if isinstance(modal, ProviderPickerModal) and modal.confirming_delete is not None:
                     return
-                # Rendered segment metadata follows wrapping and scrolling; a
-                # logical item row is not necessarily one terminal row.
+                # Metadata đi theo xuống dòng và cuộn; một mục logic có thể chiếm nhiều dòng terminal.
                 cell = 0
                 for segment in self.overlay_text_static.render_line(rel_y):
                     meta = segment.style.meta if segment.style else {}
@@ -1021,8 +1014,7 @@ class KAgent(App):
             if self.is_running:
                 if not self.overlay_content_static.scrollable_content_region.contains(event.screen_x, event.screen_y):
                     return
-                # Completion rows can span multiple terminal rows, just as
-                # picker rows do. Metadata follows both wrapping and scrolling.
+                # Dòng gợi ý có thể chiếm nhiều dòng terminal; metadata vẫn đi theo xuống dòng và cuộn.
                 cell = 0
                 for segment in self.overlay_text_static.render_line(event.screen_y - region.y):
                     meta = segment.style.meta if segment.style else {}
@@ -1056,7 +1048,7 @@ class KAgent(App):
             self.exit()
             return
 
-        # Proposals and local information views own Escape independently of a turn.
+        # Đề xuất và góc nhìn thông tin cục bộ tự xử lý Escape, độc lập lượt Agent.
         if key == "escape" and isinstance(self._get_active_modal(), (PermissionModal, TurnDetailsModal, BridgeCredentialsModal)):
             await self._handle_modal_key(key, raw_input)
             return
@@ -1371,7 +1363,7 @@ class KAgent(App):
         self._facts_context = self._assessment_context()
 
     def refresh_assessment_progress(self) -> None:
-        """Refresh after restoration/reset completes, without fabricating events."""
+        # Làm mới tiến độ sau khôi phục hoặc đặt lại, không tạo sự kiện giả.
         self._assessment_reset_pending = False
         self._refresh_assessment_facts()
         self._recompute_view()
@@ -1423,7 +1415,7 @@ class KAgent(App):
                 text.append("\n")
             for seg in line.segments:
                 start = len(text)
-                # Disabled gray also represents "agent running"; keep that status.
+                # Màu xám còn biểu thị Agent đang chạy; giữ đúng trạng thái đó.
                 style = _modal_formatter._input_style(
                     seg.style, ui=DARK_UI if self.state.busy else self.ui_palette,
                 )
@@ -1486,7 +1478,7 @@ class KAgent(App):
                 self.overlay_text_static.update(modal.render(ui=self.ui_palette))
             else:
                 if isinstance(modal, SkillsModal):
-                    # Borders, padding and the vertical scrollbar share five cells.
+                    # Viền, padding và thanh cuộn dọc chiếm tổng năm ô.
                     modal.width = max(1, self.cols - 5)
                 self.overlay_text_static.update(_modal_formatter._modal_text(
                     modal, escape_action="stop turn" if self.state.busy else "cancel",
@@ -1544,11 +1536,8 @@ class KAgent(App):
                 return
 
     def _reveal_modal_control(self, modal, new_modal: bool = False) -> None:
-        """Reveal the selected label/caret only after navigation, editing or resize.
-
-        Manual scrolling is intentionally left alone. Long questions start at
-        their beginning; editing an answer reveals its caret in the same view.
-        """
+        # Đưa nhãn hoặc con trỏ vào vùng nhìn sau điều hướng, sửa hay đổi kích thước.
+        # Không can thiệp cuộn thủ công; câu hỏi dài bắt đầu từ đầu.
         if self._get_active_modal() is not modal:
             return
         widget = self.overlay_text_static
@@ -1588,9 +1577,8 @@ class KAgent(App):
         return text
 
     def _sync_status_bar(self) -> None:
-        # Runtime switches, carried state and in-place schema changes can all
-        # change pressure without changing transcript length. This lightweight
-        # estimate does no recall/search; recompute instead of a stale UI cache.
+        # Đổi Runtime hoặc trạng thái mang theo có thể đổi áp lực ngữ cảnh dù độ dài hội thoại không đổi.
+        # Ước lượng nhẹ không gọi hồi tưởng/tìm kiếm nên tính lại thay vì dùng cache UI cũ.
         self._status_info = {
             "target": self.agent.target.base_url() or self.agent.target.name(),
             "memory_items": self.agent.get_memory_stats().items,
@@ -1601,8 +1589,7 @@ class KAgent(App):
         self._apply_status_bar()
 
     def _apply_status_bar(self) -> None:
-        # Permission requests do not identify a tool call. With overlapping
-        # operations, keep the wait truthful without guessing its candidate.
+        # Yêu cầu quyền không chỉ ra mã gọi công cụ; khi chạy chồng lấn không đoán Candidate đang chờ.
         ambiguous_wait = self.state.phase == "waiting-approval" and len(self.state.pending_calls) > 1
 
         self.status_bar.apply(
@@ -1786,7 +1773,7 @@ class KAgent(App):
 
 
     def run_agent_compact(self) -> None:
-        """Fire-and-forget compact, giống `void agent.compact(...)` trong TS."""
+        # Khởi chạy thu gọn nền từ UI khi không có giao dịch Skill đang diễn ra.
         if self._skill_task is not None and not self._skill_task.done():
             self.dispatch(Append(TranscriptEntry(kind="system", text="Skill settings are updating. Run /compact when the update finishes.")))
             return

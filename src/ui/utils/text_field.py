@@ -142,7 +142,7 @@ PASTE_END = "\x1b[201~"
 
 
 def strip_paste_markers(s: str) -> str:
-    """Loại bỏ các ký tự điều khiển bracketed-paste bị rò rỉ từ terminal."""
+    # Bỏ dấu điều khiển dán khối bị lọt từ terminal vào nội dung.
     return s.replace(PASTE_START, "").replace(PASTE_END, "")
 
 

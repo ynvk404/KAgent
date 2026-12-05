@@ -1,4 +1,4 @@
-"""Operator permission summaries and execution reference without runtime probes."""
+# Tóm tắt quyền và đường thực thi cho người vận hành, không chạy kiểm tra Runtime.
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -15,7 +15,7 @@ def yolo_target_summary(
     target: str, enabled: bool, rights: HTTPPermissions | None = None,
     policy: ExecutionPolicy | None = None,
 ) -> str:
-    """Present mode and target without probing adapters or changing rights."""
+    # Trình bày chế độ và đích từ trạng thái hiện có, không thăm dò hoặc thay quyền.
     rows = [f"YOLO {'ON' if enabled else 'OFF'} · Target: {target or '(not set)'}"]
     rows.append(
         "Auto-approve supported actions within declared scope." if enabled else
@@ -52,7 +52,7 @@ def permissions_summary(rights: HTTPPermissions, policy: ExecutionPolicy | None)
 
 
 def permissions_details(rights: HTTPPermissions, policy: ExecutionPolicy | None) -> str:
-    """Explain supported execution paths using existing state; never probe them."""
+    # Giải thích các đường thực thi được hỗ trợ từ trạng thái hiện có, không chạy thăm dò.
     rows = [
         permissions_summary(rights, policy), "", "Execution details",
         "YOLO ON: auto-approve supported actions within declared scope; deny/revoke and limits remain enforced.",

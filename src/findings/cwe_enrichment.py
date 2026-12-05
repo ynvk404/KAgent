@@ -1,8 +1,5 @@
-"""Pinned local CWE retrieval; never assigns finding classifications.
-
-Uses the packaged parser, never code from the configured data deployment.
-The legacy config key cwe_mcp_deployment_path now selects data only.
-"""
+# Tra CWE cục bộ đã cố định nguồn; không tự phân loại Finding.
+# Dùng parser đóng gói với chương trình, không chạy mã từ thư mục dữ liệu cấu hình.
 from __future__ import annotations
 
 import hashlib
@@ -19,7 +16,7 @@ from src.workflow.evidence.review import digest
 
 
 class TrustedSource:
-    """Read-only local catalog with independently pinned identity and bounds."""
+    # Danh mục cục bộ chỉ đọc với định danh và giới hạn được kiểm tra độc lập.
     def __init__(self, policy: Any):
         self.policy = policy
         self.signature = self.current_signature()
@@ -64,8 +61,8 @@ class TrustedSource:
             raise ValueError('CWE source configuration changed during lookup')
 
     async def retrieve(self, kind: str, args: dict):
-        # Owned blocking I/O leaves the event loop responsive and joins on cancel.
-        # Queries contain only bounded mechanism text or an integer CWE ID.
+        # Đưa I/O chặn sang worker để vòng lặp đáp ứng, nhưng vẫn chờ worker khi hủy.
+        # Truy vấn chỉ gồm mô tả cơ chế có giới hạn hoặc mã CWE nguyên.
         def lookup():
             if kind not in {'search', 'get'}:
                 raise ValueError('unsupported CWE lookup kind')

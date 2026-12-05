@@ -1,4 +1,4 @@
-"""Immutable source and presentation values, and centralized V1 budgets."""
+# Giá trị nguồn và trình bày bất biến, cùng ngân sách xuất V1 dùng chung.
 from __future__ import annotations
 
 from dataclasses import dataclass, fields, is_dataclass
@@ -41,7 +41,7 @@ class Record:
 
 
 def freeze(value: Any) -> Any:
-    """Detach allowlisted primitive trees, rejecting unsupported objects."""
+    # Tách cây giá trị nguyên thủy được cho phép, từ chối đối tượng không hỗ trợ.
     if isinstance(value, Record):
         return value
     if isinstance(value, dict):

@@ -1,4 +1,4 @@
-"""Candidate-bound restrictions on existing native executors, without grants."""
+# Thu hẹp công cụ gốc theo Candidate đang xác minh; không tạo quyền mới.
 from __future__ import annotations
 
 from pathlib import Path
@@ -35,7 +35,7 @@ def candidate_context(candidate):
 
 
 def objective_context(objective):
-    """Execution-relevant objective identity, excluding workflow annotations."""
+    # Lấy định danh mục tiêu ảnh hưởng thực thi, bỏ phần ghi chú Workflow.
     if objective is None:
         return None
     return {
@@ -54,14 +54,12 @@ class GenericValidationBoundary:
         self.started_candidate: str | None = None
         self.started_objective: str | None = None
         self.pending_blockers: dict[str, tuple] = {}
-        # Controller-owned verified action facts. Never serialized, model-set,
-        # inferred from capture/method, or reconstructed from session text.
+        # Sự kiện hành động do bộ điều khiển kiểm chứng; không lưu, cho LLM đặt hay suy từ capture và phương thức.
         self.contexts: dict[str, BoundProbe] = {}
         self.attempt: BoundProbe | None = None
         self.http_tool = None
-        # Bookkeeping status (including restored/model-supplied status) cannot
-        # select an executor. Only a successful structured expert start may
-        # temporarily select independent expert work in this objective.
+        # Trạng thái ghi sổ không được chọn bộ thực thi.
+        # Chỉ bắt đầu chuyên gia thành công qua hợp đồng cấu trúc mới chọn công việc chuyên gia của mục tiêu.
         self.expert_attempt: tuple[str, str] | None = None
         self.durable_attempt: str | None = None
 
@@ -87,7 +85,7 @@ class GenericValidationBoundary:
         return [c for c in self.state.candidates.values() if self.belongs(c) and self.is_generic(c)]
 
     def restricted(self):
-        # In-flight restriction survives even a controller objective change.
+        # Ràng buộc của thao tác đang chạy vẫn tồn tại khi bộ điều khiển đổi mục tiêu.
         if self.in_flight:
             return True
         generic = self.candidates()
@@ -97,8 +95,7 @@ class GenericValidationBoundary:
                 return True
         if any(c.status == "validating" for c in generic):
             return True
-        # A structured expert start can select other whole-target work, but an
-        # active skill's permissive tool list cannot lift a generic restriction.
+        # Bắt đầu chuyên gia có cấu trúc có thể chọn việc khác; danh sách công cụ Skill không gỡ ràng buộc generic.
         expert_active = False
         if self.expert_attempt is not None:
             cid, binding = self.expert_attempt
@@ -135,15 +132,10 @@ class GenericValidationBoundary:
             raise ValueError('A generic probe is in-flight. Cannot switch or finish validation.')
 
     def bind_probe_context(self, tool, candidate_id, probe, *, verified_input_only: bool):
-        """Trusted controller integration for verified lab endpoint/action facts.
-
-        The caller must have verified the endpoint and *these exact values* do
-        not mutate persistent state, change identity, execute commands or cause
-        outbound callbacks. A capture, HTTP grant, LLM claim or permission
-        answer alone cannot establish this fact. This method narrows native
-        execution; it creates no authority, receipts, approval or verifier.
-        It is not exposed through workflow/http/ask_user or session loaders.
-        """
+        # Ràng buộc ngữ cảnh thăm dò do bộ điều khiển đã kiểm chứng cho đúng endpoint và giá trị.
+        # Bên gọi phải xác minh không ghi bền vững, đổi danh tính, chạy lệnh hay tạo kết nối gọi ra.
+        # Capture, quyền HTTP và lời LLM hoặc câu trả lời quyền riêng lẻ đều không chứng minh điều này.
+        # Chỉ thu hẹp thực thi; không cấp quyền và không nhận từ công cụ hay phiên khôi phục.
         self.idle()
         candidate = self.require(candidate_id)
         if verified_input_only is not True:
@@ -169,8 +161,7 @@ class GenericValidationBoundary:
             raise ValueError("generic method/impact capability unavailable")
         if candidate.location not in {"query", "header", "form", "json"}:
             raise ValueError("generic input encoding/capability unavailable")
-        # Defense in depth even for a trusted context: identity and transport
-        # fields cannot be varied through generic comparison requests.
+        # Kiểm tra nhiều lớp cả với ngữ cảnh tin cậy: không cho phép đổi danh tính hoặc trường vận chuyển.
         sensitive = {"authorization", "cookie", "host", "proxy-authorization", "content-length",
                      "transfer-encoding", "connection", "content-type", "content-encoding",
                      "password", "passwd", "role", "roles", "user", "username", "user_id",
@@ -182,8 +173,8 @@ class GenericValidationBoundary:
         if any(token in sensitive for token in (*tokens, *path_tokens)):
             raise ValueError("generic sensitive identity/transport variation unavailable")
         for value in proposal.values:
-            # URL data never authorizes a destination. Reserved inert markers
-            # are supported; callback/SSRF destinations require expert context.
+            # URL trong dữ liệu không cấp quyền gửi tới đích.
+            # Chấp nhận dấu mốc trơ dành riêng; đích callback hoặc SSRF cần ngữ cảnh chuyên gia.
             urls = re.findall(r"(?:https?://|//)[^\s'\"<>]+", value, re.I)
             if any(urlsplit(url if not url.startswith("//") else "https:" + url).hostname != "example.com"
                    for url in urls):
@@ -258,14 +249,14 @@ class GenericValidationBoundary:
             raise ValueError("generic candidate/registry/objective/Target changed during execution")
 
     def proof_path(self, candidate):
-        # Origin-derived target segment; no operator/model supplied pathname.
+        # Thành phần đường dẫn lấy từ origin của mục tiêu, không nhận đường dẫn tùy ý từ LLM hoặc người vận hành.
         from src.findings.store import slugify
         from src.workflow.state import normalize_target_origin
         segment = slugify(normalize_target_origin(candidate.target) or "")
         return self.policy.root / "artifacts/generic-validation" / segment / candidate.id / "proof.md"
 
     def allows_tool_name(self, name):
-        """Capability projection only; argument admission remains validate_tool."""
+        # Công bố khả năng gọi theo tên; kiểm tra tham số thực tế vẫn do validate_tool quyết định.
         return not self.restricted() or name in GENERIC_TOOLS
 
     def validate_tool(self, tool, args):
@@ -290,14 +281,13 @@ class GenericValidationBoundary:
             action = args.get("action")
             if action == "review_no_candidate":
                 self.idle()
-                # This inventory disposition grants no validation proof or
-                # execution capability. The workflow's objective, origin,
-                # inventory, conflict and artifact gates remain authoritative.
+                # Quyết định rà soát danh mục không cấp bằng chứng hay khả năng thực thi.
+                # Vẫn giữ các cổng mục tiêu, origin, danh mục, xung đột và hiện vật của Workflow.
                 return
             if (action == "complete_skill" and args.get("skill_name") != GENERIC_VALIDATOR
                     and not any(c.status == "validating" for c in self.candidates())):
                 self.idle()
-                return  # Existing expert completion/phase gates remain authoritative.
+                return  # Giữ nguyên cổng hoàn tất chuyên gia và giai đoạn hiện có.
             if action not in {"list", "get_input", "start_validation", "record_attempt_state", "record_evidence", "record_result",
                               "sync_coverage", "record_candidate", "record_input", "set_input_disposition",
                               "link_input_candidate"}:
@@ -308,7 +298,7 @@ class GenericValidationBoundary:
             if action in {"start_validation", "record_result"}:
                 self.idle()
         elif name == "ask_user":
-            # Input collection cannot create a second execution approval path.
+            # Thu thập đầu vào không được tạo đường cấp quyền thực thi thứ hai.
             from src.tools.common.ask import is_authorization_scope_question
             import re
             for question in args.get("questions", []):
@@ -393,8 +383,8 @@ class GenericValidationBoundary:
         self.unchanged(*probe[:2])
         if self.attempt is None or self.probe_identity() != probe[2]:
             raise ValueError("generic proposal changed during execution")
-        # The socket request is DNS-pinned; compare the original prepared
-        # logical action to the current baseline/identity, not the numeric URL.
+        # Socket dùng IP cố định; so hành động logic đã chuẩn bị với baseline và danh tính hiện tại.
+        # Không dùng URL số thay thế để đối chiếu hình dạng yêu cầu.
         request = httpx.Request(action.method, action.url, headers=action.headers, content=action.body)
         self.validate_http(tool, args, action, request)
 
@@ -411,11 +401,8 @@ class GenericValidationBoundary:
                     self.record_blocker(*pending)
 
     def record_blocker(self, probe, failure):
-        """Retain a native denial/exhaustion, so a new invocation cannot retry it.
-
-        This is synchronous bookkeeping after the probe has finished, never a
-        vulnerability conclusion or another execution permission request.
-        """
+        # Giữ quyết định chặn hoặc hết ngân sách sau thăm dò để lần gọi mới không tự thử lại.
+        # Đây là ghi nhận đồng bộ, chưa phải kết luận lỗ hổng hoặc yêu cầu cấp quyền khác.
         if probe is None:
             return
         cid, snapshot = probe[:2]
@@ -426,7 +413,7 @@ class GenericValidationBoundary:
             self.idle()
             self.unchanged(cid, snapshot)
         except ValueError:
-            return  # Changed scope/state belongs to the controller, not this call.
+            return  # Thay đổi phạm vi hoặc trạng thái thuộc bộ điều khiển, không thuộc lần gọi này.
         from src.workflow.state import ValidationResult
         refs = [e.id for e in self.state.evidence.values() if e.candidate_id == cid]
         self.state.add_validation_result(ValidationResult(

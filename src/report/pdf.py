@@ -1,4 +1,4 @@
-"""Local Unicode Platypus renderer. Source text is always literal."""
+# Dựng PDF Unicode cục bộ bằng Platypus; nội dung nguồn luôn là văn bản nguyên nghĩa.
 from __future__ import annotations
 
 import hashlib
@@ -12,7 +12,7 @@ from pathlib import Path
 from src.report.model import MAX_DOCUMENT, MAX_PAGES, MAX_PDF, ReportDocument, ReportError
 from src.tools.execution.sensitive import is_sensitive_path
 
-_FONT_LOCK = threading.Lock()  # ReportLab font registration/subsetting is global.
+_FONT_LOCK = threading.Lock()  # Đăng ký và chia tập font của ReportLab là trạng thái toàn cục.
 FONT_CANDIDATES = (
     ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
     ("/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf", "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"),
@@ -109,7 +109,7 @@ def render_pdf(document: ReportDocument) -> bytes:
             return Paragraph(literal.replace("\n", "<br/>").replace("\t", "    "), style)
 
         story: list[Flowable] = [paragraph("KAgent assessment snapshot", title), paragraph(document.status)]
-        # Data gaps are visible at the beginning even when the report spans pages.
+        # Đưa giới hạn dữ liệu lên đầu để vẫn thấy khi báo cáo kéo dài nhiều trang.
         for warning in document.limitations:
             if any(word in warning.lower() for word in ("incomplete", "withheld", "unavailable", "omitted", "binding")):
                 story.append(paragraph(warning, small))
@@ -142,7 +142,7 @@ def render_pdf(document: ReportDocument) -> bytes:
         story.append(paragraph("Confirmed findings", heading))
         for index, finding in enumerate(document.findings, 1):
             story.append(paragraph(f"{index}. {finding.title} ({finding.severity})", heading))
-            # Prose remains splittable; no whole-finding KeepTogether.
+            # Cho văn bản tách trang, không buộc giữ cả Finding trên một trang.
             for label, text in finding.details:
                 story.append(paragraph(label, small))
                 story.append(paragraph(text))

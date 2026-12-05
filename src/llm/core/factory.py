@@ -30,10 +30,12 @@ from src.llm.providers import (
 )
 
 
+# Tạo LLM Client từ cấu hình hiệu lực theo backend thật, không theo tên hiển thị của hồ sơ.
 def new_from_config(
     cfg: Config,
 ) -> Client:
 
+    # Chuẩn hóa định danh backend và lấy các tùy chọn sinh dùng chung.
     backend = (
         cfg.backend.value
         if isinstance(cfg.backend, Backend)
@@ -45,6 +47,7 @@ def new_from_config(
         "max_tokens": cfg.max_tokens,
     }
 
+    # Kiểm tra URL tùy chỉnh trước khi chuyển cấu hình sang client.
     if cfg.base_url:
         validate_base_url(cfg.base_url)
 
@@ -57,6 +60,7 @@ def new_from_config(
             )
 
 
+        # Chế độ OpenAI-compatible cần URL tường minh và giữ nhãn giao thức riêng.
         case "openai-compat":
 
             if not cfg.base_url:
@@ -74,6 +78,7 @@ def new_from_config(
             )
 
 
+        # Các Provider chính thức dùng khóa, URL và mô hình mặc định riêng dù có chung lớp vận chuyển.
         case "openai":
 
             if not cfg.api_key:
@@ -171,6 +176,7 @@ def new_from_config(
             )
 
 
+        # Gemini và Anthropic dùng bộ tiếp nhận giao thức riêng, không mã hóa như Chat Completions.
         case "gemini":
 
             if not cfg.api_key:

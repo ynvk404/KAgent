@@ -209,7 +209,7 @@ def is_aborted(signal: Any) -> bool:
 
 
 async def sleep_or_abort(delay: float, signal: Any) -> bool:
-    """Sleep for delay; return False if the supplied signal was aborted."""
+    # Chờ có thể ngắt; báo chưa chờ đủ khi nhận tín hiệu hủy.
     remaining = max(0.0, delay)
     while remaining > 0:
         if is_aborted(signal):

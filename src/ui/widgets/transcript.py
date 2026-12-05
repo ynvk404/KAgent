@@ -61,8 +61,7 @@ class RenderedLine:
 
     text: str
     color: str
-    # Only entry_view sets this after sanitizing untrusted input and applying
-    # application-owned Markdown formatting. Plain writer input is untrusted.
+    # Chỉ entry_view đặt sau khi làm sạch và định dạng Markdown tin cậy; đầu vào ghi thường chưa tin cậy.
     trusted_ansi: bool = False
 
 
@@ -105,7 +104,7 @@ def plain_rows_for_entry(entry: TranscriptEntry) -> list[Row]:
 
 
 def _display_text(entry: TranscriptEntry) -> str:
-    # Keep field boundaries: redacting one field must not consume another.
+    # Giữ ranh giới trường để che một trường không nuốt trường kế tiếp.
     text = sanitize_text(entry.text)
     for detail in entry.details:
         text += "\n  " + sanitize_text(detail)
@@ -135,7 +134,7 @@ def entry_view(
             color = ui.text
         elif entry.kind == "user":
             color = ui.accent
-        # Other role colors, including system notices and warnings, are statuses.
+        # Màu vai trò khác, gồm thông báo hệ thống và cảnh báo, biểu thị trạng thái.
         lines.append(RenderedLine(text=text, color=color,
             trusted_ansi=entry.kind in MARKDOWN_KINDS and not streaming))
     return lines
@@ -180,7 +179,7 @@ class Transcript:
         clear_message: str | None = None,
     ) -> None:
         width = self._width() if self._width is not None else None
-        # RichLog stores rendered strips, so a resize must redraw source entries.
+        # RichLog giữ dòng đã dựng; đổi kích thước phải dựng lại từ nội dung nguồn.
         if width != self._last_width and self._clear is not None:
             self._last_generation = None
         self._last_width = width
@@ -238,8 +237,7 @@ class Transcript:
             self._write_banner_panel is not None
             and banner_data != self._last_banner_data
         ):
-            # The TUI supplies a replaceable Overview widget here. Updating it
-            # leaves the RichLog and its scrollback untouched.
+            # TUI truyền widget tổng quan thay thế được; cập nhật nó giữ nguyên RichLog và lịch sử cuộn.
             columns, _rows = get_terminal_size()
             self._write_banner(banner_data, columns)
             self._last_banner_data = banner_data

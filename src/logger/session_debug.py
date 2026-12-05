@@ -23,7 +23,7 @@ DEBUG_FILE_MODE = 0o600
 
 class SessionDebugLog(ABC):
     async def aclose(self) -> None:
-        """Drain owned resources; disabled/test logs have nothing to close."""
+        # Kết thúc tài nguyên sở hữu; log bị tắt hoặc log kiểm thử không có gì cần đóng.
         return None
 
     @property
@@ -119,8 +119,7 @@ class FileSessionDebugLog(SessionDebugLog):
                 payload["result"] = without_transient_validation_context(
                     payload["result"], truncated=payload.get("truncated") is True,
                 )
-        # Event metadata identifies the actual persisted record and must not
-        # be forgeable through the public data payload.
+        # Metadata nhận diện bản ghi thật, không cho nội dung công khai giả mạo.
         payload.update(metadata)
 
         try:

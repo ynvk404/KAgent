@@ -68,7 +68,7 @@ class ToolResultEvent(BaseEvent):
     http_status: int | None = None
     truncated: bool = False
     invocation: Invocation | None = None
-    # Controller admission of a real candidate-creation receipt, never tool args.
+    # Candidate được runtime xác nhận đã tạo; không lấy ID tự khai báo trong đối số công cụ.
     accepted_candidate_id: str | None = None
     runtime_metadata: RuntimeMetadata | None = None
     recovery_receipt: RecoveryReceipt | None = None

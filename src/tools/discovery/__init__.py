@@ -1,1 +1,1 @@
-"""Discovery tool adapters and helpers."""
+# Công cụ và tiện ích khám phá bề mặt kiểm thử.

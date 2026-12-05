@@ -1,4 +1,4 @@
-"""Bounded ordered log writer. Producers never wait for filesystem I/O."""
+# Ghi log có thứ tự và giới hạn hàng chờ; bên phát không đợi I/O file.
 from collections import deque
 from collections.abc import Callable
 import threading
@@ -80,7 +80,6 @@ class BackgroundWriter:
                 self.bytes_pending -= sum(size for _, size in self.queue)
                 self.queue.clear()
                 self.condition.notify_all()
-        # A running kernel write cannot be interrupted safely. Join that one
-        # operation before releasing the file; never leave a writer after close.
+        # Không ngắt an toàn được thao tác ghi kernel đang chạy; chờ xong trước khi nhả file.
         if self.thread is not None:
             self.thread.join()

@@ -541,7 +541,6 @@ class CoverageTool(Tool):
             "cursor": str(offset),
             "limit": limit,
             "items": items,
-            # The tail copy lets distributed-window reduction retain an
-            # explicit completeness signal when middle JSON is omitted.
+            # Lặp metadata cuối trang để vẫn nhận biết độ đầy đủ khi phần giữa JSON bị thu gọn.
             "page_end": page_metadata,
         }

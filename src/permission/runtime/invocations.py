@@ -1,8 +1,6 @@
-"""Controller-created review scopes; model arguments never select an identity.
-
-Exact declines suppress repeated dialogs within one turn, not a future turn.
-Persistent origin/session revocations are managed separately by policy.
-"""
+# Ngữ cảnh rà soát do bộ điều khiển tạo; tham số LLM không chọn định danh.
+# Từ chối thao tác chính xác chỉ ngăn hỏi lặp trong lượt hiện tại.
+# Thu hồi origin hoặc phiên lâu hơn do chính sách riêng quản lý.
 from __future__ import annotations
 
 from contextlib import contextmanager
@@ -29,8 +27,7 @@ _admission: ContextVar[Callable[[], None] | None] = ContextVar('controller_tool_
 P = ParamSpec('P')
 R = TypeVar('R')
 
-# Human review has its own bounded lease. Dispatch receipts retain their
-# separate 60-second lifetime, starting only after the relevant reviews.
+# Rà soát của người dùng có thời hạn riêng; biên nhận điều phối sống 60 giây sau các lần rà soát cần thiết.
 REVIEW_TIMEOUT_SECONDS = 15 * 60
 
 
@@ -77,7 +74,7 @@ class ReviewGuard:
 def capture_review(*, signal: Any = None, clock: Callable[[], float] = time.monotonic,
                    timeout: float = REVIEW_TIMEOUT_SECONDS,
                    condition: Callable[[], bool] | None = None) -> ReviewGuard:
-    review_id()  # Reject capture by a detached child of an already closed turn.
+    review_id()  # Không cho tác vụ con tách rời dùng lại lượt cha đã đóng.
     return ReviewGuard(_turn.get(), signal, clock() + timeout, clock, condition, _admission.get())
 
 
@@ -144,7 +141,7 @@ def permission_invocation(function: Callable[P, Awaitable[R]]) -> Callable[P, Co
     @wraps(function)
     async def wrapped(*args: P.args, **kwargs: P.kwargs) -> R:
         if _turn.get() is not None:
-            review_id()  # A detached child cannot reuse a completed turn.
+            review_id()  # Tác vụ con tách rời không được tái dùng lượt đã hoàn tất.
             return await function(*args, **kwargs)
         with review_turn():
             return await function(*args, **kwargs)

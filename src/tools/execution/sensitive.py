@@ -45,7 +45,7 @@ HOME_RELATIVE = [
     ".psql_history",
 ]
 
-#: Basenames that hold secrets wherever they appear on disk.
+# Tên file chứa bí mật cần bảo vệ ở mọi vị trí trên đĩa.
 SENSITIVE_BASENAMES = {
     "credentials.json",
     "service-account.json",
@@ -55,7 +55,7 @@ SENSITIVE_BASENAMES = {
     "id_ed25519",
 }
 
-#: Dotenv variants: .env, .env.local, .env.production, ...
+# Nhận các biến thể dotenv như .env, .env.local và .env.production.
 DOTENV_RE = re.compile(r"^\.env(\..+)?$")
 
 def is_sensitive_path(
@@ -63,8 +63,8 @@ def is_sensitive_path(
 ) -> bool:
     cleaned = abs_path.replace("\\", "/")
 
-    # Sensitive evidence derivatives stay protected independently of their
-    # filename/extension. This is runtime storage metadata, not a payload filter.
+    # Bảo vệ dẫn xuất Evidence nhạy cảm độc lập tên hoặc đuôi file.
+    # Đây là metadata kho Runtime, không phải lọc payload.
     parts = [part.lower() for part in Path(cleaned).parts]
     for index in range(len(parts) - 3):
         if parts[index:index + 2] == [".kagent", "evidence"] and parts[index + 3] == "sensitive":

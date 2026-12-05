@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from urllib.parse import ParseResult, urlparse
 
 
+# Định danh đích HTTP bằng scheme, hostname chuẩn và cổng hiệu lực để so phạm vi chính xác.
 @dataclass(frozen=True, order=True, slots=True)
 class HTTPOrigin:
     """Canonical HTTP origin: scheme, normalized hostname, effective port."""
@@ -21,6 +22,7 @@ class HTTPOrigin:
             raise ValueError(f"invalid URL: {raw}") from err
         return cls.from_parsed(parsed)
 
+    # Chuẩn hóa origin từ URL đã tách, từ chối giao thức hoặc hostname không hợp lệ.
     @classmethod
     def from_parsed(cls, parsed: ParseResult) -> "HTTPOrigin":
         scheme = parsed.scheme.lower()
@@ -31,6 +33,7 @@ class HTTPOrigin:
         if not hostname:
             raise ValueError("HTTP URL requires a hostname")
 
+        # Chuẩn hóa địa chỉ IP hoặc tên miền IDNA về dạng có thể so sánh ổn định.
         try:
             normalized_host = str(ipaddress.ip_address(hostname))
         except ValueError:
@@ -41,6 +44,7 @@ class HTTPOrigin:
             except UnicodeError as err:
                 raise ValueError("HTTP URL hostname is invalid") from err
 
+        # Kiểm tra cổng khai báo và dùng cổng mặc định của scheme nếu URL không ghi cổng.
         try:
             port = parsed.port
         except ValueError as err:

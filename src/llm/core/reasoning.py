@@ -1,4 +1,4 @@
-"""Provider-neutral reasoning intent and capability resolution."""
+# Quy đổi mức suy luận mong muốn theo khả năng của từng Provider.
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ class ReasoningCapabilities:
 class ReasoningResolution:
     requested: ReasoningLevel
     effective: ReasoningLevel | None
-    relation: str  # exact, alias, fallback, or legacy
+    relation: str  # Ghi cách chọn mức: khớp chính xác, tên tương đương, mức thay thế hoặc hành vi cũ.
 
 
 def requested_level(purpose: ReasoningPurpose, thinking_enabled: bool) -> ReasoningLevel:

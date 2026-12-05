@@ -36,7 +36,7 @@ MAX_RESOLVED_ADDRESSES = 16
 
 
 class MissingTCPScopeError(OutOfScopeError):
-    """Native-only structured context; the existing error text stays compatible."""
+    # Ngữ cảnh cấu trúc chỉ do công cụ gốc tạo khi thiếu phạm vi TCP; giữ thông báo lỗi tương thích.
 
     def __init__(self, message: str, origin: HTTPOrigin, address: str, ports: tuple[int, ...]):
         super().__init__(message)
@@ -163,6 +163,7 @@ class ServiceDiscoveryTool(Tool):
         except (TypeError, ValueError) as err:
             return {"summary": "service discovery: invalid arguments", "detail": str(err)}
 
+    # Khám phá cổng của đích đang chọn bằng socket gốc với phạm vi TCP và ngân sách rõ ràng.
     async def run(
         self,
         args: dict[str, Any],
@@ -239,6 +240,7 @@ class ServiceDiscoveryTool(Tool):
                 error_kind="cancelled",
             )
 
+        # Phân giải địa chỉ trong hạn; hủy hoặc lỗi DNS không được biến thành kết quả quét cổng.
         addresses, resolution_status = await self._resolve_execution_addresses(
             host, timeout, signal
         )
@@ -261,6 +263,7 @@ class ServiceDiscoveryTool(Tool):
             return make_result(
                 [], "error", "dns_resolution_failed", error_kind="network"
             )
+        # Chọn địa chỉ thực thi và kiểm tra các cổng được phép trước khi xin quyền máy chủ riêng tư.
         execution_address = addresses[0]
         self._require_tcp_scope(origin, execution_address, ports)
 
@@ -274,6 +277,7 @@ class ServiceDiscoveryTool(Tool):
                 [], "cancelled", "cancelled during address policy check",
                 error_kind="cancelled",
             )
+        # Nếu có địa chỉ riêng tư, trình rõ IP và cổng; phê duyệt chạy không tự mở rộng phạm vi TCP.
         if address_reasons:
             reason_text = "; ".join(
                 f"{address}: {reason}" for address, reason in address_reasons
@@ -330,12 +334,13 @@ class ServiceDiscoveryTool(Tool):
                 error_kind="cancelled",
             )
 
-        # Use one deterministic vetted address so execution cannot re-resolve DNS.
+        # Dùng một IP đã duyệt được chọn ổn định để không phân giải lại DNS lúc thực thi.
         self._require_tcp_scope(origin, execution_address, ports)
         scan_started = time.monotonic()
         entries, status, reason = await self._scan_sockets(
             execution_address, ports, timeout, signal
         )
+        # Trả quan sát và trạng thái thật của lần quét, không suy dịch vụ hoặc lỗ hổng ngoài dữ liệu thu được.
         return make_result(
             entries, status, reason, resolved_address=execution_address,
             error_kind=(
@@ -469,7 +474,7 @@ class ServiceDiscoveryTool(Tool):
 
     @staticmethod
     def _select_backend(mode: str) -> str:
-        # Adapter hook used by the shared execution policy. Scanners use typed Shell.
+        # Chính sách thực thi chung nhận biết đường quét socket gốc qua điểm nối này.
         return "socket"
 
     @staticmethod
@@ -524,8 +529,7 @@ class ServiceDiscoveryTool(Tool):
                             pass
                     return {"port": port, "protocol": "tcp", "state": "open", "_completed": True}
                 except (UserControlledRefusal, OutOfScopeError):
-                    # Control failures are not TCP observations. In particular,
-                    # HTTPReviewTimeout also inherits TimeoutError/OSError.
+                    # Lỗi điều khiển không phải quan sát TCP; HTTPReviewTimeout cũng thuộc TimeoutError/OSError.
                     raise
                 except ConnectionRefusedError:
                     return {"port": port, "protocol": "tcp", "state": "closed", "_completed": True}
@@ -570,11 +574,8 @@ class ServiceDiscoveryTool(Tool):
 
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
-                    # Let per-connection wait_for timeouts settle before
-                    # classifying anything still pending as unattempted.
-                    # Both deadlines are based on the same monotonic clock;
-                    # without this event-loop turn, the outer deadline can
-                    # win the race and discard an exact filtered result.
+                    # Nhường một vòng để timeout từng kết nối chốt trước khi đánh dấu tác vụ còn lại chưa thử.
+                    # Hai hạn dùng cùng đồng hồ; hạn ngoài có thể đến trước và làm mất kết quả filtered chính xác.
                     await asyncio.sleep(0)
                     settled = {task for task in pending if task.done()}
                     for task in settled:
@@ -597,8 +598,7 @@ class ServiceDiscoveryTool(Tool):
                 for task in done:
                     results[tasks[task]] = task.result()
         finally:
-            # A control failure from one check must not leave sibling checks or
-            # their socket reservations alive after this invocation exits.
+            # Lỗi điều khiển ở một phép kiểm tra không được để tác vụ anh em hoặc suất socket sống sau lời gọi.
             for task in tasks:
                 if not task.done():
                     task.cancel()
@@ -707,11 +707,8 @@ class TCPScopeRequest:
 
 
 class TCPScopeRequests:
-    """Bounded transient state; the controller owns context, UI and mutations.
-
-    Records are created only for structured native failures by the Agent. They
-    confer no execution rights and are never restored from session messages.
-    """
+    # Theo dõi yêu cầu phạm vi tạm thời có giới hạn do bộ điều khiển sở hữu.
+    # Agent chỉ tạo từ lỗi gốc có cấu trúc; không cấp quyền hoặc khôi phục từ lời hội thoại.
     def __init__(self, clock: Callable[[], float] = time.monotonic):
         self.clock = clock
         self.requests: dict[str, TCPScopeRequest] = {}
@@ -728,8 +725,7 @@ class TCPScopeRequests:
                     and set(request.ports).intersection(error.ports)):
                 return None
             if request.ports == error.ports:
-                # Do not turn a decline/cancellation into an equivalent dialog
-                # in the same operator turn, even with a new tool-call ID.
+                # Không biến từ chối hoặc hủy thành hộp thoại tương đương trong cùng lượt, dù mã gọi công cụ mới.
                 return request.id if request.state == "pending" and self.current(request, context) else None
         if len(self.requests) >= 128:
             self.requests.pop(next(iter(self.requests)))
@@ -749,8 +745,7 @@ class TCPScopeRequests:
     def decide(self, request: TCPScopeRequest, approve: bool, context: tuple) -> None:
         if request.state != "asking" or not self.current(request, context):
             raise ExecutionBlocked("blocked: TCP scope request changed while awaiting the operator")
-        # Consume before the controller mutates scope. Old answers and duplicate
-        # UI events cannot apply this operator decision twice.
+        # Tiêu thụ quyết định trước khi đổi phạm vi để câu trả lời cũ hoặc sự kiện UI trùng không áp dụng hai lần.
         request.state = "approved" if approve else "denied"
 
     def updated(self, request: TCPScopeRequest, context: tuple) -> None:

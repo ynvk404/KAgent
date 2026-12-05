@@ -311,9 +311,7 @@ async def fetch_and_pick_model(
             if not isinstance(message, str):
                 message = str(message)
 
-            # A provider/model switch changes the data behind the welcome
-            # banner.  Reset the transcript generation so it is rendered
-            # again before the confirmation below.
+            # Đổi Provider/mô hình làm đổi banner; làm mới thế hệ hiển thị trước lời xác nhận.
             dispatch(Clear())
             dispatch(
                 Append(

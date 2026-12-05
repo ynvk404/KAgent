@@ -1,4 +1,4 @@
-"""Read-only access to the latest outcome recorded by this UI instance."""
+# Xem chỉ đọc kết quả gần nhất mà UI này đã ghi nhận.
 from typing import Callable
 
 from rich.text import Text

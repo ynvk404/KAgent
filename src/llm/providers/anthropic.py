@@ -25,6 +25,7 @@ from src.llm.transport.http import (
 from src.llm.core.types import ChatRequest, ChatResponse, FunctionCall, Message, ToolCall, ToolSpec
 
 
+# Tiếp nhận giao thức Messages của Anthropic và trả cấu trúc hội thoại chung cho Agent.
 class AnthropicClient(Client, Pinger):
     def __init__(
         self,
@@ -70,7 +71,9 @@ class AnthropicClient(Client, Pinger):
             RetryOptions(signal=signal),
         )
 
+    # Gửi một yêu cầu Messages có thể hủy, kiểm tra lỗi rồi nhận văn bản và yêu cầu dùng công cụ.
     async def _chat_once(self, body: Dict[str, Any], signal: Optional[Any] = None) -> ChatResponse:
+        # Dùng client Provider riêng và theo dõi tín hiệu hủy khi chờ mạng.
         async with new_provider_async_client() as client:
             try:
                 resp = await run_cancellable(
@@ -90,6 +93,7 @@ class AnthropicClient(Client, Pinger):
                     raise
                 raise classify_backend('anthropic', err, 0, None)
 
+            # Kiểm tra mã HTTP và JSON trước khi diễn giải các khối nội dung.
             raw = resp.text
             if resp.status_code != 200:
                 raise attach_retry_after(classify_backend('anthropic', None, resp.status_code, raw), resp)
@@ -102,6 +106,7 @@ class AnthropicClient(Client, Pinger):
             if out.get("error", {}).get("message"):
                 raise classify_backend('anthropic', None, resp.status_code, out["error"]["message"])
 
+            # Ghép khối văn bản, tách tool_use và quy trạng thái kết thúc về hợp đồng chung.
             blocks = out.get("content") or []
             text_parts = [
                 b.get("text", "")
@@ -140,6 +145,7 @@ def map_finish_reason(reason: Optional[str]) -> str:
     return reason or ""
 
 
+# Mã hóa hội thoại sang Anthropic: System Prompt tách riêng khỏi danh sách thông điệp.
 def encode_request(
     req: ChatRequest,
     model: str,
@@ -148,6 +154,7 @@ def encode_request(
     if gen_opts is None:
         gen_opts = {}
 
+    # Gom chỉ dẫn hệ thống và chuyển các thông điệp còn lại qua bộ mã hóa từng vai trò.
     system_text = "\n\n".join(
         m.content for m in req.messages if m.role == 'system'
     )
@@ -160,6 +167,7 @@ def encode_request(
         if encoded is not None:
             messages.append(encoded)
 
+    # Áp ngân sách đầu ra, mô tả công cụ và tùy chọn sinh mà mô hình hỗ trợ.
     max_tokens = resolve_max_tokens(gen_opts)
     body: Dict[str, Any] = {
         "model": model,

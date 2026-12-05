@@ -35,7 +35,7 @@ _KIMI_REASONING_MODELS = frozenset({"kimi-k2.6", "kimi-k2.7-code"})
 
 
 def _emit_delta(on_delta: Callable[[str], None], text: str) -> None:
-    """Keep a display callback failure from aborting a provider response."""
+    # Lỗi cập nhật hiển thị không được làm ngắt phản hồi Provider.
     try:
         on_delta(text)
     except Exception:
@@ -49,7 +49,7 @@ def _kimi_thinking_requested(req: ChatRequest) -> bool:
 
 
 def reasoning_replay_eligible(message: Message, req: ChatRequest, provider: str, model: str) -> bool:
-    """Shared with request estimates: exactly the encoder's replay contract."""
+    # Kiểm tra cùng điều kiện gửi lại suy luận mà bộ mã hóa yêu cầu và bộ ước lượng sử dụng.
     return (
         provider in {"deepseek", "kimi"}
         and message.role == "assistant"
@@ -61,6 +61,7 @@ def reasoning_replay_eligible(message: Message, req: ChatRequest, provider: str,
     )
 
 
+# Giao tiếp Chat Completions cho các Provider tương thích, giữ khác biệt giao thức theo backend thật.
 class OpenAIClient(StreamingClient):
     def __init__(
         self,
@@ -100,7 +101,7 @@ class OpenAIClient(StreamingClient):
             )
         if self.label == "openai" and self.model_id in OPENAI_RECOMMENDED_MODELS:
             if has_tools:
-                # Preserve the existing Chat Completions function-call setting.
+                # Giữ thiết lập gọi hàm hiện có qua Chat Completions.
                 return ReasoningCapabilities(
                     frozenset({ReasoningLevel.OFF}),
                     fallbacks={
@@ -110,12 +111,12 @@ class OpenAIClient(StreamingClient):
                 )
             return ReasoningCapabilities(frozenset(ReasoningLevel))
         if self.label == "groq" and self.model_id in _GROQ_GPT_OSS_MODELS:
-            # Groq accepts low/medium/high for these models, but not none.
+            # Các mô hình Groq này nhận low/medium/high nhưng không nhận none.
             return ReasoningCapabilities(frozenset({
                 ReasoningLevel.LOW, ReasoningLevel.MEDIUM, ReasoningLevel.HIGH,
             }))
         if self.label == "kimi" and self.model_id == "kimi-k2.6":
-            # The native switch proves OFF. Native enabled has no LOW effort.
+            # Công tắc gốc xác nhận khả năng OFF; bật gốc không có mức LOW.
             return ReasoningCapabilities(frozenset({ReasoningLevel.OFF}))
         return None
 
@@ -144,11 +145,14 @@ class OpenAIClient(StreamingClient):
             },
         )
 
+    # ===== GỬI YÊU CẦU VÀ ĐỌC PHẢN HỒI =====
+    # Gửi yêu cầu hoàn chỉnh với cơ chế hủy/thử lại, rồi chuyển phản hồi về thông điệp chung.
     async def chat(
         self,
         request: ChatRequest,
         signal: Any = None,
     ) -> ChatResponse:
+        # Mã hóa yêu cầu theo Provider và theo dõi các lần thử lại của lời gọi.
         body = self.encode_request(request, False)
         retry_count = 0
         retry_wait_ms = 0.0
@@ -190,11 +194,13 @@ class OpenAIClient(StreamingClient):
         async def attempt() -> dict[str, Any]:
             return await run_cancellable(do_request(), signal)
 
+        # Thử lại qua chính sách chung; tín hiệu hủy vẫn ngắt được yêu cầu đang chờ.
         data = await with_retry(
             attempt,
             RetryOptions(signal=signal, on_retry=on_retry),
         )
 
+        # Từ chối phản hồi báo lỗi hoặc thiếu lựa chọn trước khi đọc nội dung và lời gọi công cụ.
         if data.get("error"):
             raise RuntimeError(data["error"].get("message", "backend error"))
 
@@ -205,8 +211,8 @@ class OpenAIClient(StreamingClient):
         choice = choices[0]
         message = choice.get("message", {})
 
-        # DeepSeek and Kimi need private reasoning state for tool continuation.
-        # Keep it separate from the visible final content.
+        # DeepSeek và Kimi cần trạng thái suy luận riêng để tiếp tục sau công cụ.
+        # Giữ riêng với nội dung trả lời cuối được hiển thị.
         msg = Message(
             role="assistant",
             content=message.get("content") or "",
@@ -220,6 +226,7 @@ class OpenAIClient(StreamingClient):
             provider_state_model=self.model_id,
         )
 
+        # Chuyển lời gọi công cụ sang cấu trúc chung để Agent thực thi ở bước sau.
         if message.get("tool_calls"):
             msg.tool_calls = [
                 ToolCall(
@@ -238,6 +245,7 @@ class OpenAIClient(StreamingClient):
             retry_wait_ms=round(retry_wait_ms, 2),
         )
 
+    # Nhận phản hồi theo luồng, ghép nội dung và lời gọi công cụ thành một kết quả LLM.
     async def chat_stream(
         self,
         request: ChatRequest,
@@ -284,6 +292,7 @@ class OpenAIClient(StreamingClient):
         async def attempt() -> tuple[httpx.AsyncClient, httpx.Response]:
             return await run_cancellable(open_stream(), signal)
 
+        # Mở luồng qua chính sách thử lại trước khi bắt đầu tích lũy phản hồi.
         client, resp = await with_retry(
             attempt,
             RetryOptions(signal=signal, on_retry=on_retry),
@@ -296,6 +305,7 @@ class OpenAIClient(StreamingClient):
         fallback_index = -1
         usage: TokenUsage | None = None
 
+        # Đọc sự kiện luồng, giữ riêng nội dung hiển thị, suy luận và từng phần lời gọi công cụ.
         async def consume() -> None:
             nonlocal finish, fallback_index, usage
 
@@ -333,10 +343,8 @@ class OpenAIClient(StreamingClient):
                         self.label == "kimi" and self.model_id in _KIMI_REASONING_MODELS
                     ):
                         reasoning_chunks.append(reasoning)
-                    # DeepSeek's structured CoT is not transcript text.  Do
-                    # not leak it to the UI, while preserving it for replay.
-                    # Structured reasoning is never user-visible, regardless
-                    # of which compatible endpoint returned it.
+                    # Suy luận có cấu trúc không phải văn bản hội thoại và không đưa ra UI.
+                    # Vẫn giữ để gửi lại Provider, kể cả khi phản hồi đến từ endpoint tương thích.
 
                 if delta.get("content"):
                     text = delta["content"]
@@ -368,6 +376,7 @@ class OpenAIClient(StreamingClient):
                     if fn.get("arguments"):
                         current["arguments"] += fn["arguments"]
 
+        # Theo dõi hủy khi đọc và luôn đóng kết nối trước khi tổng hợp thông điệp cuối.
         try:
             await run_cancellable(consume(), signal)
         finally:
@@ -400,9 +409,12 @@ class OpenAIClient(StreamingClient):
             retry_wait_ms=round(retry_wait_ms, 2),
         )
 
+    # ===== MÃ HÓA NGỮ CẢNH VÀ TÙY CHỌN PROVIDER =====
+    # Chuyển yêu cầu chung sang giao thức của backend, giữ liên kết công cụ và tùy chọn suy luận phù hợp.
     def encode_request(self, req: ChatRequest, stream: bool) -> dict[str, Any]:
         messages: list[dict[str, Any]] = []
 
+        # Chuyển lịch sử sang thông điệp giao thức, giữ mã nối kết quả với lời gọi công cụ.
         for m in req.messages:
             msg: dict[str, Any] = {"role": m.role, "content": m.content}
 
@@ -412,8 +424,8 @@ class OpenAIClient(StreamingClient):
             if m.name:
                 msg["name"] = m.name
 
-            # Replay private state only to the same verified provider/model.
-            # Other compatible endpoints often reject this nonstandard field.
+            # Chỉ gửi lại trạng thái riêng cho cùng Provider và mô hình đã xác minh.
+            # Endpoint tương thích khác có thể từ chối trường ngoài chuẩn này.
             if reasoning_replay_eligible(m, req, self.label, self.model_id):
                 msg["reasoning_content"] = m.reasoning_content
 
@@ -432,6 +444,7 @@ class OpenAIClient(StreamingClient):
 
             messages.append(msg)
 
+        # Ghép mô hình, thông điệp và mô tả công cụ vào phần thân yêu cầu.
         body: dict[str, Any] = {
             "model": self.model_id,
             "stream": stream,
@@ -459,6 +472,7 @@ class OpenAIClient(StreamingClient):
 
             body["tools"] = encoded_tools
 
+        # Quy mức suy luận chung theo khả năng mô hình trước khi thêm tùy chọn riêng từng Provider.
         resolution = (
             resolve_level(
                 req.reasoning_level,
@@ -470,15 +484,14 @@ class OpenAIClient(StreamingClient):
         effective = resolution.effective if resolution is not None else None
 
         if self.label == "openai" and self.model_id in OPENAI_RECOMMENDED_MODELS:
-            # KAgent uses Chat Completions for function calls. GPT-6 Luna/Sol
-            # require none effort on this endpoint for function calling.
+            # KAgent gọi hàm qua Chat Completions; các mô hình GPT-6 Luna/Sol này cần mức none trên endpoint đó.
             body["reasoning_effort"] = (
                 "none" if effective is ReasoningLevel.OFF or effective is None
                 else effective.value
             )
 
         if self.label == "groq" and self.model_id in _GROQ_GPT_OSS_MODELS:
-            # Groq's default reasoning format may include visible <think> text.
+            # Mặc định Groq có thể để lộ thẻ think; yêu cầu dạng ẩn.
             body["reasoning_format"] = "hidden"
             if effective is not None and effective is not ReasoningLevel.OFF:
                 body["reasoning_effort"] = effective.value
@@ -490,10 +503,8 @@ class OpenAIClient(StreamingClient):
         elif self.label == "kimi" and kimi_supports_thinking_toggle(self.model_id):
             body["thinking"] = {"type": "disabled"}
         elif self.label == "deepseek":
-            # The API defaults to enabled.  Always send KAgent's explicit
-            # setting so /thinking controls provider behavior as well as the
-            # prompt.  Requests constructed outside the agent retain the API
-            # default when no preference is supplied.
+            # API mặc định bật; gửi lựa chọn của KAgent để /thinking điều khiển cả yêu cầu Provider.
+            # Bên gọi ngoài Agent không cung cấp lựa chọn vẫn giữ mặc định API.
             if effective is not None:
                 body["thinking"] = {
                     "type": "disabled" if effective is ReasoningLevel.OFF else "enabled"
@@ -517,6 +528,7 @@ class OpenAIClient(StreamingClient):
                 or (effective is None and bool(req.thinking_enabled))
             )
         )
+        # Chỉ gửi nhiệt độ và giới hạn đầu ra khi phù hợp chế độ suy luận và tên trường của backend.
         if self.temperature is not None and not (
             self.label == "kimi" and kimi_locks_temperature(self.model_id)
         ) and not openai_reasoning and not deepseek_thinking:

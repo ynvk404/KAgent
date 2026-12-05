@@ -1,10 +1,6 @@
-"""Deterministic request estimates, never provider usage or exact token counts.
-
-UTF-8 bytes / 4 rounded up reserves more for Unicode than the old character
-heuristic. Four tokens per represented message/call reserve role/envelope
-framing; these are small policy allowances, not vendor tokenizer constants.
-Opaque signatures reserve one token per encoded character without decoding.
-"""
+# Ước lượng ngữ cảnh nhất quán từ dữ liệu yêu cầu, không phải token thực do provider tính phí.
+# Quy tắc byte UTF-8 và phần dự phòng message/call là chính sách ước lượng của KAgent.
+# Chữ ký đóng gói được tính dung lượng mà không giải mã nội dung.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, is_dataclass
@@ -52,7 +48,7 @@ class ContextEstimate:
 
 
 def message_cost(message: Message, req: ChatRequest, provider: str) -> tuple[int, int, int]:
-    """Visible, eligible private, framing costs of the selected representation."""
+    # Tính phần nội dung hiển thị, dữ liệu riêng đủ điều kiện và phần bao của message thực sự được chọn.
     if provider == "gemini" and message.role != "system":
         encoded = gemini_message(message, req.model)
         visible = private = framing = 0
@@ -68,7 +64,7 @@ def message_cost(message: Message, req: ChatRequest, provider: str) -> tuple[int
                     if field in part:
                         visible += text_tokens(json.dumps(part[field], ensure_ascii=False))
                         framing += 4
-                # Opaque bytes may tokenize very differently from prose.
+                # Dữ liệu chữ ký có thể tiêu thụ token khác văn bản thông thường.
                 private += len(part.get("thoughtSignature", ""))
         return visible, private, framing
 
@@ -89,16 +85,9 @@ def message_cost(message: Message, req: ChatRequest, provider: str) -> tuple[int
 def estimate_request(req: ChatRequest, provider: str = "", *,
                      history_count: int | None = None,
                      incoming_index: int | None = None) -> ContextEstimate:
-    """Projection callers identify history and pending input; guards count all.
-
-    History boundaries refer to the source history prefix, including system.
-    Private/framing costs are separate, while compactable history includes its
-    own private/framing contribution. Only the initial system prompt is fixed
-    inside history; later system messages (including slash-injected skills)
-    belong to the history[1:] input summarized by compaction. System messages
-    injected outside that history prefix remain fixed request context.
-    No disk artifacts are read here.
-    """
+    # Tách lịch sử, yêu cầu mới và phần bổ sung khi tính tổng dung lượng.
+    # Chỉ System Prompt đầu lịch sử là cố định; chỉ dẫn Skill nằm trong phần lịch sử còn lại có thể được tóm lược.
+    # Dữ liệu riêng và phần bao được tính theo vùng tương ứng; hàm không đọc artifact trên đĩa.
     system = history = incoming = injected = private = framing = compactable = 0
     for index, message in enumerate(req.messages):
         visible_cost, private_cost, framing_cost = message_cost(message, req, provider)
@@ -119,5 +108,5 @@ def estimate_request(req: ChatRequest, provider: str = "", *,
 
 
 def approximate_message_tokens(messages: list[Message]) -> int:
-    """Idle generic history estimate; no active provider-private replay assumed."""
+    # Ước lượng lịch sử thông thường khi rảnh, chưa giả định phát lại dữ liệu riêng của một provider.
     return estimate_request(ChatRequest(model="", messages=messages)).estimated_total

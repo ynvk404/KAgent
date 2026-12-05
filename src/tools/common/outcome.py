@@ -1,4 +1,4 @@
-"""Optional execution metadata carried alongside existing tool text."""
+# Metadata thực thi tùy chọn đi kèm văn bản kết quả công cụ hiện có.
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ _Error = TypeVar("_Error", bound=Exception)
 
 
 def annotate_error(error: _Error, impact: PresentationImpact) -> _Error:
-    """Transient native UI annotation; preserve exception identity and semantics."""
+    # Gắn thông tin hiển thị tạm thời mà giữ nguyên đối tượng và ngữ nghĩa ngoại lệ.
     setattr(error, "presentation_impact", impact)
     return error
 
@@ -38,7 +38,7 @@ class RecoveryReceipt:
 
 
 class ToolOutput(str):
-    """A string result with metadata; existing consumers still see text."""
+    # Kết quả dạng chuỗi có metadata; bên dùng cũ vẫn đọc được văn bản.
 
     recovery_receipt: RecoveryReceipt | None
     presentation_impact: PresentationImpact | None
@@ -47,7 +47,7 @@ class ToolOutput(str):
     error_kind: ErrorKind | None
     http_status: int | None
     truncated: bool
-    # Native runtime metadata, never deserialized from a tool/MCP payload.
+    # Metadata do Runtime gốc tạo, không giải tuần tự từ nội dung công cụ hay MCP.
     http_sources: tuple[tuple[str, str], ...]
     http_session: str | None
     http_stamp: tuple | None

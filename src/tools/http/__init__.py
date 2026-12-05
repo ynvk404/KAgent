@@ -1,4 +1,4 @@
-"""HTTP tool adapters and request helpers."""
+# Công cụ HTTP và tiện ích chuẩn bị yêu cầu.
 
 from src.tools.http.http_tool import HTTPTool
 

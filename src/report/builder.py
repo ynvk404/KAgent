@@ -1,4 +1,4 @@
-"""Bounded read-only reconciliation and sanitized presentation."""
+# Đối chiếu dữ liệu chỉ đọc trong giới hạn và chuẩn bị nội dung đã làm sạch.
 from __future__ import annotations
 
 import hashlib
@@ -59,7 +59,7 @@ def owned_origin(target: str | None, endpoint: str | None, objective_origin: str
 
 
 def endpoint_matches_origin(endpoint: str | None, assessment_origin: str | None) -> bool:
-    """Resolve relative/network-path endpoints using the assessment's scheme."""
+    # Giải endpoint tương đối hoặc bắt đầu bằng // theo scheme của lần đánh giá.
     if not assessment_origin:
         return False
     if endpoint is None or endpoint == "":
@@ -95,13 +95,11 @@ class Sanitizer:
             self.omissions += 1
             return "Omitted: source text exceeds report intake limit"
         value = _plain(value)
-        # Suppress entire suspicious credential-bearing prose/blocks. This also
-        # covers short YAML secrets, CLI arguments and visually obfuscated labels.
+        # Ẩn cả đoạn nghi chứa thông tin xác thực, gồm YAML ngắn, tham số CLI và nhãn bị làm rối.
         detection = unicodedata.normalize("NFKC", unquote(value)).lower()
         detection += "\n" + re.sub(r"(?<=[a-z])[_.\-\s]+(?=[a-z])", "", detection)
-        # A redacted header does not establish a safe end to a multiline
-        # credential value. Suppress the whole field, including continuation
-        # lines, using the canonical secret-label vocabulary before regex masks.
+        # Header đã che chưa xác định điểm hết giá trị nhiều dòng.
+        # Ẩn cả trường và dòng tiếp nối bằng tập nhãn bí mật chuẩn trước khi che theo mẫu.
         if any(_is_secret_field(match[1]) for match in
                re.finditer(r"(?m)^[ \t]*(?:-[ \t]+)?([^:=\n]+?)\s*[:=]", detection)):
             return "[REDACTED]"
@@ -110,7 +108,7 @@ class Sanitizer:
                      r"(?:^|\s)-u(?:\s|[^-])|(?:^|\s)--(?:token|secret)\b|"
                      r"(?:^|\W)(?:pwd|secret|token|jwt)\s*[:=]", detection):
             return "[REDACTED]"
-        # Strip credentials and query values from every URL occurring in prose.
+        # Bỏ thông tin xác thực và giá trị truy vấn khỏi mọi URL trong văn bản.
         def url(match: re.Match) -> str:
             return safe_url(match[0])
         value = re.sub(r"https?://[^\s<>\"']+", url, value, flags=re.I)
@@ -158,7 +156,7 @@ def timestamp(value: str | None, clean: Sanitizer) -> str:
 
 
 def open_directory(path: Path) -> int:
-    """Walk every component without following symlinks; caller owns the fd."""
+    # Mở từng thành phần không theo symlink; bên gọi chịu trách nhiệm đóng descriptor.
     path = path.absolute()
     fd = os.open("/", os.O_RDONLY | os.O_DIRECTORY)
     try:
@@ -199,7 +197,7 @@ def bounded_read(path: Path, maximum: int, *, private: bool = True, directory_fd
 
 
 def _header(raw: bytes) -> tuple[dict[str, list[str]], bool]:
-    """Validate export ambiguity only; canonical parser owns body semantics."""
+    # Chỉ kiểm tra mơ hồ khi xuất; parser chuẩn quyết định ngữ nghĩa phần thân báo cáo.
     lines = raw.decode("utf-8").splitlines()
     headers: dict[str, list[str]] = {}
     for line in lines[1:]:
@@ -213,7 +211,7 @@ def _header(raw: bytes) -> tuple[dict[str, list[str]], bool]:
         headers.setdefault(match[1], []).append(match[2])
     if any(len(v) != 1 for k, v in headers.items() if k != "Evidence"):
         raise ValueError("duplicate metadata")
-    # A legacy impact heading counts only outside fenced payloads.
+    # Chỉ tính tiêu đề tác động cũ ngoài khối mã Evidence.
     fence = None
     legacy = False
     observed = False
@@ -265,7 +263,7 @@ def _reports(resources: Resources, selected: set[str]):
                             finding = read_report_bytes(raw, slug=Path(entry.name).stem)
                             matches[cid].append((finding, raw, legacy))
                     except (OSError, UnicodeError, ValueError, TypeError):
-                        # Unknown malformed records could hide a duplicate owner.
+                        # Bản ghi lỗi chưa rõ có thể che một báo cáo trùng chủ sở hữu.
                         uncertain = True
         finally:
             os.close(directory_fd)
@@ -273,8 +271,7 @@ def _reports(resources: Resources, selected: set[str]):
 
 
 def _current_admissible(result: Record) -> bool:
-    # V1 export preserves its historical matching contract. V2 needs the
-    # captured structural resolver decision, never a saved binding alone.
+    # Xuất V1 giữ quy tắc lịch sử; V2 cần kết luận phân giải cấu trúc đã chụp, không chỉ liên kết lưu.
     return result.get("assessment_contract_version", 1) < 2 or result.get("current_admissible") is True
 
 
@@ -360,7 +357,7 @@ def _coverage(source: SourceSnapshot, resources: Resources, clean: Sanitizer, li
                     raise ValueError("invalid coverage")
                 if len(parsed["entries"]) > MAX_COVERAGE:
                     raise ValueError("coverage bound")
-                # Explicit field whitelist; never invoke lazy store parsing/loading.
+                # Chỉ lấy các trường cho phép, không kích hoạt nạp hoặc phân tích kho trì hoãn.
                 allowed = ("endpoint", "param", "vulnClass", "status", "count", "firstSeen", "lastSeen",
                            "notes", "observationIds", "resultIds", "context")
                 detached_rows = []
